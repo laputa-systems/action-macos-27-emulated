@@ -43,14 +43,15 @@ Run from the repository root on any host; the oracle-only commands refuse to run
 
 ```sh
 make status                                    # epoch, approved phases, F0 queue states, claims, baseline counts
-make next                                      # next ready unit by unlock count, or the owner checkpoint
+make next                                      # next ready unit; exits 2 at STOP (checkpoint or open claim)
+make info                                      # epoch, corpus, oracle, fixture and evaluator digests
 make manifest                                  # regenerate campaign/cases/fixtures-manifest.tsv from fixtures/
 make oracle                                    # re-record oracle receipts (macOS oracle host only; refuses drift)
 make baseline [FORCE=1]                        # generate campaign/baseline/baseline.json (oracle host only)
 make preflight [REQUIRE_HOST_DRIVERS=1]        # verify digests, ledger, receipts, baseline, negative controls
-make check CASES=ID[,ID|glob] TARGET=oracle    # replay selected runtime cases against oracle receipts
+make check CASES=ID[,ID|glob] TARGET=oracle    # replay selected runtime cases (or SUITE=cross) on the oracle host
 make check CASES=... LAUNCHER=/path/to/macos27 # run selected runtime cases through a candidate launcher
-make check CASES=... TARGET=candidate LAUNCHER=... RESULTS=out.json
+make check CASES=... SUITE=all LAUNCHER=...    # runtime + host + cross candidate cases
 make ratchet RESULTS=out.json                  # verify no accepted case regressed; never accepts bad passes
 make ratchet RESULTS=out.json UPDATE=1         # full sweep only: accept passing cases into the baseline
 ```
@@ -65,8 +66,14 @@ Semantics worth knowing:
   `ROADMAP.md`.
 - `make ratchet` rejects: oracle results, missing accepted cases, duplicate IDs, unknown IDs, wrong
   exit/signal, stdout/stderr differing from the oracle receipt, forged oracle receipt hashes, hidden
-  delegation, modified or substituted fixtures, and any non-pass status for an accepted case. It only
-  compares case IDs, never totals.
+  delegation, modified or substituted fixtures, a result file in which every case is blocked/untested
+  (nothing executed), and any non-pass status for an accepted case. It only compares case IDs, never
+  totals; its JSON output includes `executed` so "ratchet ok" always states how many cases ran.
+- `make check TARGET=oracle` verifies `probes/oracle/identity.json` on the current host before
+  replaying runtime cases; `SUITE=cross` replays the cross build and compares its output with the
+  receipt. `make next` exits 2 at a STOP and lists any open claims still under an approved phase.
+- `make preflight` also reconciles `campaign/ledger/claims.tsv` with `campaign/queue.tsv` (an
+  accepted unit must have an accepted claim and vice versa), and reports active claims.
 - `make preflight` fails on any corpus, fixture, oracle receipt, evaluator or baseline digest mismatch
   and runs `tools/eval/negative_controls.py` (13 controls: missing, duplicate, oracle-as-candidate,
   forged stdout/receipt, hidden delegation, wrong result, timeout, incorrect exit status, wrong stdout,

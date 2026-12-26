@@ -80,7 +80,7 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "445621ed25ac41762450d3554871919165b1b50a77d2884f36ff9df5d9a0e00b",
+  "evaluator_sha256": "a98da843c813048621568e0431686000fe319eae5a9d40a1b6a7763b7656bdae",
   "fixtures_manifest_sha256": "0b22fa522a8725818b703224b15b5c71fd67489f355ab4a43091fea5aeb45aea",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",

@@ -731,6 +731,51 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
             shutil.rmtree(case_dir, ignore_errors=True)
 
 
+def check_cross_oracle(row, work):
+    case_id = row["case_id"]
+    receipt, receipt_sha = load_oracle_receipt(case_id)
+    src_dir = os.path.join(FIXTURES_DIR, row["source_dir"])
+    if tree_digest(src_dir) != row["source_manifest_sha256"]:
+        return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": "source manifest hash mismatch", "delegated": False}
+    build_dir = tempfile.mkdtemp(prefix="cross-oracle-", dir=work)
+    try:
+        shutil.copytree(src_dir, os.path.join(build_dir, "src"))
+        build_argv = json.loads(row["build_argv_json"]) if row["build_argv_json"] else []
+        rendered = [a.replace("{build_dir}", build_dir) for a in build_argv]
+        benv = dict(os.environ)
+        benv["CC"] = "clang"
+        benv["TARGET"] = "arm64-apple-macos27.0"
+        benv.pop("SDKROOT", None)
+        binres = run_process(rendered, build_dir, benv, b"", 120)
+        if binres["timed_out"] or binres["rc"] != 0:
+            return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": f"oracle cross build failed rc={binres['rc']}", "delegated": False}
+        out_bin = os.path.join(build_dir, "out", "hello_build")
+        runres = run_process([out_bin], build_dir, {}, b"", 30)
+        if runres["timed_out"]:
+            return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": "oracle cross artifact timed out", "delegated": False}
+        es = split_exit_signal(runres["rc"], [])
+        ok = (
+            es["exit_code"] == receipt["exit_code"]
+            and es["signal"] == receipt["signal"]
+            and sha256_bytes(runres["stdout"]) == receipt["stdout_sha256"]
+            and sha256_bytes(runres["stderr"]) == receipt["stderr_sha256"]
+        )
+        return {
+            "case_id": case_id,
+            "status": "pass_cross" if ok else "reference_failure",
+            "target": "oracle",
+            "exit_code": es["exit_code"],
+            "signal": es["signal"],
+            "stdout_sha256": sha256_bytes(runres["stdout"]),
+            "stderr_sha256": sha256_bytes(runres["stderr"]),
+            "contract_sha256": sha256_bytes(row["oracle_receipt"].encode()),
+            "delegated": False,
+            "error": "" if ok else "cross oracle replay differs from receipt",
+        }
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
 def check_runtime_oracle(row, args, oracle_entry, oracle_rec, work, results):
     case_id = row["case_id"]
     normalize = [t for t in row["normalize"].split(";") if t]
@@ -767,6 +812,13 @@ def cmd_check(args):
         kinds = [suite]
     results = []
     oracle_idx = oracle_index()
+    if args.target == "oracle":
+        if os.uname().sysname != "Darwin":
+            raise EvalError("oracle replay must run on the macOS oracle host")
+        identity_py = os.path.join(ROOT, "probes", "oracle", "identity.py")
+        p = subprocess.run([sys.executable, identity_py, "--verify", IDENTITY_FILE], capture_output=True, text=True)
+        if p.returncode != 0:
+            raise EvalError(f"current host does not match oracle identity: {p.stdout}{p.stderr}")
     with tempfile.TemporaryDirectory(prefix="f0-check-") as work:
         for kind in kinds:
             rows = select_cases(load_ledger(kind), args.cases)
@@ -863,6 +915,8 @@ def cmd_check(args):
                     payload["target"] = "candidate"
                     payload.setdefault("delegated", False)
                     results.append(payload)
+                elif args.target == "oracle":
+                    results.append(check_cross_oracle(row, work))
                 else:
                     results.append(
                         {
@@ -894,7 +948,7 @@ def cmd_check(args):
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     print(json.dumps({"out": out, "target": doc["target"], "counts": counts}, sort_keys=True))
     if args.target == "oracle":
-        bad = sum(v for k, v in counts.items() if k != STATUS_RUNTIME_PASS)
+        bad = sum(v for k, v in counts.items() if k not in (STATUS_RUNTIME_PASS, STATUS_CROSS_PASS))
         return 0 if bad == 0 else 1
     bad = sum(v for k, v in counts.items() if k not in (STATUS_RUNTIME_PASS, STATUS_HOST_PASS, STATUS_CROSS_PASS))
     return 0 if bad == 0 else 1
@@ -1017,6 +1071,9 @@ def cmd_ratchet(args):
         for cid in baseline.get("accepted", {}).get(kind, []):
             if cid not in accepted_new[kind]:
                 accepted_new[kind].append(cid)
+    executed = sum(1 for _, res in parsed.values() if res.get("status") not in ("blocked", "untested"))
+    if executed == 0:
+        raise EvalError("no candidate cases executed (all results blocked/untested); nothing to ratchet")
     if args.update:
         missing = []
         for kind, mapping in by_kind.items():
@@ -1033,7 +1090,7 @@ def cmd_ratchet(args):
         for kind in ("runtime", "host", "cross"):
             old = set(baseline.get("accepted", {}).get(kind, []))
             gains[kind] = sorted(set(accepted_new[kind]) - old)
-        print(json.dumps({"ratchet": "ok", "accepted": {k: len(v) for k, v in accepted_new.items()}, "new_passes": {k: len(v) for k, v in gains.items()}}, sort_keys=True))
+        print(json.dumps({"ratchet": "ok", "executed": executed, "accepted": {k: len(v) for k, v in accepted_new.items()}, "new_passes": {k: len(v) for k, v in gains.items()}}, sort_keys=True))
     return 0
 
 
@@ -1104,12 +1161,18 @@ def cmd_next(args):
             continue
         ready.append(row)
     if not ready:
+        active = sorted(claims)
+        if active:
+            print("ACTIVE_CLAIMS: " + ",".join(f"{cid}({claims[cid]['scope']})" for cid in active))
         unapproved = sorted({r["phase"] for r in q if r["state"] not in ("accepted",) and r["phase"] not in approved})
+        if active:
+            print(f"STOP: claimed units still open ({','.join(active)}); no unclaimed ready unit")
+            return 2
         if unapproved:
             print(f"STOP: milestone checkpoint; owner approval required for {','.join(unapproved)}")
-            return 0
+            return 2
         print("STOP: no ready unit in approved phases")
-        return 0
+        return 2
     ready.sort(key=lambda r: (unlocks_count(r["id"]), r["id"]))
     best = ready[-1]
     print(f"NEXT {best['id']} phase={best['phase']} scope={best['owner_scope']}")
@@ -1322,8 +1385,23 @@ def cmd_preflight(args):
     if "F0" not in approved_phases:
         errors.append("F0 is not recorded as owner-approved")
     claims = load_claims()
+    q_state = {r["id"]: r["state"] for r in q}
+    claimed_units = set()
     for c in claims:
-        check(c["unit"] in {r["id"] for r in q}, f"claim unknown unit {c['unit']}")
+        check(c["unit"] in q_state, f"claim unknown unit {c['unit']}")
+        check(c["state"] in ("claimed", "accepted"), f"claim {c['unit']}: bad state {c['state']}")
+        if c["state"] == "claimed":
+            claimed_units.add(c["unit"])
+            check(q_state.get(c["unit"]) == "claimed", f"claim {c['unit']} is claimed but queue state is {q_state.get(c['unit'])}")
+        else:
+            check(q_state.get(c["unit"]) == "accepted", f"claim {c['unit']} is accepted but queue state is {q_state.get(c['unit'])}")
+    for r in q:
+        if r["state"] == "claimed":
+            check(r["id"] in claimed_units, f"queue {r['id']} is claimed but has no active claim row")
+        if r["state"] == "accepted":
+            check(any(c["unit"] == r["id"] and c["state"] == "accepted" for c in claims), f"queue {r['id']} is accepted without an accepted claim row")
+    if pending_claims := [c["unit"] for c in claims if c["state"] == "claimed"]:
+        notes.append("active claims: " + ",".join(sorted(pending_claims)))
     # negative controls
     nc = os.path.join(ROOT, "tools", "eval", "negative_controls.py")
     check(os.path.exists(nc), "missing negative_controls.py")
