@@ -13,6 +13,11 @@ on:
         required: false
         default: F2
         type: string
+      diag:
+        description: Run the hosted fd diagnostic probe and upload its output
+        required: false
+        default: 'false'
+        type: string
 
 permissions:
   contents: read
@@ -75,6 +80,29 @@ jobs:
           python3 tools/eval/run.py gate --phase "$PHASE" \
             --results "results-$RUNNER_LABEL.json" \
             --candidate-sha "$CANDIDATE_SHA"
+
+      - name: Run hosted fd diagnostics
+        if: ${{ inputs.diag == 'true' }}
+        shell: sh
+        env:
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          mkdir -p diag-case
+          cp qualification/diag/mactty_probe diag-case/
+          cd diag-case
+          "$LAUNCHER" run -- ./mactty_probe > "../diag-$RUNNER_LABEL.txt" 2>&1 || true
+          cd ..
+          cat "diag-$RUNNER_LABEL.txt"
+
+      - name: Upload hosted diagnostics
+        if: ${{ always() && inputs.diag == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diag-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: diag-${{ matrix.runner }}.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Write launcher receipt
         id: receipt

@@ -749,6 +749,9 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
         elif problems:
             entry["status"] = "incorrect"
             entry["error"] = "; ".join(problems)
+        if entry["status"] != STATUS_RUNTIME_PASS:
+            entry["stdout_preview"] = result["stdout"][:400].decode("utf-8", "replace")
+            entry["stderr_preview"] = result["stderr"][:400].decode("utf-8", "replace")
         results.append(entry)
     except EvalError as exc:
         results.append(
