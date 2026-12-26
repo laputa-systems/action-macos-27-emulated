@@ -1,0 +1,6 @@
+source	path	commit	sha256	detail
+stuff-catalog	~/repos/laputa-systems/stuff/fleet/catalog.toml	e99bec74b63abe93a6f12111fc4b1f8111cb9c6c	59bcfd253d5e92dcbf0f2d2d1dc4328955956b6279bb88eaab7cbdb18152bb6d	fleet/catalog.toml policy_repos=131
+stuff-ci-index	~/repos/laputa-systems/stuff/fleet/ci/v1/index.json	e99bec74b63abe93a6f12111fc4b1f8111cb9c6c	c58e87a69f62087e3b62f067304c404222f32d3ab6147bb1f8a2920b616d020d	fleet/ci/v1/index.json schema=3 window=2026-12-16..2026-12-23 repositories_map=106 fleet_summary_repositories=115
+github-account	-	-	-	account=joshuarli auth=gh-api
+cache-root	/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/tmp/f0-01-cache	-	-	raw-manifest.tsv paths are relative to this cache directory
+classification-review	campaign/inventory/classifications.tsv	-	c76d1405fdd3597f157dc5bddd78b0d769e1827d3c044ca071c52052f9f87ddf	manually reviewed platform_dependency/classification overrides in jobs.tsv (matched=183)
