@@ -244,6 +244,25 @@ def main():
         p = run_eval(root, ["gate", "--phase", "F2", "--results", stale_rp, "--baseline", gate_bp])
         ok = p.returncode != 0 and "corpus" in (p.stdout + p.stderr).lower()
         controls.append(("gate_rejects_stale_corpus", ok, p.returncode, (p.stderr or p.stdout).strip()[:160]))
+
+        enosys_id = "cli.fs.errno.v1"
+        enosys_rec = read_json(os.path.join(oracle_dir, enosys_id + ".json"))
+        enosys_stdout = base64.b64decode(enosys_rec["stdout_b64"]).decode("utf-8")
+        enosys_fake = enosys_stdout + "enosys_treated_as_success=1\n"
+        launcher_enosys = os.path.join(work, "launcher-enosys")
+        enosys_body = (
+            "#!/usr/bin/env python3\n"
+            "import base64, sys\n"
+            f"sys.stdout.buffer.write(base64.b64decode({base64.b64encode(enosys_fake.encode()).decode()!r}))\n"
+            f"sys.stderr.buffer.write(base64.b64decode({enosys_rec['stderr_b64']!r}))\n"
+            f"sys.exit({enosys_rec['exit_code'] or 0})\n"
+        )
+        make_fake_launcher(launcher_enosys, enosys_body)
+        out_enosys = os.path.join(work, "enosys-results.json")
+        p = run_eval(root, ["check", "--cases", enosys_id, "--launcher", launcher_enosys, "--out", out_enosys, "--candidate-sha", "0" * 40])
+        res = read_json(out_enosys)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "stdout" in res.get("error", "")
+        controls.append(("enosys_as_success_rejected", ok, p.returncode, res.get("error", "")[:160]))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
