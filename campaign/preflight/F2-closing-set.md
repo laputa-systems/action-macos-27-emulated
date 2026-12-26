@@ -222,3 +222,14 @@ F2 closing set after these updates: 28 F2-gated cases = the 15 already-accepted 
 Runtime denominator 43 → 52 (`cli` 36 → 45), host 14, cross 1, exclusions 8. Accepted baseline at
 epoch start: runtime 35, host 14, cross 0. The 4 failing/blocked rows at F1 (`pty`, `dns_localhost`,
 identity combined, plus the new pagesize/XSH additions) are the F2 work.
+
+### F2-07 split (causal failure, 2026-12-26)
+
+During F2 bring-up the five XSH cases (`cli.xsh.prebuilt_smoke.v1` and the four
+`cli.xsh.{fs,subprocess,concurrency,network}_*.v1` workloads) timed out on Darling: the guest XSH
+process hangs before `main` output (mldr sleeping at 0% CPU). Per the recorded split rule
+(campaign/README.md: "coordinator may split units by causal failure without changing denominator or
+approval scope"), the XSH bring-up is its own unit **F2-07** (`qualification/xsh/`,
+`runtime/compat/src/xsh.c`; claimed at base 184cf53) while F2-06 stays the integrated ABI probe set
+(`cli.macho.abi_calls.v1`, `cli.macho.arm64e_pac.v1`) plus the final XSH verification. No case ID,
+profile or denominator changed.
