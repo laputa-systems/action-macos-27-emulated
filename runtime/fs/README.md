@@ -2,12 +2,14 @@
 
 Status: F2-01 component. This directory records the 16 KiB guest page-size semantics that
 `runtime/compat/src/pagesize.c` gives the Darling candidate runtime, the observation that
-motivated each rule, and the dev-container evidence for the five `cli.pagesize.*` cases. It
-holds no code: the policy layer lives in the compat dylib built by `runtime/compat/build.sh`
-and staged by `runtime/loader/loader.py`. The authoritative contract for these rules is the
-oracle receipts in `campaign/cases/oracle/cli.pagesize.*.json` replayed through the loader
-for the cases in `campaign/cases/runtime.tsv`; this file is rationale and record, not
-authority.
+motivated each rule, the fault-delivery contract, and the dev-container evidence for the
+five `cli.pagesize.*` cases. The policy layer lives in the compat dylib built by
+`runtime/compat/build.sh` and staged by `runtime/loader/loader.py`. The authoritative
+contract for these rules is the oracle receipts in `campaign/cases/oracle/cli.pagesize.*.json`
+replayed through the loader for the cases in `campaign/cases/runtime.tsv`; this file is
+rationale and record, not authority. `sigbus_probe.c` and `lock_stress_probe.c` are
+development probes compiled on the macOS host and run through the loader in the dev
+container (`dev-evidence.md`).
 
 ## Guest page semantics
 
@@ -22,33 +24,81 @@ implements the Darwin rules on top of the host calls:
 | `mprotect` address must be 16 KiB aligned (`EINVAL`) and `len` rounds up to 16 KiB | `cli.pagesize.mprotect_boundaries.v1` |
 | `munmap` address must be 16 KiB aligned (`EINVAL`) and `len` rounds up to 16 KiB, so `munmap(addr, 1)` removes the whole guest page | `cli.pagesize.munmap_rounding.v1` |
 | a file mapping zero-fills the tail of the last 16 KiB guest page that holds file data; a whole guest page beyond EOF still faults | `cli.pagesize.file_mmap_tail.v1` |
-| a protection violation faults with `SIGBUS` (Darwin arm64), not `SIGSEGV`/`SEGV_ACCERR`; an unmapped access stays `SIGSEGV` | `cli.pagesize.mprotect_boundaries.v1` |
+| a protection violation faults with `SIGBUS`, an unmapped access with `SIGSEGV`, with the Darwin `si_code` values below | `cli.pagesize.mprotect_boundaries.v1`, `sigbus_probe.c` |
 | `getpagesize`, `sysconf(_SC_PAGESIZE)` and `sysctl hw.pagesize` report 16384 | `cli.pagesize.query.v1` (implemented in `identity.c`) |
+
+## Fault delivery contract
+
+Measured on the `darwin27.3-26C62` macOS 27.3 arm64 host with `sigbus_probe.c`:
+
+| fault | Darwin signal | Darwin `si_code` | Linux host signal/code |
+|---|---|---|---|
+| write to a `PROT_READ` or `PROT_NONE` page, read of `PROT_NONE` | `SIGBUS` (10) | 1 | `SIGSEGV` / `SEGV_ACCERR` (2) |
+| read or write past EOF in the partial 16 KiB guest page of a file mapping | `SIGBUS` (10) | 1 | `SIGSEGV` / `BUS_ADRERR` (2) or `SEGV_ACCERR` |
+| read or write of an unmapped address | `SIGSEGV` (11) | 2 | `SIGSEGV` / `SEGV_MAPERR` (1) |
+
+`si_addr` is the faulting address in all cases. Default disposition terminates with the
+translated signal (`SIGBUS`=10, `SIGSEGV`=11). With `SIG_IGN`, Darwin retries the faulting
+access indefinitely, so the shim returns from its handler instead of terminating.
+
+`pagesize.c` interposes `sigaction` and `signal` to record the guest's requested `SIGSEGV`
+and `SIGBUS` dispositions and to keep the translation handlers installed in front of them
+(forwarding `SA_RESTART`/`SA_ONSTACK`/`SA_NODEFER` and the guest mask). On a fault it
+synthesizes a `siginfo_t` with the Darwin `si_signo`/`si_code`/`si_addr` above and invokes
+the guest handler (`SA_SIGINFO` sa_sigaction or simple handler, honoring `SA_RESETHAND`); if
+the guest disposition is `SIG_DFL`, it restores the real default disposition and raises the
+translated signal; if `SIG_IGN`, it returns. Querying (`act == NULL`) returns the recorded
+guest disposition, and `signal()` round-trips the previous handler.
 
 ## Tracked ranges only
 
-The 16 KiB rules apply to mappings created through the compat `mmap`. `mprotect` and
-`munmap` look the address up in a sorted range table and pass anything else straight to the
-real libc call. The reason is concrete: Darling's own startup calls `mprotect` on its
-pre-existing 4 KiB-aligned mappings, and enforcing 16 KiB alignment/rounding on those broke
-every guest process (all five cases and `bin/hello` exited 138, Darwin `SIGBUS`). Ranges are
-merged on `mmap`, split and removed on `munmap`. Ranges released by a `MAP_FIXED` replacement
-are not tracked separately, so the table is an over-approximation that only errs toward
-keeping the 16 KiB rules.
+Every guest call through the interposed public `mmap` is recorded in a sorted range table
+and gets the 16 KiB rules on `mprotect`/`munmap`. An address outside the table was mapped
+before this layer loaded or through another interface (Darling's own startup and internal
+allocations), and its `mprotect`/`munmap` calls pass straight to the real libc call. The
+reason is concrete: Darling's own startup calls `mprotect` on its pre-existing 4 KiB-aligned
+mappings, and enforcing 16 KiB alignment/rounding on those broke every guest process (all
+five cases and `bin/hello` exited 138, Darwin `SIGBUS`). Ranges are merged on `mmap`, split
+and removed on `munmap`. A `MAP_FIXED` call replaces the mapping but the old tracked range is
+not shrunk, so the table is an over-approximation that only errs toward keeping the 16 KiB
+rules for a region that was later replaced.
+
+Table capacity is `TRACK_MAX` (16384 disjoint ranges). When a new `mmap` would overflow the
+table, the mapping is released and `mmap` fails closed with `MAP_FAILED`/`ENOMEM`; the table
+is left unchanged. If a `munmap` split would overflow the table, the `munmap` still releases
+the host range and the table keeps the superset range (over-approximation, same as
+`MAP_FIXED` above). No corruption path: every table mutation happens under the table lock
+and is capacity-checked before `memmove`.
 
 Known limits: the zero-fill tail of a file mapping is overlaid with anonymous pages, so
 writes through a writable `MAP_SHARED` file mapping into that tail do not extend the file.
 No case in the current corpus exercises that path.
 
-## Fork safety
+## Fork safety and lock recovery
 
-The probe forks to observe faults, so the range table has to survive `fork`. This runtime
-runs `pthread_atfork` prepare and parent handlers but never the child handler (diagnosed in
-`runtime/fs/dev-evidence.md`), so a child forked while the table lock was held spun forever
-in `tracked_lock()`. `tracked_fork_prepare` records the owner pid and flips a fork epoch to odd;
-`tracked_fork_parent` flips it back; `tracked_lock` treats an odd epoch plus a different
-`getpid()` as an inherited lock and adopts it. The child handler still releases the lock on
-runtimes that do call it.
+The probe forks to observe faults, so the range table must survive `fork`. This runtime runs
+the `pthread_atfork` prepare and parent handlers but never the child handler (diagnosed in
+`dev-evidence.md`), and a fork path can fail or skip the parent handler while another thread
+holds the table lock.
+
+The lock word is a token: `(pthread_self() << 1) | 1`. `tracked_fork_prepare` locks the
+table, records the owner pid and flips the fork epoch to odd; `tracked_fork_parent` (and the
+child handler where the runtime calls it) clears the odd epoch and releases only its own
+token. `tracked_lock`:
+- takes the lock when free;
+- returns immediately when the lock already holds its own token (fork child inheriting the
+  parent thread's token, or the same thread);
+- in a fork child (odd epoch and `getpid()` differs from the owner pid), adopts the
+  inherited lock;
+- when another thread holds the lock with an odd epoch and the same pid (a fork is in
+  progress), spins while the epoch stays odd, and after a bounded spin (4M yields) treats the
+  lock as stale (fork failed or skipped its parent handler), clears the epoch and steals the
+  lock. The original holder's release is a compare-and-swap on its own token, so it cannot
+  clear a stolen lock.
+
+`sigbus_probe.c` verifies fault delivery and disposition round-trips; `lock_stress_probe.c`
+runs concurrent `mmap`/`mprotect`/`fork` threads and a `fork()` failed with `EAGAIN` (via
+`RLIMIT_NPROC`) followed by further mappings and a protection fault in a child.
 
 ## Verification notes
 
@@ -56,4 +106,6 @@ runtimes that do call it.
 the guest: the probe's own calls hit `pagesize.c`, and the failure modes above reproduce the
 guest-visible divergence. Darling's `libsystem_kernel.dylib` exports both `_mmap` (the
 public wrapper) and `___mmap` (the raw syscall stub); interposing the public symbol is what
-the guest calls, so no lower-level interposition was needed.
+the guest calls, so no lower-level interposition was needed. The same holds for `sigaction`
+and `signal`: the guest calls the public symbols, and `sigbus_probe.c` observes the
+translated `si_signo`/`si_code`/`si_addr` through them.

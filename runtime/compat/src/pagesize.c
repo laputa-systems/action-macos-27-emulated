@@ -1,5 +1,6 @@
 #include <dlfcn.h>
 #include <errno.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdint.h>
 #include <string.h>
@@ -12,16 +13,22 @@
 #define GUEST_PAGE_MASK (~(GUEST_PAGE - 1UL))
 #define HOST_PAGE 4096UL
 #define TRACK_MAX 16384
+#define TRACK_LOCK_STALE_SPINS 4000000UL
 
 typedef void *(*mmap_fn)(void *, size_t, int, int, int, off_t);
 typedef int (*mprotect_fn)(void *, size_t, int);
 typedef int (*munmap_fn)(void *, size_t);
+typedef int (*sigaction_fn)(int, const struct sigaction *, struct sigaction *);
+typedef void (*sig_handler)(int);
+typedef sig_handler (*signal_fn)(int, sig_handler);
 
 int pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void));
 
 static mmap_fn real_mmap_fn;
 static mprotect_fn real_mprotect_fn;
 static munmap_fn real_munmap_fn;
+static sigaction_fn real_sigaction_fn;
+static signal_fn real_signal_fn;
 
 static mmap_fn get_real_mmap(void) {
     mmap_fn fn = __atomic_load_n(&real_mmap_fn, __ATOMIC_ACQUIRE);
@@ -53,9 +60,9 @@ static munmap_fn get_real_munmap(void) {
     return fn;
 }
 
-/* Ranges mapped through the compat layer carry 16 KiB guest page semantics. Mappings
-   owned by the runtime itself keep the runtime's own behaviour, so mprotect/munmap
-   pass through unchanged for addresses outside this table. */
+/* Every guest call to the public `mmap` is recorded here and gets 16 KiB guest page
+   semantics on `mprotect`/`munmap`. Addresses outside this table were mapped before this
+   layer loaded or through another interface, and pass through to the runtime unchanged. */
 struct guest_range {
     uintptr_t lo;
     uintptr_t hi;
@@ -63,8 +70,8 @@ struct guest_range {
 
 static struct guest_range tracked[TRACK_MAX];
 static size_t tracked_count;
-static int tracked_lock_word;
-static int tracked_fork_epoch;
+static uint64_t tracked_lock_word;
+static unsigned int tracked_fork_epoch;
 static pid_t tracked_fork_owner_pid;
 
 static void spin_yield(void) {
@@ -73,51 +80,87 @@ static void spin_yield(void) {
 #endif
 }
 
-/* A fork child inherits a locked table but never runs the child handler in this runtime,
-   so it adopts the lock: the holder was its own parent image, which no longer exists. */
-static int fork_child_pending(int epoch) {
-    return (epoch & 1) != 0 && getpid() != __atomic_load_n(&tracked_fork_owner_pid, __ATOMIC_RELAXED);
+static uint64_t tracked_self_token(void) {
+    uintptr_t tid = (uintptr_t)pthread_self();
+    if (tid == 0)
+        tid = (uintptr_t)&tracked_lock_word;
+    return (uint64_t)(tid << 1) | 1ULL;
 }
 
+/* The table lock is held across a fork() so the child gets a consistent table. This
+   runtime runs the atfork prepare and parent handlers but not the child handler, and a
+   fork path can also skip the parent handler. A thread that finds the lock held with an
+   odd fork epoch either adopts an inherited lock (fork child, different pid), adopts its
+   own stale lock (same thread), or steals it after a bounded spin so a skipped parent
+   handler cannot deadlock other threads. */
 static void tracked_lock(void) {
-    int epoch = __atomic_load_n(&tracked_fork_epoch, __ATOMIC_ACQUIRE);
-    if (fork_child_pending(epoch)) {
-        __atomic_store_n(&tracked_fork_epoch, epoch + 1, __ATOMIC_RELEASE);
-        __atomic_store_n(&tracked_lock_word, 1, __ATOMIC_RELEASE);
-        return;
-    }
-    int expected = 0;
-    if (__atomic_compare_exchange_n(&tracked_lock_word, &expected, 1, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
-        return;
+    uint64_t token = tracked_self_token();
+    uint64_t cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
+    unsigned long spins = 0;
     for (;;) {
-        epoch = __atomic_load_n(&tracked_fork_epoch, __ATOMIC_ACQUIRE);
-        if (fork_child_pending(epoch)) {
-            __atomic_store_n(&tracked_fork_epoch, epoch + 1, __ATOMIC_RELEASE);
-            __atomic_store_n(&tracked_lock_word, 1, __ATOMIC_RELEASE);
-            return;
+        if (cur == 0) {
+            if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+                return;
+            continue;
         }
-        expected = 0;
-        if (__atomic_compare_exchange_n(&tracked_lock_word, &expected, 1, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+        if ((cur & ~1ULL) == (token & ~1ULL))
             return;
+        unsigned int epoch = __atomic_load_n(&tracked_fork_epoch, __ATOMIC_ACQUIRE);
+        if ((epoch & 1U) != 0) {
+            if (getpid() != __atomic_load_n(&tracked_fork_owner_pid, __ATOMIC_RELAXED)) {
+                __atomic_store_n(&tracked_fork_epoch, epoch + 1U, __ATOMIC_RELEASE);
+                if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE,
+                                                __ATOMIC_RELAXED))
+                    return;
+                continue;
+            }
+            if (spins < TRACK_LOCK_STALE_SPINS) {
+                spins++;
+                spin_yield();
+                cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
+                continue;
+            }
+            __atomic_store_n(&tracked_fork_epoch, epoch + 1U, __ATOMIC_RELEASE);
+            if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+                return;
+            spins = 0;
+            continue;
+        }
+        if (spins < TRACK_LOCK_STALE_SPINS)
+            spins++;
         spin_yield();
+        cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
     }
 }
 
-static void tracked_unlock(void) { __atomic_store_n(&tracked_lock_word, 0, __ATOMIC_RELEASE); }
+static void tracked_unlock(void) {
+    uint64_t token = tracked_self_token();
+    uint64_t expected = token;
+    (void)__atomic_compare_exchange_n(&tracked_lock_word, &expected, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+}
 
 static void tracked_fork_prepare(void) {
     tracked_lock();
     __atomic_store_n(&tracked_fork_owner_pid, getpid(), __ATOMIC_RELAXED);
-    __atomic_add_fetch(&tracked_fork_epoch, 1, __ATOMIC_RELEASE);
+    __atomic_add_fetch(&tracked_fork_epoch, 1U, __ATOMIC_RELEASE);
+}
+
+static void tracked_fork_clear_epoch(void) {
+    unsigned int epoch = __atomic_load_n(&tracked_fork_epoch, __ATOMIC_ACQUIRE);
+    while ((epoch & 1U) != 0) {
+        if (__atomic_compare_exchange_n(&tracked_fork_epoch, &epoch, epoch + 1U, 0, __ATOMIC_RELEASE,
+                                        __ATOMIC_RELAXED))
+            break;
+    }
 }
 
 static void tracked_fork_parent(void) {
-    __atomic_add_fetch(&tracked_fork_epoch, 1, __ATOMIC_RELEASE);
+    tracked_fork_clear_epoch();
     tracked_unlock();
 }
 
 static void tracked_fork_child(void) {
-    __atomic_add_fetch(&tracked_fork_epoch, 1, __ATOMIC_RELEASE);
+    tracked_fork_clear_epoch();
     tracked_unlock();
 }
 
@@ -194,46 +237,187 @@ static int tracked_remove(uintptr_t lo, uintptr_t hi) {
 
 static size_t round_up_guest(size_t len) { return (len + GUEST_PAGE - 1UL) & GUEST_PAGE_MASK; }
 
-/* Darwin arm64 reports protection violations as SIGBUS; the Linux host reports SIGSEGV
-   (SEGV_ACCERR). Keep unmapped accesses (SEGV_MAPERR) as SIGSEGV. */
-static struct sigaction previous_segv;
-static int segv_installed;
+/* Darwin 27.3 arm64 (measured on the darwin27.3-26C62 oracle host) reports every hardware
+   protection violation and every file-mapping access beyond EOF as SIGBUS with si_code 1,
+   and every unmapped-address fault as SIGSEGV with si_code 2. The Linux host instead
+   reports SEGV_ACCERR (2) for protection violations, SEGV_MAPERR (1) for unmapped
+   addresses, and BUS_ADRERR (2) for file-mapping accesses beyond EOF. */
+#define DARWIN_FAULT_SIGBUS_CODE 1
+#define DARWIN_FAULT_SIGSEGV_CODE 2
+
+struct compat_disposition {
+    uintptr_t handler;
+    unsigned int flags;
+    sigset_t mask;
+};
+
+static struct compat_disposition guest_segv;
+static struct compat_disposition guest_bus;
+
+static struct compat_disposition *disposition_for(int signo) {
+    return (signo == SIGBUS) ? &guest_bus : &guest_segv;
+}
+
+static void compat_segv_handler(int signo, siginfo_t *info, void *context);
+static void compat_bus_handler(int signo, siginfo_t *info, void *context);
+
+static void restore_real_default(int signo) {
+    sigaction_fn real = __atomic_load_n(&real_sigaction_fn, __ATOMIC_ACQUIRE);
+    if (real == NULL)
+        return;
+    struct sigaction dfl;
+    memset(&dfl, 0, sizeof(dfl));
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    (void)real(signo, &dfl, NULL);
+}
+
+/* Darwin with SIG_IGN on SIGBUS/SIGSEGV retries the faulting access indefinitely, so an
+   ignored disposition returns to the fault rather than terminating. */
+static void deliver_to_guest(int signo, siginfo_t *info, void *context) {
+    struct compat_disposition *slot = disposition_for(signo);
+    uintptr_t handler = __atomic_load_n(&slot->handler, __ATOMIC_ACQUIRE);
+    unsigned int flags = __atomic_load_n(&slot->flags, __ATOMIC_ACQUIRE);
+    if (handler == (uintptr_t)SIG_DFL) {
+        restore_real_default(signo);
+        raise(signo);
+        return;
+    }
+    if (handler == (uintptr_t)SIG_IGN)
+        return;
+    if ((flags & (unsigned int)SA_SIGINFO) != 0)
+        ((void (*)(int, siginfo_t *, void *))handler)(signo, info, context);
+    else
+        ((void (*)(int))handler)(signo);
+    if ((flags & (unsigned int)SA_RESETHAND) != 0)
+        __atomic_store_n(&slot->handler, (uintptr_t)SIG_DFL, __ATOMIC_RELEASE);
+}
 
 static void compat_segv_handler(int signo, siginfo_t *info, void *context) {
     (void)signo;
     if (info != NULL && info->si_code == SEGV_ACCERR) {
-        signal(SIGBUS, SIG_DFL);
-        raise(SIGBUS);
+        siginfo_t translated = *info;
+        translated.si_signo = SIGBUS;
+        translated.si_code = DARWIN_FAULT_SIGBUS_CODE;
+        deliver_to_guest(SIGBUS, &translated, context);
         return;
     }
-    if (segv_installed && (previous_segv.sa_flags & SA_SIGINFO) != 0 && previous_segv.sa_sigaction != NULL) {
-        previous_segv.sa_sigaction(SIGSEGV, info, context);
+    if (info != NULL && info->si_code == SEGV_MAPERR) {
+        siginfo_t mapped = *info;
+        mapped.si_signo = SIGSEGV;
+        mapped.si_code = DARWIN_FAULT_SIGSEGV_CODE;
+        deliver_to_guest(SIGSEGV, &mapped, context);
         return;
     }
-    if (segv_installed && previous_segv.sa_handler != NULL && previous_segv.sa_handler != SIG_DFL &&
-        previous_segv.sa_handler != SIG_IGN) {
-        previous_segv.sa_handler(SIGSEGV);
+    deliver_to_guest(SIGSEGV, info, context);
+}
+
+static void compat_bus_handler(int signo, siginfo_t *info, void *context) {
+    (void)signo;
+    if (info != NULL && info->si_code == BUS_ADRERR) {
+        siginfo_t normalized = *info;
+        normalized.si_signo = SIGBUS;
+        normalized.si_code = DARWIN_FAULT_SIGBUS_CODE;
+        deliver_to_guest(SIGBUS, &normalized, context);
         return;
     }
-    signal(SIGSEGV, SIG_DFL);
-    raise(SIGSEGV);
+    deliver_to_guest(SIGBUS, info, context);
+}
+
+static int compat_sigaction_install(int signo, const struct sigaction *act, struct sigaction *oact) {
+    sigaction_fn real = __atomic_load_n(&real_sigaction_fn, __ATOMIC_ACQUIRE);
+    if (real == NULL) {
+        errno = ENOSYS;
+        return -1;
+    }
+    if (signo != SIGSEGV && signo != SIGBUS)
+        return real(signo, act, oact);
+    struct compat_disposition *slot = disposition_for(signo);
+    if (oact != NULL) {
+        memset(oact, 0, sizeof(*oact));
+        oact->sa_handler = (sig_handler)__atomic_load_n(&slot->handler, __ATOMIC_ACQUIRE);
+        oact->sa_flags = (int)__atomic_load_n(&slot->flags, __ATOMIC_ACQUIRE);
+        oact->sa_mask = slot->mask;
+    }
+    if (act == NULL)
+        return 0;
+    unsigned int flags = (unsigned int)act->sa_flags;
+    sigset_t mask = act->sa_mask;
+    __atomic_store_n(&slot->flags, flags, __ATOMIC_RELEASE);
+    __atomic_store_n(&slot->handler, (uintptr_t)act->sa_handler, __ATOMIC_RELEASE);
+    slot->mask = mask;
+    struct sigaction ours;
+    memset(&ours, 0, sizeof(ours));
+    ours.sa_sigaction = (signo == SIGSEGV) ? compat_segv_handler : compat_bus_handler;
+    ours.sa_flags = SA_SIGINFO | (int)(flags & (unsigned int)(SA_RESTART | SA_ONSTACK | SA_NODEFER));
+    ours.sa_mask = mask;
+    return real(signo, &ours, NULL);
+}
+
+int sigaction(int signo, const struct sigaction *act, struct sigaction *oact) {
+    return compat_sigaction_install(signo, act, oact);
+}
+
+sig_handler signal(int signo, sig_handler handler) {
+    if (signo == SIGSEGV || signo == SIGBUS) {
+        struct sigaction sa;
+        struct sigaction old;
+        memset(&sa, 0, sizeof(sa));
+        memset(&old, 0, sizeof(old));
+        sa.sa_handler = handler;
+        sa.sa_flags = SA_RESTART;
+        sigemptyset(&sa.sa_mask);
+        if (compat_sigaction_install(signo, &sa, &old) != 0)
+            return SIG_ERR;
+        return old.sa_handler;
+    }
+    signal_fn real = __atomic_load_n(&real_signal_fn, __ATOMIC_ACQUIRE);
+    if (real == NULL) {
+        real = (signal_fn)dlsym(RTLD_NEXT, "signal");
+        if (real != NULL)
+            __atomic_store_n(&real_signal_fn, real, __ATOMIC_RELEASE);
+    }
+    if (real == NULL) {
+        errno = ENOSYS;
+        return SIG_ERR;
+    }
+    return real(signo, handler);
+}
+
+static void install_translation_handlers(void) {
+    sigaction_fn real = __atomic_load_n(&real_sigaction_fn, __ATOMIC_ACQUIRE);
+    if (real == NULL)
+        return;
+    struct compat_disposition *slots[2] = { &guest_segv, &guest_bus };
+    const int signos[2] = { SIGSEGV, SIGBUS };
+    for (int i = 0; i < 2; i++) {
+        struct sigaction old;
+        memset(&old, 0, sizeof(old));
+        if (real(signos[i], NULL, &old) == 0) {
+            slots[i]->handler = (uintptr_t)old.sa_handler;
+            slots[i]->flags = (unsigned int)old.sa_flags;
+            slots[i]->mask = old.sa_mask;
+        } else {
+            slots[i]->handler = (uintptr_t)SIG_DFL;
+            slots[i]->flags = 0;
+            sigemptyset(&slots[i]->mask);
+        }
+        struct sigaction ours;
+        memset(&ours, 0, sizeof(ours));
+        ours.sa_sigaction = (signos[i] == SIGSEGV) ? compat_segv_handler : compat_bus_handler;
+        ours.sa_flags = SA_SIGINFO;
+        sigemptyset(&ours.sa_mask);
+        (void)real(signos[i], &ours, NULL);
+    }
 }
 
 static void compat_init(void) {
     __atomic_store_n(&real_mmap_fn, (mmap_fn)dlsym(RTLD_NEXT, "mmap"), __ATOMIC_RELEASE);
     __atomic_store_n(&real_mprotect_fn, (mprotect_fn)dlsym(RTLD_NEXT, "mprotect"), __ATOMIC_RELEASE);
     __atomic_store_n(&real_munmap_fn, (munmap_fn)dlsym(RTLD_NEXT, "munmap"), __ATOMIC_RELEASE);
-    struct sigaction sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sa_sigaction = compat_segv_handler;
-    sa.sa_flags = SA_SIGINFO;
-    sigemptyset(&sa.sa_mask);
-    struct sigaction old;
-    memset(&old, 0, sizeof(old));
-    if (sigaction(SIGSEGV, &sa, &old) == 0) {
-        previous_segv = old;
-        segv_installed = 1;
-    }
+    __atomic_store_n(&real_sigaction_fn, (sigaction_fn)dlsym(RTLD_NEXT, "sigaction"), __ATOMIC_RELEASE);
+    __atomic_store_n(&real_signal_fn, (signal_fn)dlsym(RTLD_NEXT, "signal"), __ATOMIC_RELEASE);
+    install_translation_handlers();
     pthread_atfork(tracked_fork_prepare, tracked_fork_parent, tracked_fork_child);
 }
 
@@ -397,7 +581,7 @@ int munmap(void *addr, size_t len) {
     int rc = real(addr, plen);
     if (rc == 0) {
         tracked_lock();
-        tracked_remove(a, a + plen);
+        (void)tracked_remove(a, a + plen);
         tracked_unlock();
     }
     return rc;
