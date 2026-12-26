@@ -1,0 +1,916 @@
+{
+  "auxv": {
+    "AT_HWCAP": "0xeeffffff",
+    "AT_HWCAP2": "0x73f7",
+    "AT_PAGESZ": 4096
+  },
+  "binfmt_misc": {
+    "cmd": "ls -1 /proc/sys/fs/binfmt_misc 2>&1",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "llvm-20-runtime.binfmt\nllvm-21-runtime.binfmt\nllvm-22-runtime.binfmt\npython3.14\nregister\nstatus\n"
+  },
+  "cgroup": {
+    "proc1_cgroup": "0::/init.scope",
+    "self_cgroup": "0::/system.slice/hosted-compute-agent.service",
+    "v1_cpu_period": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/cpu/cpu.cfs_period_us'>",
+    "v1_cpu_quota": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/cpu/cpu.cfs_quota_us'>",
+    "v1_memory_limit": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/memory/memory.limit_in_bytes'>",
+    "v2_cpu_max": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/cpu.max'>",
+    "v2_memory_current": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/memory.current'>",
+    "v2_memory_max": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/memory.max'>",
+    "v2_pids_max": "<error: [Errno 2] No such file or directory: '/sys/fs/cgroup/pids.max'>"
+  },
+  "cpuinfo": {
+    "features": [
+      "fp",
+      "asimd",
+      "evtstrm",
+      "aes",
+      "pmull",
+      "sha1",
+      "sha2",
+      "crc32",
+      "atomics",
+      "fphp",
+      "asimdhp",
+      "cpuid",
+      "asimdrdm",
+      "jscvt",
+      "fcma",
+      "lrcpc",
+      "dcpop",
+      "sha3",
+      "sm3",
+      "sm4",
+      "asimddp",
+      "sha512",
+      "sve",
+      "asimdfhm",
+      "uscat",
+      "ilrcpc",
+      "flagm",
+      "sb",
+      "paca",
+      "pacg",
+      "dcpodp",
+      "sve2",
+      "sveaes",
+      "svebitperm",
+      "svesha3",
+      "svesm4",
+      "flagm2",
+      "frint",
+      "svei8mm",
+      "svebf16",
+      "i8mm",
+      "bf16"
+    ],
+    "flags": [],
+    "implementer": "0x41",
+    "lse_flag": true,
+    "model_name": null,
+    "pac_flags": [],
+    "part": "0xd49"
+  },
+  "dev_loop": {
+    "cmd": "ls -l /dev/loop-control /dev/loop* 2>&1 | head",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "crw-rw---- 1 root disk 10, 237 Dec 26 17:54 /dev/loop-control\ncrw-rw---- 1 root disk 10, 237 Dec 26 17:54 /dev/loop-control\nbrw-rw---- 1 root disk  7,   0 Dec 26 17:54 /dev/loop0\nbrw-rw---- 1 root disk  7,   1 Dec 26 17:54 /dev/loop1\nbrw-rw---- 1 root disk  7,   2 Dec 26 17:54 /dev/loop2\nbrw-rw---- 1 root disk  7,   3 Dec 26 17:54 /dev/loop3\nbrw-rw---- 1 root disk  7,   4 Dec 26 17:54 /dev/loop4\nbrw-rw---- 1 root disk  7,   5 Dec 26 17:54 /dev/loop5\nbrw-rw---- 1 root disk  7,   6 Dec 26 17:54 /dev/loop6\nbrw-rw---- 1 root disk  7,   7 Dec 26 17:54 /dev/loop7\n"
+  },
+  "df_h": {
+    "cmd": "df -h 2>&1",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/root       145G   39G  106G  27% /\ntmpfs           7.8G     0  7.8G   0% /dev/shm\ntmpfs           3.2G 1016K  3.2G   1% /run\nnone            1.0M     0  1.0M   0% /run/credentials/systemd-journald.service\nnone            1.0M     0  1.0M   0% /run/credentials/systemd-resolved.service\n/dev/sda13      891M   99M  730M  12% /boot\n/dev/sda15       98M  6.5M   91M   7% /boot/efi\nnone            1.0M     0  1.0M   0% /run/credentials/systemd-networkd.service\ntmpfs           1.6G  8.0K  1.6G   1% /run/user/1001\nnone            1.0M     0  1.0M   0% /run/credentials/serial-getty@ttyAMA0.service\nnone            1.0M     0  1.0M   0% /run/credentials/getty@tty1.service\n"
+  },
+  "disk": {
+    "home": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/home/runner",
+      "total_bytes": 154894188544
+    },
+    "opt": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/opt",
+      "total_bytes": 154894188544
+    },
+    "root": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/",
+      "total_bytes": 154894188544
+    },
+    "runner_temp": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/home/runner/work/_temp",
+      "total_bytes": 154894188544
+    },
+    "tmp": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/tmp",
+      "total_bytes": 154894188544
+    },
+    "usr": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/usr",
+      "total_bytes": 154894188544
+    },
+    "var": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/var",
+      "total_bytes": 154894188544
+    },
+    "workspace": {
+      "free_bytes": 113415385088,
+      "inodes_free": 18877041,
+      "inodes_total": 19529728,
+      "path": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated",
+      "total_bytes": 154894188544
+    }
+  },
+  "dockerenv": false,
+  "env": {
+    "ACTIONS_ORCHESTRATION_ID": "ad7dfff2-93e7-4a95-9e9a-5462f957b928.probe.__default",
+    "ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE": "/opt/actionarchivecache",
+    "ACTIONS_RUNNER_RETURN_JOB_RESULT_FOR_HOSTED": "1",
+    "AGENT_TOOLSDIRECTORY": "/opt/hostedtoolcache",
+    "CI": "true",
+    "GITHUB_ACTION": "__run",
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_ACTION_REF": "",
+    "GITHUB_ACTION_REPOSITORY": "",
+    "GITHUB_ACTOR": "joshuarli",
+    "GITHUB_ACTOR_ID": "14209781",
+    "GITHUB_API_URL": "https://api.github.com",
+    "GITHUB_ARTIFACTS": "/home/runner/work/_temp/_runner_file_commands/artifacts_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_ARTIFACTS_LIST": "/home/runner/work/_temp/_runner_file_commands/artifacts_list_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_BASE_REF": "",
+    "GITHUB_ENV": "/home/runner/work/_temp/_runner_file_commands/set_env_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_EVENT_PATH": "/home/runner/work/_temp/_github_workflow/event.json",
+    "GITHUB_GRAPHQL_URL": "https://api.github.com/graphql",
+    "GITHUB_HEAD_REF": "",
+    "GITHUB_JOB": "probe",
+    "GITHUB_OUTPUT": "/home/runner/work/_temp/_runner_file_commands/set_output_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_PATH": "/home/runner/work/_temp/_runner_file_commands/add_path_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_REF": "refs/heads/main",
+    "GITHUB_REF_NAME": "main",
+    "GITHUB_REF_PROTECTED": "false",
+    "GITHUB_REF_TYPE": "branch",
+    "GITHUB_REPOSITORY": "laputa-systems/action-macos-27-emulated",
+    "GITHUB_REPOSITORY_ID": "1512827754",
+    "GITHUB_REPOSITORY_OWNER": "laputa-systems",
+    "GITHUB_REPOSITORY_OWNER_ID": "283495689",
+    "GITHUB_RETENTION_DAYS": "90",
+    "GITHUB_RUN_ATTEMPT": "1",
+    "GITHUB_RUN_ID": "51984669813",
+    "GITHUB_RUN_NUMBER": "1",
+    "GITHUB_SERVER_URL": "https://github.com",
+    "GITHUB_SHA": "4c7ebc4e6206ddd6654262cd4f88ad4bde9a286f",
+    "GITHUB_STATE": "/home/runner/work/_temp/_runner_file_commands/save_state_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_STEP_SUMMARY": "/home/runner/work/_temp/_runner_file_commands/step_summary_6f53bbbd-330f-4b7e-8955-78f8b3ce7f81",
+    "GITHUB_TRIGGERING_ACTOR": "joshuarli",
+    "GITHUB_WORKFLOW": "F0 host probe",
+    "GITHUB_WORKFLOW_REF": "laputa-systems/action-macos-27-emulated/.github/workflows/f0-host-probe.yml@refs/heads/main",
+    "GITHUB_WORKFLOW_SHA": "4c7ebc4e6206ddd6654262cd4f88ad4bde9a286f",
+    "GITHUB_WORKSPACE": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated",
+    "HOME": "/home/runner",
+    "ImageOS": "ubuntu26-arm64",
+    "ImageVersion": "20261213.214.1",
+    "LANG": "C.UTF-8",
+    "PATH": "/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "RUNNER_ARCH": "ARM64",
+    "RUNNER_ENVIRONMENT": "github-hosted",
+    "RUNNER_NAME": "GitHub Actions 1000102733",
+    "RUNNER_OS": "Linux",
+    "RUNNER_TEMP": "/home/runner/work/_temp",
+    "RUNNER_TOOL_CACHE": "/opt/hostedtoolcache",
+    "RUNNER_TRACKING_ID": "github_f1060ffe-00c1-46d3-b7a5-2168dae1e1fc",
+    "RUNNER_WORKSPACE": "/home/runner/work/action-macos-27-emulated",
+    "SHELL": "/bin/bash"
+  },
+  "free": {
+    "cmd": "free -b 2>&1",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "               total        used        free      shared  buff/cache   available\nMem:     16715223040  1388699648 14116184064    48271360  1498071040 15326523392\nSwap:     3221221376           0  3221221376\n"
+  },
+  "generated_at": "2026-12-26T17:55:04.087485+00:00",
+  "id": {
+    "cmd": "id",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "uid=1001(runner) gid=1001(runner) groups=1001(runner),4(adm),100(users),112(docker),999(systemd-journal)\n"
+  },
+  "ip": {
+    "cmd": "ip -o addr 2>&1 | head -20",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "1: lo    inet 127.0.0.1/8 scope host lo\\       valid_lft forever preferred_lft forever\n1: lo    inet6 ::1/128 scope host noprefixroute \\       valid_lft forever preferred_lft forever\n2: eth0    inet 10.1.0.68/20 metric 100 brd 10.1.15.255 scope global eth0\\       valid_lft forever preferred_lft forever\n2: eth0    inet6 fe80::222:48ff:fec3:5ab3/64 scope link proto kernel_ll \\       valid_lft forever preferred_lft forever\n4: docker0    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0\\       valid_lft forever preferred_lft forever\n"
+  },
+  "kvm": {
+    "exists": false,
+    "stat": {
+      "cmd": "ls -l /dev/kvm 2>&1",
+      "rc": 2,
+      "stderr": "",
+      "stdout": "ls: cannot access '/dev/kvm': No such file or directory\n"
+    }
+  },
+  "limits": {
+    "AS": {
+      "hard": -1,
+      "soft": -1
+    },
+    "CORE": {
+      "hard": -1,
+      "soft": -1
+    },
+    "CPU": {
+      "hard": -1,
+      "soft": -1
+    },
+    "DATA": {
+      "hard": -1,
+      "soft": -1
+    },
+    "FSIZE": {
+      "hard": -1,
+      "soft": -1
+    },
+    "MEMLOCK": {
+      "hard": 8388608,
+      "soft": 8388608
+    },
+    "NOFILE": {
+      "hard": 65536,
+      "soft": 65536
+    },
+    "NPROC": {
+      "hard": 58304,
+      "soft": 58304
+    },
+    "RSS": {
+      "hard": -1,
+      "soft": -1
+    },
+    "STACK": {
+      "hard": -1,
+      "soft": 16777216
+    }
+  },
+  "lscpu": {
+    "cmd": "lscpu 2>&1",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "Architecture:                            aarch64\nCPU op-mode(s):                          32-bit, 64-bit\nByte Order:                              Little Endian\nCPU(s):                                  4\nOn-line CPU(s) list:                     0-3\nVendor ID:                               ARM\nModel name:                              Neoverse-N2\nModel:                                   0\nThread(s) per core:                      1\nCore(s) per socket:                      4\nSocket(s):                               1\nStepping:                                r0p0\nBogoMIPS:                                2000.00\nFlags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16\nL1d cache:                               256 KiB (4 instances)\nL1i cache:                               256 KiB (4 instances)\nL2 cache:                                4 MiB (4 instances)\nL3 cache:                                128 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-3\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; CSV2, BHB\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected\n"
+  },
+  "lsm": "lockdown,capability,landlock,yama,apparmor,bpf,ima,evm",
+  "misc": {
+    "cwd": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated",
+    "fqdn": "runnervm8av96.1vmqpmcyacxe3ei53lw4zozymh.yx.internal.cloudapp.net",
+    "gid": 1001,
+    "groups": [
+      4,
+      100,
+      112,
+      999,
+      1001
+    ],
+    "hostname": "runnervm8av96",
+    "monotonic": 25.62226808,
+    "pid": 2305,
+    "time_epoch": 1798307708.2425096,
+    "time_utc": "2026-12-26T17:55:08.242489+00:00",
+    "uid": 1001,
+    "umask": "0o22"
+  },
+  "mounts": {
+    "cmd": [
+      "findmnt",
+      "-rn",
+      "-o",
+      "TARGET,FSTYPE,OPTIONS"
+    ],
+    "rc": 0,
+    "stderr": "",
+    "stdout": "/ ext4 rw,relatime,discard,journal_async_commit,nobarrier,errors=remount-ro,commit=30,data=writeback\n/dev devtmpfs rw,nosuid,noexec,relatime,size=7421920k,nr_inodes=1855480,mode=755,inode64\n/proc proc rw,nosuid,nodev,noexec,relatime\n/sys sysfs rw,nosuid,nodev,noexec,relatime\n/sys/kernel/security securityfs rw,nosuid,nodev,noexec,relatime\n/dev/shm tmpfs rw,nosuid,nodev,inode64,usrquota\n/dev/pts devpts rw,nosuid,noexec,relatime,gid=5,mode=600,ptmxmode=000\n/run tmpfs rw,nosuid,nodev,size=3264692k,nr_inodes=819200,mode=755,inode64\n/sys/fs/cgroup cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting\n/sys/fs/pstore pstore rw,nosuid,nodev,noexec,relatime\n/sys/firmware/efi/efivars efivarfs rw,nosuid,nodev,noexec,relatime\n/sys/fs/bpf bpf rw,nosuid,nodev,noexec,relatime,mode=700\n/proc/sys/fs/binfmt_misc autofs rw,relatime,fd=40,pgrp=1,timeout=0,minproto=5,maxproto=5,direct,pipe_ino=3380\n/dev/hugepages hugetlbfs rw,nosuid,nodev,relatime,pagesize=2M\n/dev/mqueue mqueue rw,nosuid,nodev,noexec,relatime\n/sys/kernel/debug debugfs rw,nosuid,nodev,noexec,relatime\n/sys/kernel/tracing tracefs rw,nosuid,nodev,noexec,relatime\n/run/credentials/systemd-journald.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap\n/sys/kernel/config configfs rw,nosuid,nodev,noexec,relatime\n/sys/fs/fuse/connections fusectl rw,nosuid,nodev,noexec,relatime\n/run/credentials/systemd-resolved.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap\n/boot ext4 rw,relatime,discard\n/boot/efi vfat rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=iso8859-1,shortname=mixed,errors=remount-ro\n/proc/sys/fs/binfmt_misc binfmt_misc rw,nosuid,nodev,noexec,relatime\n/run/credentials/systemd-networkd.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap\n/run/user/1001 tmpfs rw,nosuid,nodev,relatime,size=1632344k,nr_inodes=408086,mode=700,uid=1001,gid=1001,inode64\n/run/credentials/serial-getty@ttyAMA0.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap\n/run/credentials/getty@tty1.service tmpfs ro,nosuid,nodev,noexec,relatime,nosymfollow,size=1024k,nr_inodes=1024,mode=700,inode64,noswap\n"
+  },
+  "namespaces": {
+    "cgroup": {
+      "cmd": "unshare --cgroup true",
+      "rc": 1,
+      "stderr": "unshare: unshare failed: Operation not permitted\n",
+      "stdout": ""
+    },
+    "ipc": {
+      "cmd": "unshare --ipc true",
+      "rc": 1,
+      "stderr": "unshare: unshare failed: Operation not permitted\n",
+      "stdout": ""
+    },
+    "mount": {
+      "cmd": "unshare --mount true",
+      "rc": 1,
+      "stderr": "unshare: unshare failed: Operation not permitted\n",
+      "stdout": ""
+    },
+    "net": {
+      "cmd": "unshare --net true",
+      "rc": 1,
+      "stderr": "unshare: unshare failed: Operation not permitted\n",
+      "stdout": ""
+    },
+    "pid_fork": {
+      "cmd": "unshare --pid --fork true",
+      "rc": 1,
+      "stderr": "unshare: unshare failed: Operation not permitted\n",
+      "stdout": ""
+    },
+    "user": {
+      "cmd": "unshare --user true",
+      "rc": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "user_mount_bind": {
+      "cmd": "unshare --user --map-root-user --mount sh -c 'd=$(mktemp -d) && touch \"$d/f\" && mount --bind /etc \"$d\" && test -e \"$d/hosts\" && umount \"$d\" && rmdir \"$d\" && echo bind-mounted'",
+      "rc": 1,
+      "stderr": "unshare: write failed /proc/self/uid_map: Operation not permitted\n",
+      "stdout": ""
+    },
+    "user_mount_proc": {
+      "cmd": "unshare --user --map-root-user --mount --pid --fork --mount-proc true",
+      "rc": 1,
+      "stderr": "unshare: write failed /proc/self/uid_map: Operation not permitted\n",
+      "stdout": ""
+    },
+    "user_mount_tmpfs": {
+      "cmd": "unshare --user --map-root-user --mount sh -c 'd=$(mktemp -d) && mount -t tmpfs tmpfs \"$d\" && umount \"$d\" && rmdir \"$d\" && echo mounted'",
+      "rc": 1,
+      "stderr": "unshare: write failed /proc/self/uid_map: Operation not permitted\n",
+      "stdout": ""
+    },
+    "user_pid_fork": {
+      "cmd": "unshare --user --map-root-user --pid --fork true",
+      "rc": 1,
+      "stderr": "unshare: write failed /proc/self/uid_map: Operation not permitted\n",
+      "stdout": ""
+    },
+    "user_root": {
+      "cmd": "unshare --user --map-root-user true",
+      "rc": 1,
+      "stderr": "unshare: write failed /proc/self/uid_map: Operation not permitted\n",
+      "stdout": ""
+    },
+    "uts": {
+      "cmd": "unshare --uts true",
+      "rc": 1,
+      "stderr": "unshare: unshare failed: Operation not permitted\n",
+      "stdout": ""
+    }
+  },
+  "network": {
+    "apple_cdn_ipsw": {
+      "content_length": "25595954706",
+      "elapsed_ms": 99.0,
+      "method": "HEAD",
+      "sample": "",
+      "status": 200,
+      "url": "https://updates.cdn-apple.com/2026FallFCS/c202a724-db7e-4d56-917b-110aa0226507/UniversalMac_27.2.1_26B131_Restore.ipsw"
+    },
+    "dns_api_github_com": [
+      "140.82.112.5"
+    ],
+    "ghcr": {
+      "elapsed_ms": 136.0,
+      "error": "HTTPError: HTTP Error 401: Unauthorized",
+      "method": "GET",
+      "status": 401,
+      "url": "https://ghcr.io/v2/"
+    },
+    "github_api_zen": {
+      "content_length": "31",
+      "elapsed_ms": 133.5,
+      "method": "GET",
+      "sample": "Responsive is better than fast.",
+      "status": 200,
+      "url": "https://api.github.com/zen"
+    },
+    "github_com": {
+      "content_length": null,
+      "elapsed_ms": 127.5,
+      "method": "HEAD",
+      "sample": "",
+      "status": 200,
+      "url": "https://github.com/"
+    },
+    "pypi": {
+      "content_length": "50591220",
+      "elapsed_ms": 62.9,
+      "method": "HEAD",
+      "sample": "",
+      "status": 200,
+      "url": "https://pypi.org/simple/"
+    }
+  },
+  "os_release": {
+    "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+    "HOME_URL": "https://www.ubuntu.com/",
+    "ID": "ubuntu",
+    "ID_LIKE": "debian",
+    "LOGO": "ubuntu-logo",
+    "NAME": "Ubuntu",
+    "PRETTY_NAME": "Ubuntu 26.04.1 LTS",
+    "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+    "SUPPORT_URL": "https://help.ubuntu.com/",
+    "UBUNTU_CODENAME": "resolute",
+    "VERSION": "26.04.1 LTS (Resolute Raccoon)",
+    "VERSION_CODENAME": "resolute",
+    "VERSION_ID": "26.04"
+  },
+  "platform": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "cpu_count": 4,
+    "libc": [
+      "glibc",
+      "2.43"
+    ],
+    "machine": "aarch64",
+    "page_size": 4096,
+    "processor": "",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "release": "7.0.0-1024-azure",
+    "system": "Linux",
+    "version": "#25-Ubuntu SMP PREEMPT Wed Dec  2 14:41:02 UTC 2026"
+  },
+  "proc_status": {
+    "CapAmb": "0000000000000000",
+    "CapBnd": "000001ffffffffff",
+    "CapEff": "0000000000000000",
+    "CapInh": "0000000000000000",
+    "CapPrm": "0000000000000000",
+    "Cpus_allowed_list": "0-3",
+    "Mems_allowed_list": "0",
+    "NoNewPrivs": "0",
+    "Seccomp": "0",
+    "Seccomp_filters": "0"
+  },
+  "runner_label": "ubuntu-26.04-arm",
+  "schema": "action-macos-27.host-probe.v1",
+  "sudo_mount": {
+    "sudo_id_u": {
+      "cmd": "sudo -n id -u",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "0\n"
+    },
+    "sudo_mount_bind": {
+      "cmd": [
+        "sudo",
+        "-n",
+        "mount",
+        "--bind",
+        "/etc/hostname",
+        "/tmp/f0-bind-knynfc_y/target"
+      ],
+      "rc": 32,
+      "stderr": "mount: /tmp/f0-bind-knynfc_y/target: mount() failed: Not a directory.\n       dmesg(1) may have more information after failed mount system call.\n",
+      "stdout": ""
+    },
+    "sudo_mount_tmpfs": {
+      "cmd": [
+        "sudo",
+        "-n",
+        "mount",
+        "-t",
+        "tmpfs",
+        "tmpfs",
+        "/tmp/f0-mount-angd8dto"
+      ],
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "umount": {
+        "cmd": [
+          "sudo",
+          "-n",
+          "umount",
+          "/tmp/f0-mount-angd8dto"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    },
+    "sudo_n_true": {
+      "cmd": "sudo -n true",
+      "rc": 0,
+      "stderr": "",
+      "stdout": ""
+    }
+  },
+  "sysctl_a": {
+    "cmd": "sysctl -a 2>/dev/null | grep -E 'user.max|unprivileged|apparmor|seccomp|page_size|mmap_min' | head -40",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "kernel.apparmor_restrict_unprivileged_unconfined = 1\nkernel.apparmor_restrict_unprivileged_userns = 1\nkernel.seccomp.actions_avail = kill_process kill_thread trap errno user_notif trace log allow\nkernel.seccomp.actions_logged = kill_process kill_thread trap errno user_notif trace log\nkernel.unprivileged_bpf_disabled = 2\nkernel.unprivileged_userns_clone = 1\nnet.ipv4.ip_unprivileged_port_start = 1024\nuser.max_cgroup_namespaces = 58304\nuser.max_fanotify_groups = 128\nuser.max_fanotify_marks = 137330\nuser.max_inotify_instances = 1280\nuser.max_inotify_watches = 655360\nuser.max_ipc_namespaces = 58304\nuser.max_mnt_namespaces = 58304\nuser.max_net_namespaces = 58304\nuser.max_pid_namespaces = 58304\nuser.max_time_namespaces = 58304\nuser.max_user_namespaces = 58304\nuser.max_uts_namespaces = 58304\nvm.mmap_min_addr = 32768\nvm.unprivileged_userfaultfd = 0\n"
+  },
+  "sysctls": {
+    "kernel.apparmor_restrict_unprivileged_userns": "1",
+    "kernel.randomize_va_space": "2",
+    "kernel.unprivileged_userns_clone": "1",
+    "kernel.yama.ptrace_scope": "1",
+    "user.max_pid_namespaces": "58304",
+    "user.max_user_namespaces": "58304",
+    "vm.mmap_min_addr": "32768"
+  },
+  "tools": {
+    "capsh": {
+      "path": "/usr/sbin/capsh",
+      "version": {
+        "cmd": [
+          "/usr/sbin/capsh",
+          "--version"
+        ],
+        "rc": 1,
+        "stderr": "",
+        "stdout": "usage: /usr/sbin/capsh [args ...]\n  --addamb=xxx   add xxx,... capabilities to ambient set\n  --cap-uid=<n>  use libcap cap_setuid() to change uid\n  --caps=xxx     set caps as per cap_from_text()\n  --chroot=path  chroot(2) to this path\n  --current      show current caps and IAB vectors\n  --decode=xxx   decode a hex string to a list of caps\n  --delamb=xxx   remove xxx,... capabilities from ambient\n  --drop=xxx     drop xxx,... caps from bounding set\n  --explain=xxx  explain what capability xxx permits\n  --forkfor=<n>  fork and make child sleep for <n> sec\n  --gid=<n>      set gid to <n> (hint: id <username>)\n  --groups=g,... set the supplemental groups\n  --has-a=xxx    exit 1 if capability xxx not ambient\n  --has-b=xxx    exit 1 if capability xxx not dropped\n  --has-ambient  exit 1 unless ambient vector supported\n  --has-i=xxx    exit 1 if capability xxx not inheritable\n  --has-p=xxx    exit 1 if capability xxx not permitted\n  --has-no-new-privs  exit 1 if privs not limited\n  --help, -h     this message (or try 'man capsh')\n  --iab=...      use cap_iab_from_text() to set iab\n  --inh=xxx      set xxx,.. inheritable set\n  --inmode=<xxx> exit 1 if current mode is not <xxx>\n  --is-uid=<n>   exit 1 if uid != <n>\n  --is-gid=<n>   exit 1 if gid != <n>\n  --keep=<n>     set keep-capability bit to <n>\n  --killit=<n>   send signal(n) to child\n  --license      display license info\n  --mode         display current libcap mode\n  --mode=<xxx>   set libcap mode to <xxx>\n  --modes        list libcap named modes\n  --no-new-privs set sticky process privilege limiter\n  --noamb        reset (drop) all ambient capabilities\n  --noenv        no fixup of env vars (for --user)\n  --print        display capability relevant state\n  --quiet        if first argument skip max cap check\n  --secbits=<n>  write a new value for securebits\n  --shell=/xx/yy use /xx/yy instead of /bin/bash for --\n  --strict       toggle --caps, --drop and --inh fixups\n  --suggest=text search cap descriptions for text\n  --supports=xxx exit 1 if capability xxx unsupported\n  --uid=<n>      set uid to <n> (hint: id <username>)\n  --user=<name>  set uid,gid and groups to that of user\n  ==             re-exec(capsh) with args as for --\n  =+             cap_launch capsh with args as for -+\n  --             remaining arguments are for /bin/bash\n  -+             cap_launch /bin/bash with remaining args\n                 (without -- [/usr/sbin/capsh] will simply exit(0))\n"
+      }
+    },
+    "cargo": {
+      "path": "/home/runner/.cargo/bin/cargo",
+      "version": {
+        "cmd": [
+          "/home/runner/.cargo/bin/cargo",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "cargo 1.100.1 (3acc79c0c 2026-11-05)\n"
+      }
+    },
+    "clang": {
+      "path": "/usr/bin/clang",
+      "version": {
+        "cmd": [
+          "/usr/bin/clang",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "Ubuntu clang version 21.1.8 (6ubuntu1)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-21/bin\n"
+      }
+    },
+    "clang++": {
+      "path": "/usr/bin/clang++",
+      "version": {
+        "cmd": [
+          "/usr/bin/clang++",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "Ubuntu clang version 21.1.8 (6ubuntu1)\nTarget: aarch64-unknown-linux-gnu\nThread model: posix\nInstalledDir: /usr/lib/llvm-21/bin\n"
+      }
+    },
+    "cmake": {
+      "path": "/usr/local/bin/cmake",
+      "version": {
+        "cmd": [
+          "/usr/local/bin/cmake",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "cmake version 4.5.1\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n"
+      }
+    },
+    "curl": {
+      "path": "/usr/bin/curl",
+      "version": {
+        "cmd": [
+          "/usr/bin/curl",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "curl 8.18.0 (aarch64-unknown-linux-gnu) libcurl/8.18.0 OpenSSL/3.5.5 zlib/1.3.1 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.68.0 librtmp/2.3 mit-krb5/1.22.1 OpenLDAP/2.6.13\nRelease-Date: 2026-01-07, security patched: 8.18.0-1ubuntu2.8\nProtocols: dict file ftp ftps gopher gophers http https imap imaps ipfs ipns ldap ldaps mqtt pop3 pop3s rtmp rtsp scp sftp smb smbs smtp smtps telnet tftp ws wss\nFeatures: alt-svc AsynchDNS brotli GSS-API HSTS HTTP2 HTTPS-proxy IDN IPv6 Kerberos Largefile libz NTLM PSL SPNEGO SSL threadsafe TLS-SRP UnixSockets zstd\n"
+      }
+    },
+    "docker": {
+      "path": "/usr/bin/docker",
+      "version": {
+        "cmd": [
+          "/usr/bin/docker",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "Docker version 29.4.2, build 055a478\n"
+      }
+    },
+    "findmnt": {
+      "path": "/usr/bin/findmnt",
+      "version": {
+        "cmd": [
+          "/usr/bin/findmnt",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "findmnt from util-linux 2.41.3\n"
+      }
+    },
+    "g++": {
+      "path": "/usr/bin/g++",
+      "version": {
+        "cmd": [
+          "/usr/bin/g++",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+      }
+    },
+    "gcc": {
+      "path": "/usr/bin/gcc",
+      "version": {
+        "cmd": [
+          "/usr/bin/gcc",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n"
+      }
+    },
+    "git": {
+      "path": "/usr/bin/git",
+      "version": {
+        "cmd": [
+          "/usr/bin/git",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "git version 2.56.1\n"
+      }
+    },
+    "go": {
+      "path": "/usr/bin/go",
+      "version": {
+        "cmd": [
+          "/usr/bin/go",
+          "--version"
+        ],
+        "rc": 2,
+        "stderr": "flag provided but not defined: -version\nGo is a tool for managing Go source code.\n\nUsage:\n\n\tgo <command> [arguments]\n\nThe commands are:\n\n\tbug         start a bug report\n\tbuild       compile packages and dependencies\n\tclean       remove object files and cached files\n\tdoc         show documentation for package or symbol\n\tenv         print Go environment information\n\tfix         apply fixes suggested by static checkers\n\tfmt         gofmt (reformat) package sources\n\tgenerate    generate Go files by processing source\n\tget         add dependencies to current module and install them\n\tinstall     compile and install packages and dependencies\n\tlist        list packages or modules\n\tmod         module maintenance\n\twork        workspace maintenance\n\trun         compile and run Go program\n\ttelemetry   manage telemetry data and settings\n\ttest        test packages\n\ttool        run specified go tool\n\tversion     print Go version\n\tvet         report likely mistakes in packages\n\nUse \"go help <command>\" for more information about a command.\n\nAdditional help topics:\n\n\tbuildconstraint build constraints\n\tbuildjson       build -json encoding\n\tbuildmode       build modes\n\tc               calling between Go and C\n\tcache           build and test caching\n\tenvironment     environment variables\n\tfiletype        file types\n\tgoauth          GOAUTH environment variable\n\tgo.mod          the go.mod file\n\tgopath          GOPATH environment variable\n\tgoproxy         module proxy protocol\n\timportpath      import path syntax\n\tmodules         modules, module versions, and more\n\tmodule-auth     module authentication using go.sum\n\tpackages        package lists and patterns\n\tprivate         configuration for downloading non-public code\n\ttestflag        testing flags\n\ttestfunc        testing functions\n\tvcs             controlling version control with GOVCS\n\nUse \"go help <topic>\" for more information about that topic.\n\n",
+        "stdout": ""
+      }
+    },
+    "jaq": {
+      "path": null
+    },
+    "jq": {
+      "path": "/usr/bin/jq",
+      "version": {
+        "cmd": [
+          "/usr/bin/jq",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "jq-1.8.1\n"
+      }
+    },
+    "ld.lld": {
+      "path": null
+    },
+    "lld": {
+      "path": null
+    },
+    "make": {
+      "path": "/usr/bin/make",
+      "version": {
+        "cmd": [
+          "/usr/bin/make",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "GNU Make 4.4.1\nBuilt for aarch64-unknown-linux-gnu\nCopyright (C) 1988-2023 Free Software Foundation, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>\nThis is free software: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.\n"
+      }
+    },
+    "mount": {
+      "path": "/usr/bin/mount",
+      "version": {
+        "cmd": [
+          "/usr/bin/mount",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "mount from util-linux 2.41.3 (libmount 2.41.3: selinux, smack, btrfs, verity, namespaces, idmapping, statmount, statx, assert, debug)\n"
+      }
+    },
+    "ninja": {
+      "path": "/usr/local/bin/ninja",
+      "version": {
+        "cmd": [
+          "/usr/local/bin/ninja",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "1.13.2\n"
+      }
+    },
+    "node": {
+      "path": "/usr/local/bin/node",
+      "version": {
+        "cmd": [
+          "/usr/local/bin/node",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "v24.24.0\n"
+      }
+    },
+    "pnpm": {
+      "path": null
+    },
+    "podman": {
+      "path": "/usr/bin/podman",
+      "version": {
+        "cmd": [
+          "/usr/bin/podman",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "podman version 5.7.0\n"
+      }
+    },
+    "python3": {
+      "path": "/usr/bin/python3",
+      "version": {
+        "cmd": [
+          "/usr/bin/python3",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "Python 3.14.4\n"
+      }
+    },
+    "qemu-aarch64": {
+      "path": null
+    },
+    "qemu-aarch64-static": {
+      "path": null
+    },
+    "rustc": {
+      "path": "/home/runner/.cargo/bin/rustc",
+      "version": {
+        "cmd": [
+          "/home/runner/.cargo/bin/rustc",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "rustc 1.100.1 (20ddd0171 2026-11-25)\n"
+      }
+    },
+    "setpriv": {
+      "path": "/usr/bin/setpriv",
+      "version": {
+        "cmd": [
+          "/usr/bin/setpriv",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "setpriv from util-linux 2.41.3\n"
+      }
+    },
+    "sudo": {
+      "path": "/usr/bin/sudo",
+      "version": {
+        "cmd": [
+          "/usr/bin/sudo",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "sudo-rs 0.2.13-0ubuntu1.3\n"
+      }
+    },
+    "tar": {
+      "path": "/usr/bin/tar",
+      "version": {
+        "cmd": [
+          "/usr/bin/tar",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "tar (GNU tar) 1.35\nCopyright (C) 2023 Free Software Foundation, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.\nThis is free software: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.\n\nWritten by John Gilmore and Jay Fenlason.\n"
+      }
+    },
+    "unshare": {
+      "path": "/usr/bin/unshare",
+      "version": {
+        "cmd": [
+          "/usr/bin/unshare",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "unshare from util-linux 2.41.3\n"
+      }
+    },
+    "unzip": {
+      "path": "/usr/bin/unzip",
+      "version": {
+        "cmd": [
+          "/usr/bin/unzip",
+          "--version"
+        ],
+        "rc": 10,
+        "stderr": "caution:  both -n and -o specified; ignoring -o\nUnZip 6.00 of 20 April 2009, by Debian. Original by Info-ZIP.\n\nUsage: unzip [-Z] [-opts[modifiers]] file[.zip] [list] [-x xlist] [-d exdir]\n  Default action is to extract files in list, except those in xlist, to exdir;\n  file[.zip] may be a wildcard.  -Z => ZipInfo mode (\"unzip -Z\" for usage).\n\n  -p  extract files to pipe, no messages     -l  list files (short format)\n  -f  freshen existing files, create none    -t  test compressed archive data\n  -u  update files, create if necessary      -z  display archive comment only\n  -v  list verbosely/show version info       -T  timestamp archive to latest\n  -x  exclude files that follow (in xlist)   -d  extract files into exdir\nmodifiers:\n  -n  never overwrite existing files         -q  quiet mode (-qq => quieter)\n  -o  overwrite files WITHOUT prompting      -a  auto-convert any text files\n  -j  junk paths (do not make directories)   -aa treat ALL files as text\n  -U  use escapes for all non-ASCII Unicode  -UU ignore any Unicode fields\n  -C  match filenames case-insensitively     -L  make (some) names lowercase\n  -X  restore UID/GID info                   -V  retain VMS version numbers\n  -K  keep setuid/setgid/tacky permissions   -M  pipe through \"more\" pager\n  -O CHARSET  specify a character encoding for DOS, Windows and OS/2 archives\n  -I CHARSET  specify a character encoding for UNIX and other archives\n\nSee \"unzip -hh\" or unzip.txt for more help.  Examples:\n  unzip data1 -x joe   => extract all files except joe from zipfile data1.zip\n  unzip -p foo | more  => send contents of foo.zip via pipe into program more\n  unzip -fo foo ReadMe => quietly replace existing ReadMe if archive file newer\n",
+        "stdout": ""
+      }
+    },
+    "xsh": {
+      "path": null
+    },
+    "xz": {
+      "path": "/usr/bin/xz",
+      "version": {
+        "cmd": [
+          "/usr/bin/xz",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "xz (XZ Utils) 5.8.3\nliblzma 5.8.3\n"
+      }
+    },
+    "zstd": {
+      "path": "/usr/local/bin/zstd",
+      "version": {
+        "cmd": [
+          "/usr/local/bin/zstd",
+          "--version"
+        ],
+        "rc": 0,
+        "stderr": "",
+        "stdout": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***\n"
+      }
+    }
+  },
+  "ulimit": {
+    "cmd": "ulimit -a 2>&1",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "time(seconds)        unlimited\nfile(blocks)         unlimited\ndata(kbytes)         unlimited\nstack(kbytes)        16384\ncoredump(blocks)     unlimited\nmemory(kbytes)       unlimited\nlocked memory(kbytes) 8192\nprocess              58304\nnofiles              65536\nvmemory(kbytes)      unlimited\nlocks                unlimited\nrtprio               0\n"
+  },
+  "uname": {
+    "cmd": [
+      "uname",
+      "-a"
+    ],
+    "rc": 0,
+    "stderr": "",
+    "stdout": "Linux runnervm8av96 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:41:02 UTC 2026 aarch64 GNU/Linux\n"
+  },
+  "virt": {
+    "cmd": "systemd-detect-virt 2>&1",
+    "rc": 0,
+    "stderr": "",
+    "stdout": "microsoft\n"
+  }
+}
