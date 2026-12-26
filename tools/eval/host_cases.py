@@ -57,6 +57,7 @@ def run(cmd, cwd, env, stdin_bytes=b"", timeout=20.0):
         "stderr": err,
         "timed_out": timed_out,
         "elapsed": time.monotonic() - start,
+        "pgid": p.pid,
     }
 
 
@@ -142,6 +143,49 @@ def driver_fixture_expect(spec, launcher, expect):
         }
 
 
+def _ancestor_pids():
+    pids = set()
+    pid = os.getpid()
+    while pid and pid > 1 and pid not in pids:
+        pids.add(pid)
+        try:
+            out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout.strip()
+            pid = int(out.split()[0])
+        except (ValueError, IndexError, OSError, subprocess.SubprocessError):
+            break
+    return pids
+
+
+def _lingering_processes(pgid, case_dir, fixture, ancestors):
+    found = []
+    try:
+        os.killpg(pgid, 0)
+        found.append(f"pgid:{pgid}")
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        found.append(f"pgid:{pgid}")
+    ps = subprocess.run(["ps", "-eo", "pid,pgid,command"], capture_output=True, text=True)
+    for line in ps.stdout.splitlines()[1:]:
+        parts = line.split(None, 2)
+        if len(parts) < 3:
+            continue
+        try:
+            pid = int(parts[0])
+            proc_pgid = int(parts[1])
+        except ValueError:
+            continue
+        command = parts[2]
+        if proc_pgid == pgid:
+            found.append(f"pgid-member:{pid}")
+        elif pid not in ancestors and case_dir in command:
+            found.append(f"case-dir:{pid}")
+        elif pid not in ancestors and (fixture in command or ("./" + fixture) in command):
+            if "host_cases.py" not in command and "--spec" not in command:
+                found.append(f"fixture:{pid}")
+    return found
+
+
 def driver_fixture_timeout(spec, launcher, expect):
     with tempfile.TemporaryDirectory(prefix="host-timeout-") as case_dir:
         stage_fixtures(case_dir)
@@ -151,20 +195,20 @@ def driver_fixture_timeout(spec, launcher, expect):
         cmd = [launcher, "run", "--timeout", str(spec.get("timeout", 1)), "--", "./" + fixture]
         res = run(cmd, case_dir, env, b"", timeout=timeout + 8.0)
         time.sleep(0.3)
-        ps = subprocess.run(["ps", "-eo", "pid,command"], capture_output=True, text=True)
-        lingering = fixture in ps.stdout or case_dir in ps.stdout
+        lingering_detail = _lingering_processes(res["pgid"], case_dir, fixture, _ancestor_pids())
         checks = {
             "launcher_exited": not res["timed_out"],
             "exit_nonzero": res["rc"] is not None and res["rc"] != 0,
+            "waited_for_timeout": res["elapsed"] >= timeout * 0.9,
             "returned_within_bound": res["elapsed"] <= timeout + 6.0,
-            "no_lingering_process": not lingering,
+            "no_lingering_process": not lingering_detail,
         }
         ok = all(checks.values())
         return {
             "status": "pass_host" if ok else "incorrect",
             "checks": checks,
             "contract_sha256": None,
-            "error": "" if ok else f"rc={res['rc']} elapsed={res['elapsed']:.2f} lingering={lingering}",
+            "error": "" if ok else f"rc={res['rc']} elapsed={res['elapsed']:.2f} lingering={lingering_detail[:5]}",
         }
 
 

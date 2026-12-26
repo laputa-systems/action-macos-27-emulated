@@ -209,6 +209,14 @@ def main():
         ok = p.returncode != 0 and res["status"] != "pass_native" and "fixture_modified_or_substituted" in res.get("error", "")
         controls.append(("aux_file_substitution", ok, p.returncode, res.get("error", "")[:160]))
 
+        launcher_fake_timeout = os.path.join(work, "launcher-fake-timeout")
+        make_fake_launcher(launcher_fake_timeout, "#!/bin/sh\nexit 124\n")
+        out_fake_timeout = os.path.join(work, "fake-timeout-results.json")
+        p = run_eval(root, ["check", "--suite", "host", "--cases", "host.run.timeout_cleanup.v1", "--launcher", launcher_fake_timeout, "--out", out_fake_timeout, "--candidate-sha", "0" * 40])
+        res = read_json(out_fake_timeout)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_host" and res.get("checks", {}).get("waited_for_timeout") is False
+        controls.append(("fake_timeout_exit", ok, p.returncode, res.get("error", "")[:160]))
+
         self_id = "cli.macho.self_hash.v1"
         self_rec = read_json(os.path.join(oracle_dir, self_id + ".json"))
         self_receipt_sha = __import__("hashlib").sha256(open(os.path.join(oracle_dir, self_id + ".json"), "rb").read()).hexdigest()
