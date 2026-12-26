@@ -1,0 +1,31 @@
+id	phase	depends_on	owner_scope	closing_set	state
+F0-01	F0	-	campaign/inventory/	Fleet workflow/required-context inventory with exact source pins and residual classification	proposed
+F0-02	F0	-	campaign/provenance/	Donor component license and authority ledger; public runtime decision	proposed
+F0-03	F0	-	probes/host/	ARM hosted capability receipt incl page size, CPU, seccomp, namespaces, disk	proposed
+F0-04	F0	-	probes/oracle/	Real Mac identity and original Mach-O fixtures plus baseline receipt	proposed
+F0-05	F0	F0-02,F0-03,F0-04	donors/	Permitted donor hello-world/exit/network trial receipts with exact revisions	proposed
+F0-06	F0	F0-01,F0-04	campaign/cases/	Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets	proposed
+F0-07	F0	F0-06	tools/eval/	Evaluator, baseline generator, negative controls, deterministic next/status/check/ratchet	proposed
+F0-08	F0	F0-05,F0-07	campaign/preflight/	Independent scout, integrated proof, owner checkpoint	proposed
+F1-01	F1	F0-08	runtime/manifest/	Runtime provenance/integrity and host capability tests	proposed
+F1-02	F1	F0-08	runtime/loader/	Mach-O loading, dylib, TLS, exit and invalid binary probes	proposed
+F1-03	F1	F1-01	runtime/sandbox/	Workspace/env/resource confinement, cleanup and cancellation controls	proposed
+F1-04	F1	F1-01,F1-02,F1-03	action.yml,launcher/	Composite action + launcher contract and repeated invocation on hosted ARM	proposed
+F2-01	F2	F1-04	runtime/fs/	Frozen file/path/mmap/locking/errno cases	proposed
+F2-02	F2	F1-04	runtime/process/	Frozen spawn/fork/wait/signal/PTY/fd/kqueue cases	proposed
+F2-03	F2	F1-04	runtime/concurrency/	Frozen pthread/workqueue/clock/atomic cases	proposed
+F2-04	F2	F1-04	runtime/mach/	Frozen VM/IPC/ports/rights cases	proposed
+F2-05	F2	F1-04	runtime/network/	Frozen sockets/DNS/TLS/identity cases	proposed
+F2-06	F2	F2-01,F2-02,F2-03,F2-04,F2-05	qualification/abi/	Integrated ABI probe set and XSH smoke	proposed
+F3-01	F3	F2-06	toolchain/	Lawful pinned cross-toolchain and Mach-O artifact set	proposed
+F3-02	F3	F3-01	qualification/artifacts/	Native oracle launch, packaging, build-script/target distinction	proposed
+F4-01	F4	F3-02	qualification/xsh/	Frozen XSH Darwin release suite	proposed
+F4-02	F4	F3-02	qualification/usr/	Frozen usr sync and usr-hook eligible test suite	proposed
+F5-01	F5	F4-01,F4-02	runtime/services/	Frozen launchd/XPC/Swift/Foundation surface if admitted	proposed
+F5-02	F5	F4-01,F4-02	qualification/fleet/	All other admitted job/case IDs incl headless Ghostty	proposed
+F5-03	F5	F5-01,F5-02	qualification/full/	Independent 100% correctness gate and owner approval	proposed
+F6-01	F6	F5-03	bench/	Frozen real provider performance experiment baseline	proposed
+F6-02	F6	F6-01	experiments/	Runtime footprint/setup/throughput/CI wall-time qualified improvements	proposed
+F7-01	F7	F6-02	release/	Signed release, lockfile, SBOM, immutable pin and rollback	proposed
+F7-02	F7	F7-01	integration/	Per-workload shadow evidence and owner-approved migration	proposed
+F8-01	F8	F7-02	maintenance/	Native oracle residuals, upgrade checks, hosted runner elimination audit	proposed
