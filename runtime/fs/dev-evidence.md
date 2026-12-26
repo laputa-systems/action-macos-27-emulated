@@ -45,6 +45,11 @@ env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.
 | `cli.pagesize.munmap_rounding.v1` | 0 | 0 | `34fd7224d8c7aafda506f346dbd63eea0bf3ef7bf3209923fb1a8e866c8081e6` | `34fd7224…` | `e3b0c442…` | byte-exact |
 | `cli.pagesize.file_mmap_tail.v1` | 0 | 0 | `db14e0fa2c89e66a44eac894c6a1fe4cc3e6311a66dfb037f5e05019e023b08e` | `db14e0fa…` | `e3b0c442…` | byte-exact |
 | `cli.fs.mmap.v1` (regression) | 0 | 0 | `5979d69c5d75c61b773bf5bcff4f2e47bc2a4113af3caf4fc30466e988523d33` | `5979d69c…` | `e3b0c442…` | byte-exact |
+| `cli.fs.basic.v1` (F2-01 closing set) | 0 | 0 | `9440fb7aba00db4a7b9aa28ea80a9dd1f9a9b705061792b6eb3d307607f712aa` | `9440fb7a…` | `e3b0c442…` | byte-exact |
+| `cli.fs.dir_iter.v1` (F2-01 closing set) | 0 | 0 | `451214925d5b6211aec9f218bbaa6482a44ce9f0c126ecfb49eb6a113402dc2b` | `45121492…` | `e3b0c442…` | byte-exact |
+| `cli.fs.locks_shm.v1` (F2-01 closing set) | 0 | 0 | `2eccebaf4b35438b5be42b467ee33bced5419da3bdadc33adae50fa4ac5d8c7f` | `2eccebaf…` | `e3b0c442…` | byte-exact |
+| `cli.fs.errno.v1` (F2-01 closing set) | 0 | 0 | `228c8a8c4ab3185133c70d7a358a9673a86e95bdb69355cd6b5c5b92cc726b53` | `228c8a8c…` | `e3b0c442…` | byte-exact |
+| `cli.macho.hello.v1` (argv `one`, `two three`, empty) | 0 | 0 | `26a4759ec4ba0104c99fb85f99cf69be761aaa5a019bfc4dd717cc184b30d439` | `26a4759e…` | `e3b0c442…` | byte-exact |
 
 The same probe binary run natively on the 16 KiB macOS host produces byte-identical stdout for
 all five modes, which cross-checks the oracle receipts.
