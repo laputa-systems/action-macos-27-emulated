@@ -11,13 +11,13 @@ F1-01	F1	F0-08	runtime/manifest/	Runtime provenance/integrity and host capabilit
 F1-02	F1	F0-08	runtime/loader/	Mach-O loading, dylib, TLS, exit and invalid binary probes	accepted
 F1-03	F1	F1-01	runtime/sandbox/	Workspace/env/resource confinement, cleanup and cancellation controls	accepted
 F1-04	F1	F1-01,F1-02,F1-03	action.yml,launcher/	Composite action + launcher contract and repeated invocation on hosted ARM	accepted
-F2-01	F2	F1-04	runtime/fs/	Frozen file/path/mmap/locking/errno cases	claimed
-F2-02	F2	F1-04	runtime/process/	Frozen spawn/fork/wait/signal/PTY/fd/kqueue cases	claimed
-F2-03	F2	F1-04	runtime/concurrency/	Frozen pthread/workqueue/clock/atomic cases	claimed
-F2-04	F2	F1-04	runtime/mach/	Frozen VM/IPC/ports/rights cases	claimed
-F2-05	F2	F1-04	runtime/network/	Frozen sockets/DNS/TLS/identity cases	claimed
-F2-06	F2	F2-01,F2-02,F2-03,F2-04,F2-05	qualification/abi/	Integrated ABI probe set and XSH smoke	proposed
-F2-07	F2	F1-04	qualification/xsh/,runtime/compat/src/xsh.c	XSH prebuilt smoke and representative fs/subprocess/concurrency/network workloads on the pinned prebuilt binary	claimed
+F2-01	F2	F1-04	runtime/fs/	Frozen file/path/mmap/locking/errno cases	accepted
+F2-02	F2	F1-04	runtime/process/	Frozen spawn/fork/wait/signal/PTY/fd/kqueue cases	accepted
+F2-03	F2	F1-04	runtime/concurrency/	Frozen pthread/workqueue/clock/atomic cases	accepted
+F2-04	F2	F1-04	runtime/mach/	Frozen VM/IPC/ports/rights cases	accepted
+F2-05	F2	F1-04	runtime/network/	Frozen sockets/DNS/TLS/identity cases	accepted
+F2-06	F2	F2-01,F2-02,F2-03,F2-04,F2-05	qualification/abi/	Integrated ABI probe set and XSH smoke	accepted
+F2-07	F2	F1-04	qualification/xsh/,runtime/compat/src/xsh.c	XSH prebuilt smoke and representative fs/subprocess/concurrency/network workloads on the pinned prebuilt binary	accepted
 F3-01	F3	F2-06	toolchain/	Lawful pinned cross-toolchain and Mach-O artifact set	proposed
 F3-02	F3	F3-01	qualification/artifacts/	Native oracle launch, packaging, build-script/target distinction	proposed
 F4-01	F4	F3-02	qualification/xsh/	Frozen XSH Darwin release suite	proposed

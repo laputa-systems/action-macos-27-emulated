@@ -11,9 +11,10 @@ F1-01	f42702f251f24fd00215ceed534a15d9c326f0f6	runtime/manifest/	thread:6578212d
 F1-02	75247360b29105e74877642ceb8eb1087881ba92	runtime/loader/	thread:d4870158-8de7-4217-a0ab-6c7bd26cd102	2026-12-27T18:00:00Z	accepted
 F1-03	9aeed6a7fb47981abb6c1fe5df6b8151811fb5c9	runtime/sandbox/	thread:b9b0ef13-f0ef-4fcc-ab86-5eabdf8e4f22	2026-12-27T18:00:00Z	accepted
 F1-04	6cb5b75fa8ec50e37e95763b5820ae3a77abae98	action.yml,launcher/	thread:2f906f8a-bd00-4f1c-aaac-c4c881497472	2026-12-27T18:00:00Z	accepted
-F2-01	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/fs/ + runtime/compat/src/pagesize.c	thread:08a914c2-7c37-4190-bd13-b368c12f4276	2026-12-28T18:00:00Z	claimed
-F2-02	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/process/ + runtime/compat/src/termios.c	thread:465b8dc2-acdc-4bac-9762-e28e40e9319e	2026-12-28T18:00:00Z	claimed
-F2-03	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/concurrency/	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-28T18:00:00Z	claimed
-F2-04	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/mach/	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-28T18:00:00Z	claimed
-F2-05	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/network/ + runtime/compat/src/identity.c, runtime/compat/src/dns.c	thread:ed3d826b-faaa-448f-84f8-dc2f58dbe9a0	2026-12-28T18:00:00Z	claimed
-F2-07	36e88f6046796becfe1213a615ea56781ab92c18	qualification/xsh/ + runtime/compat/src/xsh.c	thread:10ad3a08-4df1-4da1-bc0c-89f3a1448a52	2026-12-28T18:00:00Z	claimed
+F2-01	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/fs/ + runtime/compat/src/pagesize.c	thread:08a914c2-7c37-4190-bd13-b368c12f4276	2026-12-28T18:00:00Z	accepted
+F2-02	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/process/ + runtime/compat/src/termios.c	thread:465b8dc2-acdc-4bac-9762-e28e40e9319e	2026-12-28T18:00:00Z	accepted
+F2-03	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/concurrency/	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-28T18:00:00Z	accepted
+F2-04	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/mach/	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-28T18:00:00Z	accepted
+F2-05	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/network/ + runtime/compat/src/identity.c, runtime/compat/src/dns.c	thread:ed3d826b-faaa-448f-84f8-dc2f58dbe9a0	2026-12-28T18:00:00Z	accepted
+F2-07	36e88f6046796becfe1213a615ea56781ab92c18	qualification/xsh/ + runtime/compat/src/xsh.c	thread:10ad3a08-4df1-4da1-bc0c-89f3a1448a52	2026-12-28T18:00:00Z	accepted
+F2-06	42b2ddffeb1e581b955e529ef22a9ac7445cfeda	qualification/abi/	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-28T18:00:00Z	accepted

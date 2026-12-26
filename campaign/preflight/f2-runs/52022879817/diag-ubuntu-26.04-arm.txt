@@ -1,0 +1,2 @@
+darlingserver socket path is 112 bytes, over the 107-byte limit of sun_path: /home/runner/work/action-macos-27-emulated/action-macos-27-emulated/diag-case/.home/.darling/.darlingserver.sock; use a shorter prefix path
+darlingserver exited with status 1 while setting up the prefix
