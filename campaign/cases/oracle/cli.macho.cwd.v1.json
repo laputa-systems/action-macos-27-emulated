@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/cwd"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.cwd.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/cwd",
+  "fixture_sha256": "af601b2c3e6d225f1d44ee07c49e2fc0dafbd2efcc09c21ef14aad569826bd8b",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "Y3dkX25vbmVtcHR5PTEKY3dkX2VuZHNfd2l0aF9zdWI9MQpjd2Rfcm9vdD0vCnJlbGF0aXZlX2ZpbGVfYWZ0ZXJfcm9vdF9jaGRpcl9hYnNlbnQ9MQo=",
+  "stdout_sha256": "cc0c8121f4917928d9d954614faa99125a9f6eec8f197327c32f5b5c17a3757e"
+}

@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/swift_hello"
+  ],
+  "aux_sha256": {},
+  "case_id": "swift.hello.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/swift_hello",
+  "fixture_sha256": "6866db1f55db70a3f811fd0016df035ee53605626a8288e69b5d2889c35356f7",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "c3dpZnRfaGVsbG9fb2sKc3dpZnRfaW50X21heD05MjIzMzcyMDM2ODU0Nzc1ODA3CnN3aWZ0X3N0cmluZ19jaGFycz02CnN3aWZ0X29zX21ham9yPTI3Cg==",
+  "stdout_sha256": "0df244e8b8f203ef51d85342a2276887be4af86773f9734529e8dd4fef95b5fc"
+}

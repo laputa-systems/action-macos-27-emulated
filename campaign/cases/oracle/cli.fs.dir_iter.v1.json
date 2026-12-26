@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/dir_iter"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.fs.dir_iter.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/dir_iter",
+  "fixture_sha256": "5295d82d734f7a1a303ce4f5763f58a5ea531aca85730d23d2ee494bd8b62309",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "Y291bnQ9NQplbnRyeT1hCnR5cGUuYT04CmVudHJ5PWIKdHlwZS5iPTgKZW50cnk9Ywp0eXBlLmM9OAplbnRyeT1saW5rCnR5cGUubGluaz0xMAplbnRyeT1zdWIKdHlwZS5zdWI9NAo=",
+  "stdout_sha256": "451214925d5b6211aec9f218bbaa6482a44ce9f0c126ecfb49eb6a113402dc2b"
+}

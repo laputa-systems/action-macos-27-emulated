@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "./bin/hello",
+    "one",
+    "two three",
+    ""
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.hello.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/hello",
+  "fixture_sha256": "2fc18a54b0d9f1e393f3a433ac18b3260fe97e7a650d418d0b053753e5ae53dc",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "aGVsbG8uZGFyd2luLmFybTY0CmFyZ2M9MwphcmcxLmxlbj0zCmFyZzE9b25lCmFyZzIubGVuPTkKYXJnMj10d28gdGhyZWUKYXJnMy5sZW49MAphcmczPQo=",
+  "stdout_sha256": "26a4759ec4ba0104c99fb85f99cf69be761aaa5a019bfc4dd717cc184b30d439"
+}

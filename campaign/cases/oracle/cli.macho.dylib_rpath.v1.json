@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "./bin/dylib_direct"
+  ],
+  "aux_sha256": {
+    "bin/libprobe.dylib": "054af752c0fec8e1505b82dc370fec0ca1b64e4f023dcf0d772a866c399b7b51"
+  },
+  "case_id": "cli.macho.dylib_rpath.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/dylib_direct",
+  "fixture_sha256": "727d14f5fc9737608038eccd7349f0449ccb74f2352c74d45e25c718b9e2437e",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "cHJvYmVfdmFsdWU9NDIKcHJvYmVfYWRkPTQyCnByb2JlX25hbWU9ZjBwcm9iZQo=",
+  "stdout_sha256": "9d45e6aa0429cdc17a79ea2f1457c54d2973cc834bebf8f3f79ba16fce80b89e"
+}

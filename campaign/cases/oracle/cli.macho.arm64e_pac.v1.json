@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/hello_arm64e",
+    "arm64e"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.arm64e_pac.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/hello_arm64e",
+  "fixture_sha256": "b1cb61bda5105536fd901f88859b663fa9359a8636c71ca2fb6317c6943016c2",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "aGVsbG8uZGFyd2luLmFybTY0CmFyZ2M9MQphcmcxLmxlbj02CmFyZzE9YXJtNjRlCg==",
+  "stdout_sha256": "92585eeafa009cae555ebd7bfafb219b898e8a355bb1508f995abdcf31255c9d"
+}

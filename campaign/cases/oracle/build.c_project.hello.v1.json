@@ -1,0 +1,19 @@
+{
+  "build_argv": [
+    "sh",
+    "src/build.sh",
+    "{build_dir}/out/hello_build"
+  ],
+  "case_id": "build.c_project.hello.v1",
+  "exit_code": 0,
+  "kind": "cross_oracle",
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "source_manifest_sha256": "902d8b2a0e38cb8c2d9697bbfe1d182c940d1e0ec24c1bbafa558285b1c485af",
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_b64": "YnVpbGRwcm9qX3RhZz1idWlsZHByb2otdjEKYnVpbGRwcm9qX21peD0xMTMKYnVpbGRwcm9qX21peDI9Mzc4Cg==",
+  "stdout_sha256": "ffd8d4891dac3954321594044133d5e04416443b81505ef2314631d98dc9b16d"
+}

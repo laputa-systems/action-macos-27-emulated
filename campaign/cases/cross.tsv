@@ -1,0 +1,2 @@
+case_id	profile	stratum	gate	driver	source_dir	source_manifest_sha256	build_argv_json	oracle_receipt	required	notes
+build.c_project.hello.v1	build	5	F3	cross_build	buildproj	902d8b2a0e38cb8c2d9697bbfe1d182c940d1e0ec24c1bbafa558285b1c485af	"[""sh"",""src/build.sh"",""{build_dir}/out/hello_build""]"	campaign/cases/oracle/build.c_project.hello.v1.json	yes	cross-built C project run in guest and native oracle

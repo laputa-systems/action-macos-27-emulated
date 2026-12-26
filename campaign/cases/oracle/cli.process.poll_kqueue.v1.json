@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/poll_kqueue"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.process.poll_kqueue.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/poll_kqueue",
+  "fixture_sha256": "e173fa6341394bafd3f39ef67d0d688c44eede4644f24a40cbf12a41644d3095",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "cG9sbF90aW1lb3V0X3JjPTAKcG9sbF9yZWFkeV9yYz0xCnBvbGxfcmV2ZW50c19pbj0xCnBvbGxfYnl0ZT14CnNlbGVjdF90aW1lb3V0X3JjPTAKc2VsZWN0X3JlYWR5X3JjPTEKc2VsZWN0X2lzc2V0PTEKc2VsZWN0X2J5dGU9eQprcXVldWVfcmM9MAprZXZlbnRfb25lc2hvdF9hZGQ9MAprZXZlbnRfb25lc2hvdF9uPTEKa2V2ZW50X29uZXNob3RfZmlsdGVyX3JlYWQ9MQprZXZlbnRfb25lc2hvdF9pZGVudF9tYXRjaD0xCmtldmVudF9vbmVzaG90X2J5dGU9egprZXZlbnRfYWZ0ZXJfb25lc2hvdF9uPTAKa2V2ZW50X2NsZWFyX2FkZD0wCmtldmVudF9jbGVhcl9uPTEKa2V2ZW50X2NsZWFyX2FmdGVyX3JlYWRfbj0wCg==",
+  "stdout_sha256": "fd8c345d2d77aa1561678b55d7b234e525e2cdd1c572624ca48023339657ca29"
+}

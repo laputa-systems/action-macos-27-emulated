@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/signals",
+    "child-kill"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.signal.child_kill_wait.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/signals",
+  "fixture_sha256": "d9b239a9114f4dec00aceadcd191f703f6a0a5c208d51647491a1c05b559b8e6",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "c2lnbmFsZWQ9MQp0ZXJtc2lnPTkK",
+  "stdout_sha256": "675d4ddb46691e6e2e0ba8c0d6d5751fc479ee582b4190da213f16fa6aecca66"
+}

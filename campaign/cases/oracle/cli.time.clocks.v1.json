@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/clock_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.time.clocks.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/clock_probe",
+  "fixture_sha256": "afc2710cf195dba6755058970c5610f25c900af63181a4be82bd20af73f8a51b",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "bW9ub3RvbmljX3JjPTEKbmFub3NsZWVwX3JjPTAKbW9ub3RvbmljX2FkdmFuY2VkPTEKY2xvY2tfZ2V0cmVzX3JjPTAKY2xvY2tfZ2V0cmVzX3Bvc2l0aXZlPTEKZ2V0dGltZW9mZGF5X3JjPTAKcmVhbHRpbWVfdmFsaWQ9MQp0aW1lX3Bvc2l0aXZlPTEKcmVhbHRpbWVfY2xvY2tfcmM9MAptYWNoX21vbm90b25pYz0xCg==",
+  "stdout_sha256": "9ab9e4bf6ea673a9d6bad7584f30e98590c1c063c998c69d7beae1e4eae1f350"
+}

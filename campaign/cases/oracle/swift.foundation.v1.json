@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/swift_foundation"
+  ],
+  "aux_sha256": {},
+  "case_id": "swift.foundation.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/swift_foundation",
+  "fixture_sha256": "0970f6437e78a0a92be5225d35f8fbcc070af7aeccc045e4c3ef798aca435f77",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "anNvbj17ImEiOjEsImIiOiJ4In0KdXJsX2hvc3Q9ZXhhbXBsZS5jb20KdXJsX3BvcnQ9NDQzCnVybF9wYXRoPS9wYXRoCnVybF9xdWVyeT1xPTEKZGF0ZT0xOTcwLTAxLTAxVDAwOjAwOjAwWgpmbXQ9My4xNAptaXNzaW5nX2ZpbGU9ZmFsc2UK",
+  "stdout_sha256": "e75701d3f37c87879dbd6f21542e16d04020b2b6ba95ac02dff5e4151eedd943"
+}

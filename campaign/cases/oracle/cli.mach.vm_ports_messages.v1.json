@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/mach_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.mach.vm_ports_messages.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/mach_probe",
+  "fixture_sha256": "835a90126b21009db5f15305efe8276e9e1cff359c6bbb2ca9acc56655d6f802",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "dm1fYWxsb2NhdGU9MAp2bV9yZWFkd3JpdGU9MQp2bV9wcm90ZWN0PTAKdm1fZGVhbGxvY2F0ZT0wCnRpbWViYXNlX2tyPTAKdGltZWJhc2U9MTI1LzMKcG9ydF9hbGxvY2F0ZT0wCnBvcnRfaW5zZXJ0X3JpZ2h0PTAKbXNnX3NlbmQ9MAptc2dfcmVjdj0wCm1zZ19pZD00NjYwCm1zZ19wYXlsb2FkPTcKcG9ydF9kZXN0cm95PTAK",
+  "stdout_sha256": "ebe542c5d835a18257e06d83e78f2fd33cd5e418ba25ef985b77fc4f9b5512a6"
+}

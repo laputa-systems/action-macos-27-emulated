@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "./bin/dylib_dlopen"
+  ],
+  "aux_sha256": {
+    "bin/libprobe.dylib": "054af752c0fec8e1505b82dc370fec0ca1b64e4f023dcf0d772a866c399b7b51"
+  },
+  "case_id": "cli.macho.dylib_dlopen.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/dylib_dlopen",
+  "fixture_sha256": "e5621214ca60e8ff06a08fc9bbc2ce641e01780dd9ae79579587f4bb636f810c",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "ZGxvcGVuX29rPTEKcHJvYmVfYWRkPTcKcHJvYmVfdmFsdWU9NDIKcHJvYmVfbmFtZT1mMHByb2JlCm1pc3Npbmdfc3ltYm9sX251bGw9MQptaXNzaW5nX3N5bWJvbF9lcnJvcj0xCmRsY2xvc2VfcmM9MAo=",
+  "stdout_sha256": "8f82f57f7690906bd75d57e7fc697abe59cb9507217e7615f67f31ea872c5a0a"
+}

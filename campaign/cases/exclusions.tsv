@@ -1,0 +1,8 @@
+case_id	profile	reason	native_residual_coverage	owner_approval	notes
+excluded.gui.appkit_windowserver.v1	gui	AppKit/WindowServer GUI rendering is outside headless CLI runtime scope	Native authorized macOS GUI CI lane	pending	Proposed F0 exclusion; owner approval required
+excluded.gpu.metal_device.v1	gpu	Metal GPU device execution requires real Apple GPU hardware	Native authorized macOS hardware	pending	Proposed F0 exclusion; owner approval required
+excluded.fs.apfs_snapshot_clonefile.v1	fs	APFS snapshots, clonefile, compression and volume semantics are not Linux ext4 semantics	Native macOS APFS	pending	Proposed F0 exclusion; owner approval required
+excluded.security.keychain_sandbox_tcc.v1	security	Keychain, App Sandbox, TCC and hardware-backed security require native macOS security services	Native macOS security lane	pending	Proposed F0 exclusion; owner approval required
+excluded.virtualization.hvf.v1	virtualization	Hypervisor.framework and hardware virtualization are unavailable in user-space compatibility layer	Native Apple Silicon virtualization	pending	Proposed F0 exclusion; owner approval required
+excluded.rosetta.translation.v1	cli	Rosetta x86_64 translation is not part of the ARM64 Darwin 27 compatibility target	Native Rosetta on Apple Silicon	pending	Proposed F0 exclusion; owner approval required
+excluded.xcode.gui_build_tools.v1	build	Full Xcode GUI, Interface Builder and app-bundle signing/notarization flows are outside CLI headless scope	Native macOS Xcode lane	pending	Proposed F0 exclusion; owner approval required

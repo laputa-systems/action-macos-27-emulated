@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/self_hash"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.self_hash.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/self_hash",
+  "fixture_sha256": "a5d171c55bd32e9202f5ddd0c3e5fdcd7f603be5c6f39fff9dab6fa8e102d049",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "c2l6ZT0zNDIxNgpzaGEyNTY9YTVkMTcxYzU1YmQzMmU5MjAyZjVkZGQwYzNlNWZkY2Q3ZjYwM2JlNWM2ZjM5ZmZmOWRhYjZmYThlMTAyZDA0OQo=",
+  "stdout_sha256": "19058b5a2d057ec28eae9bc8129fac23cff8e1c503caff7446b3fa085c738e1f"
+}

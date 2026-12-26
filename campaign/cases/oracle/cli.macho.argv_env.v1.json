@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "./bin/argv_env",
+    "a b",
+    "c\nd",
+    ""
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.argv_env.v1",
+  "env_json": {
+    "F0_ALPHA": "one",
+    "F0_BETA": "two value",
+    "F0_EMPTY": ""
+  },
+  "exit_code": 0,
+  "fixture": "bin/argv_env",
+  "fixture_sha256": "f11c305809eb74a97155c8695994b32c4538665503894e6694cd40466ae8c6d4",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "YXJndjEubGVuPTMKYXJndjEuaGV4PTYxMjA2Mgphcmd2Mi5sZW49Mwphcmd2Mi5oZXg9NjMwYTY0CmFyZ3YzLmxlbj0wCmFyZ3YzLmhleD0KZW52LkYwX0FMUEhBLmxlbj0zCmVudi5GMF9BTFBIQS5oZXg9NmY2ZTY1CmVudi5GMF9CRVRBLmxlbj05CmVudi5GMF9CRVRBLmhleD03NDc3NmYyMDc2NjE2Yzc1NjUKZW52LkYwX0VNUFRZLmxlbj0wCmVudi5GMF9FTVBUWS5oZXg9CmVudi5GMF9BQlNFTlQ9YWJzZW50CmVudi5HSVRIVUJfVE9LRU49YWJzZW50CmVudi5BQ1RJT05TX1JVTlRJTUVfVE9LRU49YWJzZW50CmVudi5TU0hfQVVUSF9TT0NLPWFic2VudAo=",
+  "stdout_sha256": "87f47605d00233f866828861e88470a644483c96fcdb928a72483c8060189e2d"
+}

@@ -1,0 +1,89 @@
+{
+  "accepted": {
+    "cross": [],
+    "host": [],
+    "runtime": []
+  },
+  "candidate_sha": null,
+  "corpus_sha256": "2aa4233f9ce87887eb1ced161c5b2f7f91d068141d3a6230fef6e0ff87eea015",
+  "denominator": {
+    "cross": [
+      "build.c_project.hello.v1"
+    ],
+    "host": [
+      "host.cleanup.repeated_invocation.v1",
+      "host.cli.capabilities_report.v1",
+      "host.cli.doctor_ok.v1",
+      "host.cli.help_surface.v1",
+      "host.env.no_secret_passthrough.v1",
+      "host.receipt.fields.v1",
+      "host.run.exit_status.v1",
+      "host.run.linux_elf_rejected.v1",
+      "host.run.malformed_truncated.v1",
+      "host.run.missing_fixture.v1",
+      "host.run.signal_status.v1",
+      "host.run.timeout_cleanup.v1",
+      "host.sandbox.no_host_path.v1",
+      "host.workspace.cwd_files.v1"
+    ],
+    "runtime": {
+      "cli": [
+        "cli.concurrency.threads_tls_atomics.v1",
+        "cli.concurrency.workqueue_gcd.v1",
+        "cli.fs.basic.v1",
+        "cli.fs.dir_iter.v1",
+        "cli.fs.errno.v1",
+        "cli.fs.locks_shm.v1",
+        "cli.fs.mmap.v1",
+        "cli.identity.uname_sysctl.v1",
+        "cli.mach.vm_ports_messages.v1",
+        "cli.macho.abi_calls.v1",
+        "cli.macho.argv_env.v1",
+        "cli.macho.arm64e_pac.v1",
+        "cli.macho.cwd.v1",
+        "cli.macho.dylib_dlopen.v1",
+        "cli.macho.dylib_rpath.v1",
+        "cli.macho.exit_boundary.v1",
+        "cli.macho.exit_nonzero.v1",
+        "cli.macho.exit_zero.v1",
+        "cli.macho.hello.v1",
+        "cli.macho.self_hash.v1",
+        "cli.macho.stdin_hash_binary.v1",
+        "cli.macho.stdin_hash_empty.v1",
+        "cli.macho.stdio_binary.v1",
+        "cli.net.dns_localhost.v1",
+        "cli.net.tcp_loopback.v1",
+        "cli.net.unix_socket.v1",
+        "cli.process.fork_exec_spawn_fd.v1",
+        "cli.process.poll_kqueue.v1",
+        "cli.process.pty.v1",
+        "cli.signal.child_kill_wait.v1",
+        "cli.signal.handler_usr1.v1",
+        "cli.signal.sigint.v1",
+        "cli.signal.sigpipe_ignored.v1",
+        "cli.signal.sigterm.v1",
+        "cli.time.clocks.v1"
+      ],
+      "packaging": [
+        "packaging.macho_validate_elf.v1",
+        "packaging.macho_validate_hello.v1",
+        "packaging.macho_validate_truncated.v1",
+        "packaging.tar_roundtrip.v1"
+      ],
+      "services": [
+        "services.bootstrap.lookup.v1"
+      ],
+      "swift": [
+        "swift.foundation.v1",
+        "swift.hello.v1"
+      ]
+    }
+  },
+  "epoch": "darwin27.3-26C62",
+  "evaluator_sha256": "445621ed25ac41762450d3554871919165b1b50a77d2884f36ff9df5d9a0e00b",
+  "fixtures_manifest_sha256": "0b22fa522a8725818b703224b15b5c71fd67489f355ab4a43091fea5aeb45aea",
+  "generated_by": "tools/eval/run.py",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_index_sha256": "328fe3512acb521047adc8a1889deccc3d1a326d14d8997cc7ad85c3e4abe882",
+  "schema": "action-macos-27.baseline.v1"
+}
