@@ -1,0 +1,265 @@
+repo	branch	context_name	integration_id	reporting_app	source	ruleset_id	readable_status	http_status	notes
+joshuarli/SingleFile		-			none		unreadable_repo_404	404	repository metadata unreadable
+joshuarli/aincrad2	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/aincrad2	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/async-tar		-			none		unreadable_repo_404	404	repository metadata unreadable
+joshuarli/bctl	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/bctl	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/big-pile-of-zig	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/big-pile-of-zig	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/box2	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/box2	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/boxes	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/boxes	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/bt	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/bt	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/crabc	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/crabc	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/ctrs	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/ctrs	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/darkhttpd		-			none		unreadable_repo_404	404	repository metadata unreadable
+joshuarli/defuddle-rs	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/defuddle-rs	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/discover	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/discover	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/dl	master	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/dl	master	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/extensions	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/extensions	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/gamefab	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/gamefab	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/gdrive	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/gdrive	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/gh	trunk	test	15368	GitHub Actions	classic_protection		readable	200	classic required_status_checks.checks
+joshuarli/gh	trunk	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/ghostty	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/ghostty	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/github-actions-report	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/github-actions-report	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/iac	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/iac	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/img	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/img	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/iphone	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/iphone	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/ish	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/ish	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/kache	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/kache	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/lab	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/lab	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/loc	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/loc	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/lz	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/lz	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/mactop	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/mactop	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/mold	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/mold	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/niceforge	master	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/niceforge	master	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/obscura	master	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/obscura	master	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/pdf2md	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/pdf2md	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/pi-build	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/pi-build	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/play	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/play	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/porygon	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/porygon	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/pytest-parallel	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/pytest-parallel	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/sc4	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/sc4	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/sentry		-			none		unreadable_repo_404	404	repository metadata unreadable
+joshuarli/shadowdriver	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/shadowdriver	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/shck	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/shck	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/single-file-cli		-			none		unreadable_repo_404	404	repository metadata unreadable
+joshuarli/slsk	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/slsk	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/smolrunners	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/smolrunners	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/stats	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/stats	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/swarmholler	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/swarmholler	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/swift-bylaws	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/swift-bylaws	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/syncthing	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/syncthing	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/tansu	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/tansu	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/tf	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/tf	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/tinysentry	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/tinysentry	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/toolbox	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/toolbox	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/usr	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/usr	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/view	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/view	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/vpn	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+joshuarli/vpn	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+joshuarli/work	master	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/work	master	-			rulesets		unreadable_403	403	rules_branches_unreadable
+joshuarli/yt	main	-			classic_protection		unreadable_403	403	classic protection unreadable
+joshuarli/yt	main	-			rulesets		unreadable_403	403	rules_branches_unreadable
+laputa-systems/aeneas	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/aeneas	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/arm64emu-user	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/arm64emu-user	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/ast-grep	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/ast-grep	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/asterinas	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/asterinas	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/big-pile-of-xsh	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/big-pile-of-xsh	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/buildlib	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/buildlib	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/bun-build	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/bun-build	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/cargo-mutants	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/cargo-mutants	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/ccache	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/ccache	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/chromium-build	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/chromium-build	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/cmake-build	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/cmake-build	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/crabtables	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/crabtables	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/deser	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/deser	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/diff-pretty	main	test (ubuntu-26.04-arm)	15368	GitHub Actions	classic_protection		readable	200	classic required_status_checks.checks
+laputa-systems/diff-pretty	main	test (xcode-27)	15368	GitHub Actions	classic_protection		readable	200	classic required_status_checks.checks
+laputa-systems/diff-pretty	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/doas-rs	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/doas-rs	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/e	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/e	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/expat-parity	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/expat-parity	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/fastermod	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/fastermod	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/fd	master	test	15368	GitHub Actions	classic_protection		readable	200	classic required_status_checks.checks
+laputa-systems/fd	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/ffmpeg-build	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/ffmpeg-build	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/forge	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/forge	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/freight	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/freight	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/fx	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/fx	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/fz	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/fz	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/git-build	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/git-build	master	build and verify (aarch64-unknown-linux-musl)		unknown	ruleset:28771846	28771846	readable	200	rule=required_status_checks source_type=Repository source=laputa-systems/git-build
+laputa-systems/git-build	master	lint		unknown	ruleset:28771846	28771846	readable	200	rule=required_status_checks source_type=Repository source=laputa-systems/git-build
+laputa-systems/git-build	master	pinned inputs		unknown	ruleset:28771846	28771846	readable	200	rule=required_status_checks source_type=Repository source=laputa-systems/git-build
+laputa-systems/gluon	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/gluon	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/graviola	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/graviola	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/harfrust	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/harfrust	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/hi-lite	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/hi-lite	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/hickory-dns	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/hickory-dns	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/jaq	main	test	15368	GitHub Actions	classic_protection		readable	200	classic required_status_checks.checks
+laputa-systems/jaq	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/kbvm	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/kbvm	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/laputa	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/laputa	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/laputa-ui-dashboard	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/laputa-ui-dashboard	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/leveldb-rs	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/leveldb-rs	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/lexopt	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/lexopt	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/libkrun	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/libkrun	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/llvm-prebuilt-musl	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/llvm-prebuilt-musl	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/manganese	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/manganese	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/mdevd-rs	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/mdevd-rs	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/miniserde	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/miniserde	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/node-build	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/node-build	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/omlx	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/omlx	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/oxish	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/oxish	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/oxwifid	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/oxwifid	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/ptytest	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/ptytest	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/python-build	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/python-build	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rage	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rage	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rattle	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rattle	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rawzip	master	test	15368	GitHub Actions	classic_protection		readable	200	classic required_status_checks.checks
+laputa-systems/rawzip	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rg	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rg	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rust-brotli	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rust-brotli	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rust-fontconfig	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rust-fontconfig	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rustix	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rustix	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rustls	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rustls	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/rustybench	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/rustybench	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/smolith	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/smolith	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/smolvm	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/smolvm	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/srv	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/srv	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/ssh-build	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/ssh-build	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/stuff	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/stuff	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/tinyland	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/tinyland	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/tm	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/tm	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/turso	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/turso	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/vault	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/vault	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/voxl	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/voxl	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/webpki	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/webpki	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/xd	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/xd	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/xgit	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/xgit	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/xmcp	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/xmcp	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/xsh	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/xsh	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/xts	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/xts	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/zig-build	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/zig-build	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/zlib-rs	main	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/zlib-rs	main	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/zstd-rs	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/zstd-rs	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks
+laputa-systems/zzz	master	-			classic_protection		not_protected	404	classic branch protection 404 not protected
+laputa-systems/zzz	master	-			rulesets		readable_no_required_checks	200	rules_branches=200 no required_status_checks

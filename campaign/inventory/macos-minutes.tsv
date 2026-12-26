@@ -1,0 +1,107 @@
+repo	window_since	window_until	window_days	runner_minutes	queue_p90_seconds	critical_job_name	critical_job_labels	critical_job_p90_seconds	critical_job_macosish	critical_job_runner_class	fleet_sufficient	source
+joshuarli/aincrad2	2026-12-16	2026-12-23	7	277.0	56.0	ci / ci	ubuntu-26.04-arm	1377.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/big-pile-of-zig	2026-12-16	2026-12-23	7	21738.3	2431.0	ci / linux-arm64	ubuntu-26.04-arm	2995.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/boxes	2026-12-16	2026-12-23	7	48.5	17.0	test / test	ubuntu-26.04	61.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/crabc	2026-12-16	2026-12-23	7	3612.0	981.0	test / test	ubuntu-26.04	203.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/ctrs	2026-12-16	2026-12-23	7	3322.5	280.0	ci / Test (macOS)	smol-macos-arm64-xcode27	475.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/defuddle-rs	2026-12-16	2026-12-23	30	139.5	461.0	CI / WASM	ubuntu-26.04	165.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/extensions	2026-12-16	2026-12-23	7	231.1	17.0	ci / Installed Chromium extension	ubuntu-26.04	331.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/gdrive	2026-12-16	2026-12-23	7	230.4	10.0	rust-groundwork / Static Linux musl (aarch64, native)	ubuntu-26.04-arm	134.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/gh	2026-12-16	2026-12-23	30	43.6	213.0	lint / lint	ubuntu-26.04-arm	51.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/ghostty	2026-12-16	2026-12-23	30	1307.4	472.0	test / test	xcode-27	1656.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/iac	2026-12-16	2026-12-23	7	232.0	28.0	check / gate	ubuntu-26.04	237.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/img	2026-12-16	2026-12-23	7	618.9	305.0	ci / Check and test (Linux x86_64-unknown-linux-musl)	ubuntu-26.04	1162.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/iphone	2026-12-16	2026-12-23	30	21.8	186.0	ci / test	ubuntu-26.04	63.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/ish	2026-12-16	2026-12-23	7	1050.4	915.0	ci / Lint and test (Linux x86_64 musl)	ubuntu-26.04	469.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/kache	2026-12-16	2026-12-23	7	18012.5	430.0	lint / Lint	ubuntu-26.04-arm	74.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/lab	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+joshuarli/loc	2026-12-16	2026-12-23	7	170.7	3060.0	ci / Lint and test (Linux x86_64 musl)	ubuntu-26.04	402.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/lz	2026-12-16	2026-12-23	30	466.3	480.0	ci / Lint and test (Linux x86_64 musl)	ubuntu-26.04	211.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/mactop	2026-12-16	2026-12-23	30	15.9	464.0	lint / lint	xcode-27	90.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/mold	2026-12-16	2026-12-23	7	53.4	8.0	test / test	ubuntu-26.04	322.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/pi-build	2026-12-16	2026-12-23	7	14.1	5.0	lint / lint	ubuntu-26.04-arm	26.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/play	2026-12-16	2026-12-23	7	2944.1	92.0	ctrs / Linux x86-64 musl on ctrs	ubuntu-26.04	1925.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/porygon	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+joshuarli/pytest-parallel	2026-12-16	2026-12-23	7	20.1	5.0	CI / test (xcode-27, 3.15)	xcode-27	82.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/shadowdriver	2026-12-16	2026-12-23	7	51.9	118.0	CI / Rust, TypeScript, and Python checks	ubuntu-26.04	319.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/shck	2026-12-16	2026-12-23	7	42.0	13.0	test / test	ubuntu-26.04	424.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/slsk	2026-12-16	2026-12-23	7	213.2	86.0	ci / server integration	ubuntu-26.04-arm	1016.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/stats	2026-12-16	2026-12-23	7	1275.4	11.0	ci / test	ubuntu-26.04-arm	363.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/swift-bylaws	2026-12-16	2026-12-23	30	333.9	1084.0	test / test	xcode-27	1076.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/syncthing	2026-12-16	2026-12-23	30	49.5	277.0	ci / test	ubuntu-26.04-arm	104.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/tansu	2026-12-16	2026-12-23	7	304.9	7.0	check / check	ubuntu-26.04	1153.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+joshuarli/tf	2026-12-16	2026-12-23	30	79.0	70.0	ci / ci	xcode-27	158.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/toolbox	2026-12-16	2026-12-23	30	267.7	271.0	CI / Python 3.15 / xcode-27	xcode-27	155.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/usr	2026-12-16	2026-12-23	7	7597.7	797.0	Check generated model policy / policy	ubuntu-26.04-arm	29.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+joshuarli/view	2026-12-16	2026-12-23	30	99.1	276.0	test / test	xcode-27	162.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+joshuarli/vpn	2026-12-16	2026-12-23	7	25.3	2146.0	ci / Test (macOS)	smol-macos-arm64-xcode27	116.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/aeneas	2026-12-16	2026-12-23	30	1549.7	2831.0	.github/workflows/ci.yml / nix	ubuntu-latest	3768.0	no	github_hosted_linux_x86	no	stuff-fleet-ci-index-v3
+laputa-systems/arm64emu-user	2026-12-16	2026-12-23	7	11622.2	5.0	corpus / chroot-x86_64	ubuntu-24.04	2904.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/ast-grep	2026-12-16	2026-12-23	30	95.9	448.0	ci / ci	ubuntu-26.04-arm	104.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/asterinas	2026-12-16	2026-12-23	7	156.3	85.0	ci / firecracker	ubuntu-26.04	685.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/big-pile-of-xsh	2026-12-16	2026-12-23	7	271.7	1534.0	ci / native (xcode-27)	xcode-27	21.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/buildlib	2026-12-16	2026-12-23	7	7106.3	623.0	test / test	ubuntu-26.04-arm	125.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/cargo-mutants	2026-12-16	2026-12-23	30	42.0	1990.0	test / test	ubuntu-26.04-arm	135.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/ccache	2026-12-16	2026-12-23	30	1571.2	4309.0	Build / Windows MSYS2 ucrt64 gcc	windows-2025	531.0	no	other	no	stuff-fleet-ci-index-v3
+laputa-systems/chromium-build	2026-12-16	2026-12-23	30	1722.8	274.0	ci / linux-builder-tests (ubuntu-26.04-arm, arm64, helium)	ubuntu-26.04-arm	190.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/cmake-build	2026-12-16	2026-12-23	7	164.0	284.0	ci / controller	ubuntu-26.04	938.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/crabtables	2026-12-16	2026-12-23	30	2096.5	1752.0	ci / ci	ubuntu-26.04	788.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/deser	2026-12-16	2026-12-23	30	1010.0	695.0	ci / Miri Test (deser-json)	ubuntu-26.04-arm	467.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/diff-pretty	2026-12-16	2026-12-23	30	1575.7	603.0	CI / test (xcode-27)	xcode-27	120.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/doas-rs	2026-12-16	2026-12-23	30	63.5	197.0	ci / alpine	ubuntu-26.04-arm	110.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/e	2026-12-16	2026-12-23	30	172.6	345.0	CI / xcode-27	xcode-27	80.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/expat-parity	2026-12-16	2026-12-23	30	793.5	2292.0	test / test (x86_64-unknown-linux-musl)	ubuntu-26.04	831.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/fastermod	2026-12-16	2026-12-23	30	415.9	179.0	lint / lint	ubuntu-26.04-arm	62.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/fd	2026-12-16	2026-12-23	30	43.0	998.0	test / test	ubuntu-26.04-arm	66.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/ffmpeg-build	2026-12-16	2026-12-23	7	304.6	224.0	lint / lint	ubuntu-26.04-arm	45.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/forge	2026-12-16	2026-12-23	7	4415.3	706.0	CI / test (x86_64-unknown-linux-gnu)	ubuntu-latest	1582.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/fx	2026-12-16	2026-12-23	7	2711.8	11420.0	ci / E2E (deterministic ACP, MCP, session, permissions)	ubuntu-26.04	3619.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/fz	2026-12-16	2026-12-23	30	482.3	1004.0	CI / CI (xcode-27)	xcode-27	68.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/git-build	2026-12-16	2026-12-23	30	144.2	1838.0	ci / build and verify (aarch64-unknown-linux-musl)	ubuntu-26.04-arm	214.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/gluon	2026-12-16	2026-12-23	7	422.1	604.0	CI / CI	xcode-27	509.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/graviola	2026-12-16	2026-12-23	30	18168.7	787.0	test / test (ubuntu-26.04)	ubuntu-26.04	101.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/harfrust	2026-12-16	2026-12-23	30	121.5	181.0	test / test	ubuntu-26.04	137.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/hi-lite	2026-12-16	2026-12-23	30	92.0	1451.0	CI / xcode-27	xcode-27	85.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/hickory-dns	2026-12-16	2026-12-23	30	11148.6	3730.0	test / cargo-all-features (1)	ubuntu-latest	1135.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/jaq	2026-12-16	2026-12-23	30	133.2	317.0	test / test	ubuntu-26.04-arm	67.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/kbvm	2026-12-16	2026-12-23	30	133.3	232.0	test / test	ubuntu-26.04-arm	198.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/laputa	2026-12-16	2026-12-23	7	696.2	60.0	ci / test	ubuntu-26.04	1041.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/laputa-ui-dashboard	2026-12-16	2026-12-23	30	15.9	669.0	ci / check	ubuntu-26.04	42.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/leveldb-rs	2026-12-16	2026-12-23	30	615.7	3093.0	Actions CI / leveldb-rs (windows-latest)	windows-latest	64.0	no	other	yes	stuff-fleet-ci-index-v3
+laputa-systems/lexopt	2026-12-16	2026-12-23	30	90.5	1291.0	ci / ci	ubuntu-26.04-arm	32.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/llvm-prebuilt-musl	2026-12-16	2026-12-23	30	4504.1	126.0	lint / lint	ubuntu-26.04-arm	7.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/manganese	2026-12-16	2026-12-23	7	11.5	679.0	ci / ci	ubuntu-26.04	89.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/mdevd-rs	2026-12-16	2026-12-23	30	125.0	1705.0	ci / build	ubuntu-26.04	69.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/miniserde	2026-12-16	2026-12-23	30	98.8	1784.0	test / test	ubuntu-26.04-arm	44.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/node-build	2026-12-16	2026-12-23	7	21.4	230.0	ci / controller-test	ubuntu-26.04-arm	37.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/omlx	2026-12-16	2026-12-23	30	291.6	64.0	CI / test (3.11)	macos-15	916.0	yes	github_hosted_macos	no	stuff-fleet-ci-index-v3
+laputa-systems/oxish	2026-12-16	2026-12-23	7	38.6	194.0	ci / ci (xcode-27)	xcode-27	1136.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/oxwifid	2026-12-16	2026-12-23	30	14.1	347.0	CI / Rust checks	ubuntu-24.04	43.0	no	github_hosted_linux_x86	no	stuff-fleet-ci-index-v3
+laputa-systems/ptytest	2026-12-16	2026-12-23	30	588.2	1490.0	CI / xcode-27 PTY acceptance	xcode-27	84.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/python-build	2026-12-16	2026-12-23	7	18.1	627.0	ci / test	ubuntu-26.04-arm	53.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rage	2026-12-16	2026-12-23	30	132.5	1327.0	ci / test	ubuntu-26.04-arm	70.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rattle	2026-12-16	2026-12-23	30	1.8	538.0	test / test	ubuntu-26.04-arm	13.0	no	github_hosted_linux_arm64	no	stuff-fleet-ci-index-v3
+laputa-systems/rawzip	2026-12-16	2026-12-23	30	67.2	1265.0	test / test	ubuntu-26.04-arm	72.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rg	2026-12-16	2026-12-23	7	15.8	290.0	ci / test	ubuntu-26.04-arm	59.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rust-brotli	2026-12-16	2026-12-23	30	59.7	1924.0	test / test	ubuntu-26.04-arm	51.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rust-fontconfig	2026-12-16	2026-12-23	30	23.3	2123.0	ci / ci	ubuntu-26.04-arm	81.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rustix	2026-12-16	2026-12-23	30	36.6	1224.0	ci / ci	ubuntu-26.04	76.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/rustls	2026-12-16	2026-12-23	30	44.3	1817.0	ci / ci	ubuntu-26.04-arm	222.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/rustybench	2026-12-16	2026-12-23	30	279.2	1392.0	CI / xcode-27	xcode-27	101.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/smolith	2026-12-16	2026-12-23	7	383.2	1084.0	ci / clippy, test, graph, advisory	ubuntu-26.04-arm	387.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/srv	2026-12-16	2026-12-23	30	193.9	181.0	lint / lint	ubuntu-26.04-arm	36.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/ssh-build	2026-12-16	2026-12-23	7	293.0	250.0	fuzz / fuzz	ubuntu-26.04	528.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/stuff	2026-12-16	2026-12-23	7	14979.0	4689.0	ci / rust (ubuntu-26.04)	ubuntu-26.04	682.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/tinyland	2026-12-16	2026-12-23	30	101.4	124.0	ci / test	ubuntu-26.04	182.0	no	github_hosted_linux_x86	yes	stuff-fleet-ci-index-v3
+laputa-systems/tm	2026-12-16	2026-12-23	30	1134.8	395.0	CI / CI (xcode-27)	xcode-27	658.0	yes	self_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/turso	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+laputa-systems/vault	2026-12-16	2026-12-23	7	270.6	528.0	lint / lint	ubuntu-26.04-arm	49.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/voxl	2026-12-16	2026-12-23	30	66.0	3455.0	CI / Windows (rustfmt, clippy, smoke test)	windows-latest	300.0	no	other	no	stuff-fleet-ci-index-v3
+laputa-systems/webpki	2026-12-16	2026-12-23	30	131.1	1142.0	ci / ci	ubuntu-26.04-arm	208.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/xmcp	2026-12-16	2026-12-23	7	494.9	309.0	ci / conformance (macos-26)	macos-26	2951.0	yes	github_hosted_macos	yes	stuff-fleet-ci-index-v3
+laputa-systems/xsh	2026-12-16	2026-12-23	30	15683.8	6.0	Test / Test on Ubuntu	ubuntu-26.04-arm	4071.0	no	github_hosted_linux_arm64	yes	stuff-fleet-ci-index-v3
+laputa-systems/xts	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+laputa-systems/zig-build	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+laputa-systems/zlib-rs	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+laputa-systems/zstd-rs	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
+laputa-systems/zzz	2026-12-16	2026-12-23	30	0.0					no	none	no	stuff-fleet-ci-index-v3
