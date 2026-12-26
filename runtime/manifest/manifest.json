@@ -1,0 +1,306 @@
+{
+  "backend": {
+    "commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+    "execution": {
+      "default_unprivileged": true,
+      "host_toolchain_deletion": false,
+      "namespace_policy": [
+        "DARLING_NONROOT",
+        "DARLING_ROOTLESS",
+        "narrow_reviewed_sudo_exception"
+      ],
+      "silent_privilege_escalation": false
+    },
+    "kind": "redistributable_open_runtime_candidate",
+    "license": {
+      "dev_trial_compliance": "F1 development trials may proceed under GPL-3.0 corresponding-source and notice obligations (ship LICENSE and THIRD-PARTY-NOTICES, source offer for Darling and its submodules); no redistribution or license-closure claim until legal review completes.",
+      "family": "GPL-3.0 family; APSL-1.1/2.0 files and submodules in tree, legal closure open",
+      "legal_review": "open",
+      "redistribution_claim": false,
+      "source_notice_blobs": {
+        ".gitmodules": "28e62887f062ab60b8d19e75c18181b60149d3a9",
+        "LICENSE": "94a9ed024d3859793618152ea559a168bbcbb5e2",
+        "THIRD-PARTY-NOTICES.md": "0f6ce0e44b1173ceb6380073c418408e10dd9ec6"
+      },
+      "spdx": "GPL-3.0",
+      "submodule_count": 184
+    },
+    "name": "darling",
+    "pin_provenance": "campaign/provenance/repin-delta.md",
+    "pin_reference": "campaign/references.tsv open-runtime-donor",
+    "repository": "darlinghq/darling"
+  },
+  "fallback_count": 0,
+  "forbidden_content": [
+    {
+      "blocked": true,
+      "description": "Apple macOS firmware, IPSW and restore images",
+      "id": "apple-firmware-ipsw",
+      "ingested": false
+    },
+    {
+      "blocked": true,
+      "description": "Xcode application, toolchains and archives",
+      "id": "apple-xcode",
+      "ingested": false
+    },
+    {
+      "blocked": true,
+      "description": "Apple macOS SDK, sysroot, system libraries and shared caches",
+      "id": "apple-sdk-sysroot",
+      "ingested": false
+    },
+    {
+      "blocked": true,
+      "description": "owngoal-dev action code, iDroid proprietary-path assets and release assets",
+      "id": "owngoal-code-assets",
+      "ingested": false
+    }
+  ],
+  "host_requirements": {
+    "observed_receipts": [
+      {
+        "cpu": "4 vCPU ARM Neoverse-N2 (implementer 0x41, part 0xd49), atomics/LSE present, no pac* flags in /proc/cpuinfo",
+        "cpu_lse": true,
+        "free_disk_bytes": 113415385088,
+        "image_os": "ubuntu26-arm64",
+        "image_version": "20261213.214.1",
+        "kernel": "7.0.0-1024-azure",
+        "kvm_present": false,
+        "page_size_bytes": 4096,
+        "ram_bytes": 16715223040,
+        "receipt": "probes/host/receipts/ubuntu-26.04-arm-51984669813.json",
+        "run_id": 51984669813,
+        "runner_label": "ubuntu-26.04-arm",
+        "sha256": "403371cf4ae2457003468ef7d5527e9ca948fc6fcf8780c01d4b2c76623b46eb",
+        "sudo_n_available": true,
+        "userns_map_root_blocked": true
+      },
+      {
+        "cpu": "4 vCPU ARM Neoverse-N2 (implementer 0x41, part 0xd49), atomics/LSE present, no pac* flags in /proc/cpuinfo",
+        "cpu_lse": true,
+        "free_disk_bytes": 113747955712,
+        "image_os": "ubuntu24-arm64",
+        "image_version": "20261213.212.1",
+        "kernel": "7.0.0-1020-azure",
+        "kvm_present": false,
+        "page_size_bytes": 4096,
+        "ram_bytes": 16715862016,
+        "receipt": "probes/host/receipts/ubuntu-24.04-arm-51985285898.json",
+        "run_id": 51985285898,
+        "runner_label": "ubuntu-24.04-arm",
+        "sha256": "57a1d13f1d812e19c7f5e303fe40799a846082a2c409fd9a97fbc11d5656f108",
+        "sudo_n_available": true,
+        "userns_map_root_blocked": true
+      }
+    ],
+    "observed_vs_policy": {
+      "free_disk": "policy >= 20,000,000,000 B; observed 113,415,385,088 B free on / (ubuntu-26.04-arm) and 113,747,955,712 B (ubuntu-24.04-arm)",
+      "kernel": "observed 7.0.0-1024-azure (ubuntu-26.04-arm) and 7.0.0-1020-azure (ubuntu-24.04-arm); recorded as observed, not a hard gate beyond Linux aarch64 with a qualified runner label",
+      "page_size": "policy and observed 4096 on both Linux runners; oracle page size is 16384; page-size behavior is compared, never normalized",
+      "ram": "policy >= 16,000,000,000 B (16 GB class); observed 16,715,223,040 B (ubuntu-26.04-arm) and 16,715,862,016 B (ubuntu-24.04-arm)"
+    },
+    "policy": {
+      "apparmor_userns_restriction": "kernel.apparmor_restrict_unprivileged_userns=1 blocks unprivileged uid_map and namespaces on both qualified images; recorded as observed, not a host disqualifier; constrains execution mode to DARLING_NONROOT first with no silent privilege escalation",
+      "architecture": "aarch64",
+      "free_disk_path_preference": [
+        "workspace",
+        "runner_temp",
+        "root",
+        "tmp"
+      ],
+      "kernel_family": "Linux 7.0.x azure hosted runner kernel observed on both qualified images (7.0.0-1024-azure, 7.0.0-1020-azure); recorded as observed; the gating kernel requirement is Linux aarch64 with 4K page size and a qualified runner label",
+      "min_free_disk_bytes": 20000000000,
+      "min_ram_bytes": 16000000000,
+      "namespace_policy": {
+        "host_toolchain_deletion": false,
+        "order": [
+          "DARLING_NONROOT",
+          "DARLING_ROOTLESS",
+          "narrow_reviewed_sudo_exception"
+        ],
+        "silent_escalation": false
+      },
+      "normalized_arch": "arm64",
+      "os": "Linux",
+      "page_size_bytes": 4096,
+      "qualified_runner_labels": [
+        "ubuntu-26.04-arm",
+        "ubuntu-24.04-arm"
+      ],
+      "require_cpu_lse": true,
+      "require_kvm": false,
+      "require_passwordless_sudo": false,
+      "require_unprivileged_userns": false
+    }
+  },
+  "manifest_digest": "sha256:c083bf38ad1abd76263575aa25dbca41c3bb8325ce00e6fa2bf149d9ce617d21",
+  "manifest_version": 1,
+  "runtime": {
+    "artifacts": [
+      {
+        "name": "darling-macos-side-image",
+        "path": null,
+        "retrieval": {
+          "coordinate": null,
+          "immutable": true,
+          "status": "pending_build"
+        },
+        "role": "Darling macOS-side root image for guest execution (corresponds to the F0-05 macho archive)",
+        "sha256": null,
+        "size_bytes": null,
+        "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+        "status": "pending_build"
+      },
+      {
+        "name": "darling-host-arm64",
+        "path": null,
+        "retrieval": {
+          "coordinate": null,
+          "immutable": true,
+          "status": "pending_build"
+        },
+        "role": "Darling host-side ARM64 tools and loader archive",
+        "sha256": null,
+        "size_bytes": null,
+        "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+        "status": "pending_build"
+      },
+      {
+        "name": "darling-license-notices",
+        "path": null,
+        "retrieval": {
+          "coordinate": null,
+          "immutable": true,
+          "status": "pending_build"
+        },
+        "role": "LICENSE and THIRD-PARTY-NOTICES bundle for GPL corresponding-source and notice compliance",
+        "sha256": null,
+        "size_bytes": null,
+        "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+        "status": "pending_build"
+      }
+    ],
+    "build_status": "pending_build",
+    "execution_modes": {
+      "host_toolchain_deletion": false,
+      "note": "Host namespace policy: DARLING_NONROOT=1 (copy prefix, no namespaces/mounts) first, DARLING_ROOTLESS=1 if unprivileged user namespaces are usable, and only a narrow, explicit, reviewed sudo exception if neither passes the corpus; no silent privilege escalation and no host toolchain deletion.",
+      "selected": null,
+      "selection_order": [
+        "DARLING_NONROOT",
+        "DARLING_ROOTLESS",
+        "narrow_reviewed_sudo_exception"
+      ],
+      "silent_privilege_escalation": false,
+      "status": "pending_launcher_selection"
+    },
+    "sdk_sysroot": {
+      "apple_sdk": false,
+      "digest": null,
+      "identity": null,
+      "kind": "darling-macos-side-image",
+      "note": "SDK/sysroot identity is the Darling macOS-side image built from the pinned open source tree; it is never an Apple SDK/sysroot; digest recorded when built.",
+      "path": null,
+      "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+      "status": "pending_build"
+    },
+    "toolchain": {
+      "digest": null,
+      "identity": null,
+      "note": "Toolchain identity and digest used to build the pinned Darling artifacts are recorded when the pinned build is produced; no build recipe or toolchain digest is pinned yet.",
+      "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+      "source_repository": "darlinghq/darling",
+      "status": "pending_build"
+    },
+    "trial_reference": {
+      "artifacts": [
+        {
+          "name": "darling-20261225-4f16480bc4-macho.tar.xz",
+          "sha256": "abcfe146e93379919de35c95ac1eab3ae59fd0c6ee2e04de89668e2f8060d1d7",
+          "size_bytes": 325100712,
+          "status": "trial_only_not_pinned"
+        },
+        {
+          "name": "darling-20261225-4f16480bc4-host-arm64.tar.xz",
+          "sha256": "b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd7af1",
+          "size_bytes": 6207600,
+          "status": "trial_only_not_pinned"
+        }
+      ],
+      "commit": "4f16480bc4fa79c2dc51d000c416348980712863",
+      "nightly": "20261225-4f16480bc4",
+      "note": "F0-05 recorded nightly build 20261225-4f16480bc4 from commit 4f16480bc4fa79c2dc51d000c416348980712863 for a trial only; it is not the pinned commit, is never treated as a pinned artifact or an accepted F1 runtime, and is omitted from runtime.artifacts by design.",
+      "run_id": 51987179569,
+      "status": "trial_only_not_pinned"
+    }
+  },
+  "runtime_digest": {
+    "algorithm": "sha256",
+    "definition_digest": "sha256:f73b911887986fbb0b884f76040ce8ed47286c22cd708da7fdf9453f2cfef230",
+    "digest_rule": "sha256 over canonical JSON (UTF-8, sorted keys, separators ',' and ':', ensure_ascii) of {backend, target, runtime}; value is null while status is pending_build and must equal definition_digest once every artifact, toolchain and sdk_sysroot is built with recorded hashes",
+    "pending_marker": "pending_build",
+    "status": "pending_build",
+    "value": null
+  },
+  "schema": "action-macos-27.runtime-manifest.v1",
+  "target": {
+    "apple_sdk_sysroot": {
+      "note": "No Apple SDK, sysroot, Xcode, firmware or Apple system library is ingested, cached or depended on; the guest SDK/sysroot identity is the Darling macOS-side image built from pinned open source.",
+      "present": false,
+      "required": false
+    },
+    "architecture": "arm64",
+    "host_page_size_bytes": 4096,
+    "identity_divergences_open": [
+      {
+        "case_id": "cli.identity.uname_sysctl.v1",
+        "gate": "F2",
+        "note": "F0-05 Darling nightly trial divergence; must fail until the runtime reproduces oracle behavior or the owner records a new epoch policy; never normalized.",
+        "observed_runtime": {
+          "hw.pagesize": 4096,
+          "kern.osproductversion": "26.4",
+          "kern.osversion": "25E246",
+          "release": "25.4.0"
+        },
+        "oracle": {
+          "hw.pagesize": 16384,
+          "kern.osproductversion": "27.3",
+          "kern.osversion": "26C62",
+          "release": "27.3.0"
+        }
+      },
+      {
+        "case_id": "swift.hello.v1",
+        "gate": "F5",
+        "note": "F0-05 Darling nightly trial divergence (Swift operatingSystemVersion.majorVersion 26 vs oracle 27); open gap, never normalized.",
+        "observed_runtime": {
+          "swift_os_major": 26
+        },
+        "oracle": {
+          "swift_os_major": 27
+        }
+      }
+    ],
+    "oracle_build": "26C62",
+    "oracle_epoch": "darwin27.3-26C62",
+    "oracle_identity": {
+      "digest_rule": "sha256 of the raw file bytes; validate --manifest with a repository root (default root inferred from runtime/manifest/manifest.json) checks the file exists and matches this digest, schema and must_match fields; a changed oracle identity requires a manifest refresh",
+      "must_match": {
+        "arch": "arm64",
+        "oracle_epoch": "darwin27.3-26C62",
+        "os_build_version": "26C62",
+        "os_product_version": "27.3",
+        "page_size": 16384
+      },
+      "path": "probes/oracle/identity.json",
+      "relative_to": "repository_root",
+      "schema": "action-macos-27.oracle-identity.v1",
+      "sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2"
+    },
+    "oracle_page_size_bytes": 16384,
+    "oracle_release": "27.3.0",
+    "os": "Darwin",
+    "os_version": "27",
+    "page_size_comparison": "required_never_normalized"
+  }
+}
