@@ -1,0 +1,663 @@
+{
+  "action_sha": "3e72eb8169aeb7fa2ed2cb518bf92b41774f939f",
+  "artifact_hashes": [
+    {
+      "name": "darling-macos-side-image",
+      "retrieval": {
+        "coordinate": null,
+        "immutable": true,
+        "status": "pending_build"
+      },
+      "sha256": null,
+      "size_bytes": null,
+      "status": "pending_build"
+    },
+    {
+      "name": "darling-host-arm64",
+      "retrieval": {
+        "coordinate": null,
+        "immutable": true,
+        "status": "pending_build"
+      },
+      "sha256": null,
+      "size_bytes": null,
+      "status": "pending_build"
+    },
+    {
+      "name": "darling-license-notices",
+      "retrieval": {
+        "coordinate": null,
+        "immutable": true,
+        "status": "pending_build"
+      },
+      "sha256": null,
+      "size_bytes": null,
+      "status": "pending_build"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "darling-macos-side-image",
+      "retrieval": {
+        "coordinate": null,
+        "immutable": true,
+        "status": "pending_build"
+      },
+      "sha256": null,
+      "size_bytes": null,
+      "status": "pending_build"
+    },
+    {
+      "name": "darling-host-arm64",
+      "retrieval": {
+        "coordinate": null,
+        "immutable": true,
+        "status": "pending_build"
+      },
+      "sha256": null,
+      "size_bytes": null,
+      "status": "pending_build"
+    },
+    {
+      "name": "darling-license-notices",
+      "retrieval": {
+        "coordinate": null,
+        "immutable": true,
+        "status": "pending_build"
+      },
+      "sha256": null,
+      "size_bytes": null,
+      "status": "pending_build"
+    }
+  ],
+  "backend_repository": "darlinghq/darling",
+  "backend_sha": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+  "eval_marker": "trial_runtime_not_source_pinned",
+  "execution_mode": {
+    "host_toolchain_deletion": false,
+    "note": "Host namespace policy: DARLING_NONROOT=1 (copy prefix, no namespaces/mounts) first, DARLING_ROOTLESS=1 if unprivileged user namespaces are usable, and only a narrow, explicit, reviewed sudo exception if neither passes the corpus; no silent privilege escalation and no host toolchain deletion.",
+    "selected": null,
+    "selection_order": [
+      "DARLING_NONROOT",
+      "DARLING_ROOTLESS",
+      "narrow_reviewed_sudo_exception"
+    ],
+    "silent_privilege_escalation": false,
+    "status": "pending_launcher_selection"
+  },
+  "fallback_count": 0,
+  "host_facts": {
+    "arch": {
+      "normalized": "arm64",
+      "raw": "aarch64"
+    },
+    "binfmt_misc": {
+      "available": true,
+      "entries": [
+        "llvm-16-runtime.binfmt",
+        "llvm-17-runtime.binfmt",
+        "llvm-18-runtime.binfmt",
+        "python3.12",
+        "register",
+        "status"
+      ],
+      "registered": [
+        "llvm-16-runtime.binfmt",
+        "llvm-17-runtime.binfmt",
+        "llvm-18-runtime.binfmt",
+        "python3.12"
+      ]
+    },
+    "capabilities": {
+      "auxv": {
+        "AT_HWCAP": "0xeeffffff",
+        "AT_HWCAP2": "0x73f7",
+        "AT_PAGESZ": 4096,
+        "available": true
+      },
+      "cap_bnd": "000001ffffffffff",
+      "cap_eff": "0000000000000000",
+      "cap_prm": "0000000000000000",
+      "lse_flag": true,
+      "no_new_privs": "0",
+      "pac_flags": [
+        "paca",
+        "pacg"
+      ]
+    },
+    "collected_by": "runtime/manifest/manifest_tool.py",
+    "cpu": {
+      "atomics_flag": true,
+      "available": true,
+      "features": [
+        "fp",
+        "asimd",
+        "evtstrm",
+        "aes",
+        "pmull",
+        "sha1",
+        "sha2",
+        "crc32",
+        "atomics",
+        "fphp",
+        "asimdhp",
+        "cpuid",
+        "asimdrdm",
+        "jscvt",
+        "fcma",
+        "lrcpc",
+        "dcpop",
+        "sha3",
+        "sm3",
+        "sm4",
+        "asimddp",
+        "sha512",
+        "sve",
+        "asimdfhm",
+        "uscat",
+        "ilrcpc",
+        "flagm",
+        "sb",
+        "paca",
+        "pacg",
+        "dcpodp",
+        "sve2",
+        "sveaes",
+        "svebitperm",
+        "svesha3",
+        "svesm4",
+        "flagm2",
+        "frint",
+        "svei8mm",
+        "svebf16",
+        "i8mm",
+        "bf16"
+      ],
+      "flags": [],
+      "implementer": "0x41",
+      "lse_flag": true,
+      "model_name": null,
+      "pac_flags": [
+        "paca",
+        "pacg"
+      ],
+      "part": "0xd49",
+      "source": "/proc/cpuinfo"
+    },
+    "disk": {
+      "home": {
+        "free_bytes": 111442534400,
+        "path": "/home/runner",
+        "total_bytes": 154894188544
+      },
+      "root": {
+        "free_bytes": 111442534400,
+        "path": "/",
+        "total_bytes": 154894188544
+      },
+      "runner_temp": {
+        "free_bytes": 111442534400,
+        "path": "/home/runner/work/_temp",
+        "total_bytes": 154894188544
+      },
+      "tmp": {
+        "free_bytes": 111442534400,
+        "path": "/tmp",
+        "total_bytes": 154894188544
+      },
+      "workspace": {
+        "free_bytes": 111442534400,
+        "path": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated",
+        "total_bytes": 154894188544
+      }
+    },
+    "facts_version": 1,
+    "kernel": {
+      "release": "7.0.0-1020-azure",
+      "system": "Linux",
+      "version": "#21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026"
+    },
+    "kvm": {
+      "note": "no /dev/kvm requirement; virtualization cases remain native/excluded",
+      "present": false,
+      "required": false
+    },
+    "lsm": "lockdown,capability,landlock,yama,apparmor,bpf,ima,evm",
+    "memory": {
+      "source": "/proc/meminfo MemTotal",
+      "total_bytes": 16715898880
+    },
+    "namespaces": {
+      "probed": true,
+      "results": {
+        "mount": {
+          "ok": false,
+          "ran": true,
+          "rc": 1,
+          "stderr": "unshare: unshare failed: Operation not permitted"
+        },
+        "net": {
+          "ok": false,
+          "ran": true,
+          "rc": 1,
+          "stderr": "unshare: unshare failed: Operation not permitted"
+        },
+        "pid": {
+          "ok": false,
+          "ran": true,
+          "rc": 1,
+          "stderr": "unshare: unshare failed: Operation not permitted"
+        },
+        "user": {
+          "ok": true,
+          "ran": true,
+          "rc": 0,
+          "stderr": ""
+        },
+        "user_map_root": {
+          "ok": false,
+          "ran": true,
+          "rc": 1,
+          "stderr": "unshare: write failed /proc/self/uid_map: Operation not permitted"
+        }
+      },
+      "unshare": "/usr/bin/unshare"
+    },
+    "os_release": {
+      "BUG_REPORT_URL": "https://bugs.launchpad.net/ubuntu/",
+      "HOME_URL": "https://www.ubuntu.com/",
+      "ID": "ubuntu",
+      "ID_LIKE": "debian",
+      "LOGO": "ubuntu-logo",
+      "NAME": "Ubuntu",
+      "PRETTY_NAME": "Ubuntu 24.04.5 LTS",
+      "PRIVACY_POLICY_URL": "https://www.ubuntu.com/legal/terms-and-policies/privacy-policy",
+      "SUPPORT_URL": "https://help.ubuntu.com/",
+      "UBUNTU_CODENAME": "noble",
+      "VERSION": "24.04.5 LTS (Noble Numbat)",
+      "VERSION_CODENAME": "noble",
+      "VERSION_ID": "24.04",
+      "available": true
+    },
+    "page_size_bytes": 4096,
+    "page_size_sources": {
+      "getconf_PAGESIZE": 4096,
+      "sysconf_SC_PAGE_SIZE": 4096
+    },
+    "proc_status": {
+      "available": true,
+      "fields": {
+        "CapAmb": "0000000000000000",
+        "CapBnd": "000001ffffffffff",
+        "CapEff": "0000000000000000",
+        "CapInh": "0000000000000000",
+        "CapPrm": "0000000000000000",
+        "Cpus_allowed_list": "0-3",
+        "Mems_allowed_list": "0",
+        "NoNewPrivs": "0",
+        "Seccomp": "0",
+        "Seccomp_filters": "0"
+      }
+    },
+    "runner": {
+      "env": {
+        "GITHUB_NAMES": [
+          "GITHUB_ACTION",
+          "GITHUB_ACTIONS",
+          "GITHUB_ACTION_REF",
+          "GITHUB_ACTION_REPOSITORY",
+          "GITHUB_ACTOR",
+          "GITHUB_ACTOR_ID",
+          "GITHUB_API_URL",
+          "GITHUB_ARTIFACTS",
+          "GITHUB_ARTIFACTS_LIST",
+          "GITHUB_BASE_REF",
+          "GITHUB_ENV",
+          "GITHUB_EVENT_NAME",
+          "GITHUB_EVENT_PATH",
+          "GITHUB_GRAPHQL_URL",
+          "GITHUB_HEAD_REF",
+          "GITHUB_JOB",
+          "GITHUB_OUTPUT",
+          "GITHUB_PATH",
+          "GITHUB_REF",
+          "GITHUB_REF_NAME",
+          "GITHUB_REF_PROTECTED",
+          "GITHUB_REF_TYPE",
+          "GITHUB_REPOSITORY",
+          "GITHUB_REPOSITORY_ID",
+          "GITHUB_REPOSITORY_OWNER",
+          "GITHUB_REPOSITORY_OWNER_ID",
+          "GITHUB_RETENTION_DAYS",
+          "GITHUB_RUN_ATTEMPT",
+          "GITHUB_RUN_ID",
+          "GITHUB_RUN_NUMBER",
+          "GITHUB_SERVER_URL",
+          "GITHUB_SHA",
+          "GITHUB_STATE",
+          "GITHUB_STEP_SUMMARY",
+          "GITHUB_TRIGGERING_ACTOR",
+          "GITHUB_WORKFLOW",
+          "GITHUB_WORKFLOW_REF",
+          "GITHUB_WORKFLOW_SHA",
+          "GITHUB_WORKSPACE"
+        ],
+        "IMAGE": {
+          "ImageOS": "ubuntu24-arm64",
+          "ImageVersion": "20261213.212.1"
+        },
+        "RUNNER": {
+          "RUNNER_ARCH": "ARM64",
+          "RUNNER_ENVIRONMENT": "github-hosted",
+          "RUNNER_LABEL": "ubuntu-24.04-arm",
+          "RUNNER_NAME": "GitHub Actions 1000104146",
+          "RUNNER_OS": "Linux",
+          "RUNNER_TEMP": "/home/runner/work/_temp",
+          "RUNNER_TOOL_CACHE": "/opt/hostedtoolcache",
+          "RUNNER_TRACKING_ID": "github_053da702-722c-400d-84bf-1554d1b6a9c8",
+          "RUNNER_WORKSPACE": "/home/runner/work/action-macos-27-emulated"
+        }
+      },
+      "image_os": "ubuntu24-arm64",
+      "image_version": "20261213.212.1",
+      "qualified_label_candidate": "ubuntu-24.04-arm",
+      "runner_arch": "ARM64",
+      "runner_environment": "github-hosted",
+      "runner_name": "GitHub Actions 1000104146",
+      "runner_os": "Linux"
+    },
+    "schema": "action-macos-27.host-facts.v1",
+    "seccomp": {
+      "available": true,
+      "filters": 0,
+      "mode": 0,
+      "mode_meaning": "disabled",
+      "source": "/proc/self/status"
+    },
+    "sudo": {
+      "available": true,
+      "policy": "least-privilege: DARLING_NONROOT first, DARLING_ROOTLESS if unprivileged user namespaces are usable, narrow reviewed sudo exception only if neither passes the corpus; sudo is never required for host qualification; no silent privilege escalation; no host toolchain deletion",
+      "probed": true,
+      "rc": 0
+    },
+    "tools": {
+      "bwrap": {
+        "path": null,
+        "version": null
+      },
+      "capsh": {
+        "path": "/usr/sbin/capsh",
+        "version": "usage: /usr/sbin/capsh [args ...]",
+        "version_rc": 1
+      },
+      "cargo": {
+        "path": "/home/runner/.cargo/bin/cargo",
+        "version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "version_rc": 0
+      },
+      "clang": {
+        "path": "/usr/bin/clang",
+        "version": "Ubuntu clang version 18.1.3 (1ubuntu1)",
+        "version_rc": 0
+      },
+      "cmake": {
+        "path": "/usr/local/bin/cmake",
+        "version": "cmake version 3.31.6",
+        "version_rc": 0
+      },
+      "curl": {
+        "path": "/usr/bin/curl",
+        "version": null
+      },
+      "docker": {
+        "path": "/usr/bin/docker",
+        "version": "Docker version 28.0.4, build b8034c0",
+        "version_rc": 0
+      },
+      "findmnt": {
+        "path": "/usr/bin/findmnt",
+        "version": "findmnt from util-linux 2.39.3",
+        "version_rc": 0
+      },
+      "g++": {
+        "path": "/usr/bin/g++",
+        "version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "version_rc": 0
+      },
+      "gcc": {
+        "path": "/usr/bin/gcc",
+        "version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+        "version_rc": 0
+      },
+      "git": {
+        "path": "/usr/bin/git",
+        "version": "git version 2.56.1",
+        "version_rc": 0
+      },
+      "go": {
+        "path": "/usr/bin/go",
+        "version": "go version go1.26.12 linux/arm64",
+        "version_rc": 0
+      },
+      "jaq": {
+        "path": null,
+        "version": null
+      },
+      "jq": {
+        "path": "/usr/bin/jq",
+        "version": "jq-1.7",
+        "version_rc": 0
+      },
+      "make": {
+        "path": "/usr/bin/make",
+        "version": "GNU Make 4.3",
+        "version_rc": 0
+      },
+      "mount": {
+        "path": "/usr/bin/mount",
+        "version": "mount from util-linux 2.39.3 (libmount 2.39.3: selinux, smack, btrfs, verity, namespaces, idmapping, statx, assert, debug)",
+        "version_rc": 0
+      },
+      "ninja": {
+        "path": "/usr/local/bin/ninja",
+        "version": "1.13.2",
+        "version_rc": 0
+      },
+      "node": {
+        "path": "/usr/local/bin/node",
+        "version": "v22.24.0",
+        "version_rc": 0
+      },
+      "podman": {
+        "path": "/usr/bin/podman",
+        "version": "podman version 4.9.3",
+        "version_rc": 0
+      },
+      "python3": {
+        "path": "/usr/bin/python3",
+        "version": "Python 3.12.3",
+        "version_rc": 0
+      },
+      "rustc": {
+        "path": "/home/runner/.cargo/bin/rustc",
+        "version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "version_rc": 0
+      },
+      "setpriv": {
+        "path": "/usr/bin/setpriv",
+        "version": "setpriv from util-linux 2.39.3",
+        "version_rc": 0
+      },
+      "sudo": {
+        "path": "/usr/bin/sudo",
+        "version": "Sudo version 1.9.15p5",
+        "version_rc": 0
+      },
+      "unshare": {
+        "path": "/usr/bin/unshare",
+        "version": "unshare from util-linux 2.39.3",
+        "version_rc": 0
+      },
+      "xz": {
+        "path": "/usr/bin/xz",
+        "version": "xz (XZ Utils) 5.4.5",
+        "version_rc": 0
+      },
+      "zstd": {
+        "path": "/usr/local/bin/zstd",
+        "version": "*** Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+        "version_rc": 0
+      }
+    },
+    "uname": {
+      "machine": "aarch64",
+      "node": "runnervm0bzw9",
+      "raw": "Linux runnervm0bzw9 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026 aarch64",
+      "release": "7.0.0-1020-azure",
+      "system": "Linux",
+      "version": "#21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:19:17 UTC 2026"
+    },
+    "userns_sysctls": {
+      "kernel.apparmor_restrict_unprivileged_userns": "1",
+      "kernel.unprivileged_userns_clone": "1",
+      "user.max_user_namespaces": "58304"
+    }
+  },
+  "host_facts_source": {
+    "cache_path": null,
+    "cache_used": false,
+    "facts": "live",
+    "runner_facts": "live"
+  },
+  "host_qualified": true,
+  "launcher_provenance": {
+    "action_sha_source": "env",
+    "launcher_path": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated/launcher/macos27",
+    "launcher_py": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated/launcher/macos27.py",
+    "launcher_py_sha256": "3bc485f37702015a8412a72d778bd157bf97c193735486e528dcb4f4b0d08d54",
+    "python_version": "3.12.3",
+    "repo_root": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated",
+    "wrapper_path": "/home/runner/work/action-macos-27-emulated/action-macos-27-emulated/launcher/macos27",
+    "wrapper_sha256": "c1dbb84ddda5dcbdcd5b2fba0cc4d99b03ab6f02b529f8cc471baf7051789293"
+  },
+  "manifest_digest": "sha256:ed5146886eebee08ab3b6674ae8c1ecc8479ce0d78c8afac8d594ee533121243",
+  "manifest_schema": "action-macos-27.runtime-manifest.v1",
+  "receipt_digest": "sha256:76edd4ce7e2923958716583779860c219930c796c0c4d3796785ab4f7a7b17c4",
+  "receipt_status": "pending_runtime_build",
+  "runtime_definition_digest": "sha256:07b70bfa742af4887cc0d51ac9f97f655015a02d24999ba3abb65d1204da46e3",
+  "runtime_digest": null,
+  "runtime_digest_status": "pending_build",
+  "runtime_provenance": {
+    "archives": [
+      {
+        "name": "darling-20261225-4f16480bc4-macho.tar.xz",
+        "sha256": "abcfe146e93379919de35c95ac1eab3ae59fd0c6ee2e04de89668e2f8060d1d7",
+        "size_bytes": 325100712,
+        "url": "https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/darling-20261225-4f16480bc4-macho.tar.xz"
+      },
+      {
+        "name": "darling-20261225-4f16480bc4-host-arm64.tar.xz",
+        "sha256": "b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd4eb1",
+        "size_bytes": 6207600,
+        "url": "https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/darling-20261225-4f16480bc4-host-arm64.tar.xz"
+      }
+    ],
+    "expected_backend_pin": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+    "expected_trial_commit": "4f16480bc4fa79c2dc51d000c416348980712863",
+    "installed_commit": "4f16480bc4fa79c2dc51d000c416348980712863",
+    "marker": "trial_runtime_not_source_pinned",
+    "marker_file": "/opt/darling/.macos27/runtime-provenance.json",
+    "nightly": "20261225-4f16480bc4",
+    "provenance_source": "action_install_marker",
+    "runtime_present": true,
+    "runtime_root": "/opt/darling",
+    "runtime_source": "recorded-nightly-trial",
+    "source_pinned": false
+  },
+  "runtime_root": "/opt/darling",
+  "runtime_usable": true,
+  "schema": "action-macos-27.receipt.v1",
+  "sdk_sysroot_identity": {
+    "apple_sdk": false,
+    "digest": null,
+    "identity": null,
+    "kind": "darling-macos-side-image",
+    "note": "SDK/sysroot identity is the Darling macOS-side image built from the pinned open source tree; it is never an Apple SDK/sysroot; digest recorded when built.",
+    "path": null,
+    "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+    "status": "pending_build"
+  },
+  "target": {
+    "apple_sdk_sysroot": {
+      "note": "No Apple SDK, sysroot, Xcode, firmware or Apple system library is ingested, cached or depended on; the guest SDK/sysroot identity is the Darling macOS-side image built from pinned open source.",
+      "present": false,
+      "required": false
+    },
+    "architecture": "arm64",
+    "host_page_size_bytes": 4096,
+    "identity_divergences_open": [
+      {
+        "case_id": "cli.identity.uname_sysctl.v1",
+        "gate": "F2",
+        "note": "F0-05 Darling nightly trial divergence; must fail until the runtime reproduces oracle behavior or the owner records a new epoch policy; never normalized.",
+        "observed_runtime": {
+          "hw.pagesize": 4096,
+          "kern.osproductversion": "26.4",
+          "kern.osversion": "25E246",
+          "release": "25.4.0"
+        },
+        "oracle": {
+          "hw.pagesize": 16384,
+          "kern.osproductversion": "27.3",
+          "kern.osversion": "26C62",
+          "release": "27.3.0"
+        }
+      },
+      {
+        "case_id": "swift.hello.v1",
+        "gate": "F5",
+        "note": "F0-05 Darling nightly trial divergence (Swift operatingSystemVersion.majorVersion 26 vs oracle 27); open gap, never normalized.",
+        "observed_runtime": {
+          "swift_os_major": 26
+        },
+        "oracle": {
+          "swift_os_major": 27
+        }
+      }
+    ],
+    "oracle_build": "26C62",
+    "oracle_epoch": "darwin27.3-26C62",
+    "oracle_identity": {
+      "digest_rule": "sha256 of the raw file bytes; validate --manifest with a repository root (default root inferred from runtime/manifest/manifest.json) checks the file exists and matches this digest, schema and must_match fields; a changed oracle identity requires a manifest refresh",
+      "must_match": {
+        "arch": "arm64",
+        "oracle_epoch": "darwin27.3-26C62",
+        "os_build_version": "26C62",
+        "os_product_version": "27.3",
+        "page_size": 16384
+      },
+      "path": "probes/oracle/identity.json",
+      "relative_to": "repository_root",
+      "schema": "action-macos-27.oracle-identity.v1",
+      "sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2"
+    },
+    "oracle_page_size_bytes": 16384,
+    "oracle_release": "27.3.0",
+    "os": "Darwin",
+    "os_version": "27",
+    "page_size_comparison": "required_never_normalized"
+  },
+  "test_ids_results": {
+    "results": [],
+    "status": "pending"
+  },
+  "timings": null,
+  "toolchain_digests": {
+    "digest": null,
+    "identity": null,
+    "note": "Toolchain identity and digest used to build the pinned Darling artifacts are recorded when the pinned build is produced; no build recipe or toolchain digest is pinned yet.",
+    "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+    "source_repository": "darlinghq/darling",
+    "status": "pending_build"
+  }
+}
