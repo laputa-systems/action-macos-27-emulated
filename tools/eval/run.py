@@ -679,9 +679,34 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
         timeout = args.timeout_override if args.timeout_override else float(row["timeout_sec"])
         cmd = candidate_command(args.launcher, row)
         env = candidate_env(row, case_dir)
-        result = run_process(cmd, case_dir, env, stdin_bytes, timeout)
+        try:
+            result = run_process(cmd, case_dir, env, stdin_bytes, timeout)
+        except OSError as exc:
+            results.append(
+                {
+                    "case_id": case_id,
+                    "status": "incorrect",
+                    "target": "candidate",
+                    "exit_code": None,
+                    "signal": None,
+                    "stdout_sha256": None,
+                    "stderr_sha256": None,
+                    "oracle_receipt_sha256": oracle_entry["sha256"] if oracle_entry else None,
+                    "fixture_sha256": row["fixture_sha256"],
+                    "fixture_sha256_after": None,
+                    "error": f"launcher_error: {exc}",
+                    "delegated": False,
+                }
+            )
+            return
         after_sha = sha256_file(exe) if os.path.exists(exe) else "missing"
-        fixture_modified = after_sha != row["fixture_sha256"]
+        aux_modified = []
+        for rel, expected in aux_map(row).items():
+            path = os.path.join(case_dir, rel)
+            actual = sha256_file(path) if os.path.exists(path) else "missing"
+            if actual != expected:
+                aux_modified.append(rel)
+        fixture_modified = after_sha != row["fixture_sha256"] or bool(aux_modified)
         problems, es, out_sha, err_sha = compare_with_oracle(oracle_rec, result, normalize, case_id)
         entry = {
             "case_id": case_id,
@@ -867,6 +892,10 @@ def cmd_check(args):
                         else:
                             check_runtime_candidate(row, args, entry, receipt, work, results)
                 elif kind == "host":
+                    if row["required"] != "yes":
+                        continue
+                    if args.target == "oracle":
+                        raise EvalError("host cases have no oracle replay; run TARGET=candidate with LAUNCHER")
                     driver = row["driver"]
                     if not args.launcher:
                         results.append(
@@ -913,11 +942,15 @@ def cmd_check(args):
                         payload = {"status": "blocked", "error": f"driver output invalid: {p.stderr[:200]}"}
                     payload["case_id"] = case_id
                     payload["target"] = "candidate"
+                    payload["driver"] = driver
+                    payload["driver_sha256"] = sha256_file(host_driver) if os.path.exists(host_driver) else None
                     payload.setdefault("delegated", False)
                     results.append(payload)
                 elif args.target == "oracle":
                     results.append(check_cross_oracle(row, work))
                 else:
+                    if row["required"] != "yes":
+                        continue
                     results.append(
                         {
                             "case_id": case_id,
@@ -933,6 +966,7 @@ def cmd_check(args):
     doc = {
         "schema": "action-macos-27.results.v1",
         "target": "oracle" if args.target == "oracle" else "candidate",
+        "suite": ",".join(kinds),
         "candidate_sha": args.candidate_sha,
         "corpus_sha256": corpus_digest(),
         "evaluator_sha256": evaluator_digest(),
@@ -970,12 +1004,11 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
             return False, "forged receipt: oracle receipt hash mismatch"
         if res.get("fixture_sha256") != row["fixture_sha256"]:
             return False, "forged result: fixture hash mismatch"
-        if res.get("fixture_sha256_after") not in (None, row["fixture_sha256"]):
+        if res.get("fixture_sha256_after") != row["fixture_sha256"]:
             return False, "fixture modified or substituted"
         receipt, receipt_sha = load_oracle_receipt(case_id)
         if receipt_sha != entry["sha256"]:
             return False, "oracle receipt tampered"
-        normalize = [t for t in row["normalize"].split(";") if t]
         if res.get("stdout_sha256") != receipt["stdout_sha256"]:
             return False, "forged result: stdout hash differs from oracle"
         if res.get("stderr_sha256") != receipt["stderr_sha256"]:
@@ -994,6 +1027,11 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
             return False, "status is not pass_host"
         if res.get("contract_sha256") != sha256_bytes(row["expect_json"].encode()):
             return False, "host contract digest mismatch"
+        if res.get("driver") != row["driver"]:
+            return False, "host driver mismatch"
+        driver_sha = sha256_file(os.path.join(ROOT, "tools", "eval", "host_cases.py"))
+        if res.get("driver_sha256") != driver_sha:
+            return False, "host driver digest mismatch"
         checks = res.get("checks")
         if not isinstance(checks, dict) or not checks or not all(checks.values()):
             return False, "host checks missing or failed"
@@ -1002,6 +1040,8 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
         return False, "status is not pass_cross"
     if res.get("contract_sha256") != sha256_bytes(row["oracle_receipt"].encode()):
         return False, "cross contract digest mismatch"
+    if res.get("source_manifest_sha256") != row["source_manifest_sha256"]:
+        return False, "cross source manifest digest mismatch"
     if res.get("delegated"):
         return False, "delegated result cannot count as pass"
     return True, ""
@@ -1009,6 +1049,19 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
 
 def cmd_ratchet(args):
     baseline = load_baseline(args.baseline)
+    if getattr(args, "launcher", ""):
+        if not args.candidate_sha:
+            raise EvalError("ratchet --launcher requires --candidate-sha")
+        check_args = argparse.Namespace(
+            target="candidate",
+            suite=getattr(args, "suite", "runtime"),
+            cases=getattr(args, "cases", ""),
+            launcher=args.launcher,
+            out=args.results,
+            candidate_sha=args.candidate_sha,
+            timeout_override=getattr(args, "timeout_override", 0),
+        )
+        cmd_check(check_args)
     if not os.path.exists(args.results):
         raise EvalError(f"results file missing: {args.results}")
     with open(args.results, "r", encoding="utf-8") as f:
@@ -1017,8 +1070,15 @@ def cmd_ratchet(args):
         raise EvalError("results schema mismatch")
     if doc.get("target") != "candidate":
         raise EvalError("only candidate results may ratchet (oracle results are not candidate progress)")
+    if doc.get("evaluator_sha256") != evaluator_digest():
+        raise EvalError("results evaluator_sha256 differs from current evaluator; rerun make check")
     if doc.get("corpus_sha256") != corpus_digest():
         raise EvalError("corpus digest differs from frozen baseline; new epoch or tamper")
+    cand = doc.get("candidate_sha")
+    if not isinstance(cand, str) or not re.fullmatch(r"[0-9a-f]{40}", cand):
+        raise EvalError("results candidate_sha must be a 40-hex commit SHA")
+    if args.candidate_sha and cand != args.candidate_sha:
+        raise EvalError("results candidate_sha differs from expected candidate")
     ledgers = load_all_ledgers()
     by_kind = {
         "runtime": {r["case_id"]: r for r in ledgers["runtime"] if r["required"] == "yes"},
@@ -1460,6 +1520,11 @@ def main():
     r.add_argument("--results", default=os.path.join(ROOT, ".work", "results.json"))
     r.add_argument("--baseline", default=None)
     r.add_argument("--update", action="store_true")
+    r.add_argument("--launcher", default="")
+    r.add_argument("--candidate-sha", default=None)
+    r.add_argument("--suite", choices=("runtime", "host", "cross", "all"), default="runtime")
+    r.add_argument("--cases", default="")
+    r.add_argument("--timeout-override", type=float, default=0)
     sub.add_parser("status")
     sub.add_parser("next")
     p = sub.add_parser("preflight")

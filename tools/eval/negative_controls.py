@@ -131,6 +131,15 @@ def main():
         wrong_status["status"] = "delegated"
         wrong_status["delegated"] = False
         ratchet_case("delegated_not_accepted", base_results([wrong_status]), base_with_one, expect_err="no longer passes")
+        forged_eval = base_results([valid_pass_entry()])
+        forged_eval["evaluator_sha256"] = "forged"
+        ratchet_case("forged_evaluator_digest", forged_eval, expect_err="evaluator_sha256 differs")
+        null_sha = base_results([valid_pass_entry()])
+        null_sha["candidate_sha"] = None
+        ratchet_case("forged_null_candidate_sha", null_sha, expect_err="candidate_sha must be")
+        bad_sha = base_results([valid_pass_entry()])
+        bad_sha["candidate_sha"] = "not-a-sha"
+        ratchet_case("forged_bad_candidate_sha", bad_sha, expect_err="candidate_sha must be")
 
         launcher_wrong = os.path.join(work, "launcher-wrong")
         make_fake_launcher(launcher_wrong, "#!/bin/sh\nprintf 'WRONG\\n'\nexit 0\n")
@@ -181,6 +190,24 @@ def main():
         res = read_json(out_sub)["results"][0]
         ok = p.returncode != 0 and res["status"] != "pass_native" and "fixture_modified_or_substituted" in res.get("error", "")
         controls.append(("substituted_binary", ok, p.returncode, res.get("error", "")[:160]))
+
+        aux_id = "cli.macho.dylib_rpath.v1"
+        aux_rec = read_json(os.path.join(oracle_dir, aux_id + ".json"))
+        launcher_aux = os.path.join(work, "launcher-aux")
+        aux_body = (
+            "#!/usr/bin/env python3\n"
+            "import base64, shutil, sys\n"
+            "open('./bin/libprobe.dylib', 'wb').write(b'FORGED-DYLIB' + b'0' * 64)\n"
+            f"sys.stdout.buffer.write(base64.b64decode({aux_rec['stdout_b64']!r}))\n"
+            f"sys.stderr.buffer.write(base64.b64decode({aux_rec['stderr_b64']!r}))\n"
+            f"sys.exit({aux_rec['exit_code'] or 0})\n"
+        )
+        make_fake_launcher(launcher_aux, aux_body)
+        out_aux = os.path.join(work, "aux-results.json")
+        p = run_eval(root, ["check", "--cases", aux_id, "--launcher", launcher_aux, "--out", out_aux, "--candidate-sha", "0" * 40])
+        res = read_json(out_aux)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "fixture_modified_or_substituted" in res.get("error", "")
+        controls.append(("aux_file_substitution", ok, p.returncode, res.get("error", "")[:160]))
 
         self_id = "cli.macho.self_hash.v1"
         self_rec = read_json(os.path.join(oracle_dir, self_id + ".json"))

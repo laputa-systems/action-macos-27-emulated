@@ -22,7 +22,7 @@ help:
 	  'make oracle                         re-record oracle receipts on the macOS oracle host' \
 	  'make baseline                       generate the initial baseline on the macOS oracle host' \
 	  'make check CASES=ID[,ID|glob] [SUITE=runtime|host|cross|all] [TARGET=oracle] [LAUNCHER=path] [RESULTS=path] [CANDIDATE_SHA=sha]' \
-	  'make ratchet RESULTS=path [UPDATE=1]' \
+	  'make ratchet [RESULTS=path | LAUNCHER=path CANDIDATE_SHA=sha SUITE=... CASES=...] [UPDATE=1]' \
 	  'make preflight [REQUIRE_HOST_DRIVERS=1]'
 
 status:
@@ -49,7 +49,8 @@ check:
 	  $(if $(CANDIDATE_SHA),--candidate-sha '$(CANDIDATE_SHA)',)
 
 ratchet:
-	@$(EVAL) ratchet --results '$(if $(RESULTS),$(RESULTS),.work/results.json)' $(if $(UPDATE),--update,)
+	@$(EVAL) ratchet --results '$(if $(RESULTS),$(RESULTS),.work/results.json)' --suite $(SUITE) --cases '$(CASES)' \
+	  $(if $(LAUNCHER),--launcher '$(LAUNCHER)',) $(if $(CANDIDATE_SHA),--candidate-sha '$(CANDIDATE_SHA)',) $(if $(UPDATE),--update,)
 
 preflight:
 	@$(EVAL) preflight $(if $(REQUIRE_HOST_DRIVERS),--require-host-drivers,) $(if $(SKIP_NEGATIVE_CONTROLS),--skip-negative-controls,)
