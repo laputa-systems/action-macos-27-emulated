@@ -601,10 +601,25 @@ def cmd_baseline(args):
         existing = load_baseline()
         if existing.get("accepted", {}).get("runtime") or existing.get("accepted", {}).get("host") or existing.get("accepted", {}).get("cross"):
             raise EvalError("baseline already has accepted cases; use ratchet --update to change it")
+    prev = load_baseline() if os.path.exists(BASELINE_FILE) else None
     cmd_oracle(args)
-    doc = make_baseline_doc()
+    accepted = None
+    if prev is not None and getattr(args, "preserve_accepted", False):
+        ledgers = load_all_ledgers()
+        accepted = {"runtime": [], "host": [], "cross": []}
+        for kind in ("runtime", "host", "cross"):
+            valid = {r["case_id"] for r in ledgers[kind] if r.get("required", "yes") == "yes"}
+            accepted[kind] = sorted(c for c in prev.get("accepted", {}).get(kind, []) if c in valid)
+    doc = make_baseline_doc(accepted)
     write_baseline(doc)
-    print(f"wrote initial baseline: runtime={sum(len(v) for v in doc['denominator']['runtime'].values())} host={len(doc['denominator']['host'])} cross={len(doc['denominator']['cross'])} accepted=0")
+    print(
+        "wrote baseline: runtime={} host={} cross={} accepted={}".format(
+            sum(len(v) for v in doc["denominator"]["runtime"].values()),
+            len(doc["denominator"]["host"]),
+            len(doc["denominator"]["cross"]),
+            {k: len(v) for k, v in doc["accepted"].items()},
+        )
+    )
     return 0
 
 
@@ -1154,6 +1169,78 @@ def cmd_ratchet(args):
     return 0
 
 
+def cmd_gate(args):
+    if args.phase not in GATES:
+        raise EvalError(f"unknown gate phase {args.phase}")
+    if not os.path.exists(args.results):
+        raise EvalError(f"results file missing: {args.results}")
+    with open(args.results, "r", encoding="utf-8") as f:
+        doc = json.load(f)
+    if doc.get("schema") != "action-macos-27.results.v1":
+        raise EvalError("results schema mismatch")
+    if doc.get("target") != "candidate":
+        raise EvalError("gate needs candidate results")
+    if doc.get("evaluator_sha256") != evaluator_digest():
+        raise EvalError("results evaluator_sha256 differs from current evaluator; rerun make check")
+    if doc.get("corpus_sha256") != corpus_digest():
+        raise EvalError("results corpus digest differs from frozen baseline; new epoch or tamper")
+    cand = doc.get("candidate_sha")
+    if not isinstance(cand, str) or not re.fullmatch(r"[0-9a-f]{40}", cand):
+        raise EvalError("results candidate_sha must be a 40-hex commit SHA")
+    if args.candidate_sha and cand != args.candidate_sha:
+        raise EvalError("results candidate_sha differs from expected candidate")
+    baseline = load_baseline(args.baseline)
+    ledgers = load_all_ledgers()
+    by_kind = {
+        "runtime": {r["case_id"]: r for r in ledgers["runtime"] if r["required"] == "yes"},
+        "host": {r["case_id"]: r for r in ledgers["host"] if r["required"] == "yes"},
+        "cross": {r["case_id"]: r for r in ledgers["cross"] if r["required"] == "yes"},
+    }
+    oracle_idx = oracle_index()
+    results = {}
+    for res in doc.get("results") or []:
+        cid = res.get("case_id")
+        if not cid:
+            raise EvalError("result entry missing case_id")
+        if cid in results:
+            raise EvalError(f"duplicate case_id in results: {cid}")
+        results[cid] = res
+    expected = {}
+    for kind in ("runtime", "host", "cross"):
+        for cid in baseline.get("accepted", {}).get(kind, []):
+            expected[cid] = kind
+    for kind in ("runtime", "host", "cross"):
+        for cid, row in by_kind[kind].items():
+            if row.get("gate") == args.phase:
+                expected[cid] = kind
+    missing = sorted(cid for cid in expected if cid not in results)
+    failing = []
+    for cid in sorted(expected):
+        if cid not in results:
+            continue
+        kind = expected[cid]
+        res = results[cid]
+        ok, why = valid_pass_for_result(kind, by_kind[kind][cid], res, oracle_idx)
+        if not ok:
+            failing.append({"case_id": cid, "kind": kind, "gate": by_kind[kind][cid].get("gate"), "status": res.get("status"), "why": why})
+    ok = not missing and not failing
+    print(
+        json.dumps(
+            {
+                "gate": "ok" if ok else "fail",
+                "phase": args.phase,
+                "candidate_sha": cand,
+                "expected": len(expected),
+                "passed": len(expected) - len(missing) - len(failing),
+                "missing": missing,
+                "failing": failing,
+            },
+            sort_keys=True,
+        )
+    )
+    return 0 if ok else 1
+
+
 def load_queue():
     return read_tsv(QUEUE, ["id", "phase", "depends_on", "owner_scope", "closing_set", "state"]) if os.path.exists(QUEUE) else []
 
@@ -1508,6 +1595,7 @@ def main():
     o.add_argument("--force", action="store_true")
     b = sub.add_parser("baseline")
     b.add_argument("--force", action="store_true")
+    b.add_argument("--preserve-accepted", action="store_true")
     c = sub.add_parser("check")
     c.add_argument("--target", choices=("candidate", "oracle"), default="candidate")
     c.add_argument("--suite", choices=("runtime", "host", "cross", "all"), default="runtime")
@@ -1525,6 +1613,11 @@ def main():
     r.add_argument("--suite", choices=("runtime", "host", "cross", "all"), default="runtime")
     r.add_argument("--cases", default="")
     r.add_argument("--timeout-override", type=float, default=0)
+    g = sub.add_parser("gate")
+    g.add_argument("--phase", required=True, choices=GATES)
+    g.add_argument("--results", default=os.path.join(ROOT, ".work", "results.json"))
+    g.add_argument("--candidate-sha", default="")
+    g.add_argument("--baseline", default=None)
     sub.add_parser("status")
     sub.add_parser("next")
     p = sub.add_parser("preflight")
@@ -1543,6 +1636,8 @@ def main():
             return cmd_check(args)
         if args.cmd == "ratchet":
             return cmd_ratchet(args)
+        if args.cmd == "gate":
+            return cmd_gate(args)
         if args.cmd == "status":
             return cmd_status(args)
         if args.cmd == "next":

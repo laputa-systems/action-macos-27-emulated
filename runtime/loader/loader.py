@@ -41,7 +41,13 @@ EXIT_TIMEOUT = 124
 
 INTERNAL_CASE_DIRS = (".home", ".tmp")
 RESERVED_ENV_NAMES = frozenset(("HOME", "TMPDIR"))
+FORBIDDEN_ENV_NAMES = frozenset(("DYLD_INSERT_LIBRARIES", "DYLD_FORCE_FLAT_NAMESPACE", "DYLD_LIBRARY_PATH", "DYLD_FALLBACK_LIBRARY_PATH"))
 FORBIDDEN_ENV_PREFIXES = ("DARLING_", "DPREFIX", "LD_", "BASH_FUNC_")
+COMPAT_CASE_DIR = ".compat"
+COMPAT_CASE_NAME = "libdarwin27compat.dylib"
+COMPAT_GUEST_PATH = "./.compat/libdarwin27compat.dylib"
+COMPAT_GUEST_ENV = (("DYLD_FORCE_FLAT_NAMESPACE", "1"), ("DYLD_INSERT_LIBRARIES", COMPAT_GUEST_PATH))
+COMPAT_LIB_DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "compat", "bin", COMPAT_CASE_NAME)
 ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 DEFAULT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 DEFAULT_LANG = "C.UTF-8"
@@ -501,6 +507,8 @@ def parse_env_pairs(items: Sequence[str]) -> List[Tuple[str, str]]:
             raise LoaderError("usage", EXIT_USAGE, "NUL in --env value for {!r}".format(name))
         if name in RESERVED_ENV_NAMES:
             raise LoaderError("usage", EXIT_USAGE, "--env may not override reserved {!r}".format(name))
+        if name in FORBIDDEN_ENV_NAMES:
+            raise LoaderError("usage", EXIT_USAGE, "--env may not override loader-injected variable {!r}".format(name))
         if name.startswith(FORBIDDEN_ENV_PREFIXES):
             raise LoaderError("usage", EXIT_USAGE, "--env may not set launcher/loader variable {!r}".format(name))
         parsed.append((name, value))
@@ -517,6 +525,25 @@ def build_guest_env(case_real: str, extra: Sequence[Tuple[str, str]]) -> Dict[st
     for name, value in extra:
         env[name] = value
     return env
+
+
+def locate_compat_library(compat_lib: Optional[str] = None) -> str:
+    path = os.path.abspath(compat_lib if compat_lib is not None else COMPAT_LIB_DEFAULT)
+    if not os.path.isfile(path) or os.path.islink(path):
+        raise LoaderError("compat_unavailable", EXIT_RUNTIME_UNAVAILABLE, "Darwin 27 compatibility library missing: {}".format(path))
+    with open(path, "rb") as handle:
+        if handle.read(4) != MACHO_64_LE_MAGIC_BYTES:
+            raise LoaderError("compat_unavailable", EXIT_RUNTIME_UNAVAILABLE, "compatibility library is not Mach-O: {}".format(path))
+    return path
+
+
+def stage_compat_library(case_real: str, lib_path: str) -> Tuple[str, str]:
+    dest_dir = os.path.join(case_real, COMPAT_CASE_DIR)
+    os.makedirs(dest_dir, mode=0o755, exist_ok=True)
+    dest = os.path.join(dest_dir, COMPAT_CASE_NAME)
+    shutil.copyfile(lib_path, dest)
+    os.chmod(dest, 0o644)
+    return dest, sha256_file(dest)
 
 
 def build_launcher_command(
@@ -691,6 +718,8 @@ def run_guest(
     stdin=None,
     stdout=None,
     stderr=None,
+    compat_lib: Optional[str] = None,
+    use_compat: bool = True,
 ) -> Dict[str, object]:
     if not guest_argv:
         raise LoaderError("usage", EXIT_USAGE, "no guest executable argv")
@@ -700,6 +729,11 @@ def run_guest(
     if not os.path.isdir(case_real):
         raise LoaderError("case_dir_missing", EXIT_USAGE, "case directory does not exist: {}".format(case_dir))
     fixture = resolve_fixture(case_real, str(guest_argv[0]))
+    compat_sha: Optional[str] = None
+    compat_env: List[Tuple[str, str]] = []
+    if use_compat:
+        _, compat_sha = stage_compat_library(case_real, locate_compat_library(compat_lib))
+        compat_env = list(COMPAT_GUEST_ENV)
     before = snapshot_case(case_real)
     launcher = locate_launcher(runtime_root)
     facts = inspect_runtime(launcher)
@@ -709,6 +743,7 @@ def run_guest(
         userns_ok = bool(probe())
     selected = select_execution_mode(facts, allow_privileged=allow_privileged, requested=mode, userns_ok=userns_ok)
     extra_env = parse_env_pairs(env_overrides or [])
+    guest_overrides = compat_env + extra_env
     guest_env = build_guest_env(case_real, [])
     try:
         os.makedirs(guest_env["HOME"], mode=0o700, exist_ok=True)
@@ -720,8 +755,8 @@ def run_guest(
     child_env[CLEAN_ENV_SETTING] = "1"
     shutdown_env = dict(child_env)
     shutdown_env.pop(CLEAN_ENV_SETTING, None)
-    env_utility = locate_env_utility(runtime_root) if extra_env else None
-    command = build_launcher_command(launcher, fixture, list(guest_argv[1:]), extra_env, env_utility)
+    env_utility = locate_env_utility(runtime_root) if guest_overrides else None
+    command = build_launcher_command(launcher, fixture, list(guest_argv[1:]), guest_overrides, env_utility)
     started = time.monotonic()
     try:
         proc = subprocess.Popen(
@@ -789,6 +824,7 @@ def run_guest(
         "duration_ms": duration_ms,
         "runtime_command": command,
         "fixture_sha256_before": fixture.sha256,
+        "compat_sha256": compat_sha,
         "cleanup_performed": cleanup_performed,
     }
 

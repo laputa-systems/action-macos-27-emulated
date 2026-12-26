@@ -7,7 +7,7 @@ cli.fs.dir_iter.v1	campaign/cases/oracle/cli.fs.dir_iter.v1.json	99b93a7806a2750
 cli.fs.errno.v1	campaign/cases/oracle/cli.fs.errno.v1.json	c549b04af21c623b21374c0c1498d9d7554e6080b2e39f0d0c84359bcb686418	darwin27.3-26C62
 cli.fs.locks_shm.v1	campaign/cases/oracle/cli.fs.locks_shm.v1.json	08d89be74c51b9135819e02b348b11887bc766fb672f71712dad6cb36d46229e	darwin27.3-26C62
 cli.fs.mmap.v1	campaign/cases/oracle/cli.fs.mmap.v1.json	d54fdc80ee8b50b587ab3e05b7c835853e4cbf3a4666d05dd96cba51c2823e56	darwin27.3-26C62
-cli.identity.uname_sysctl.v1	campaign/cases/oracle/cli.identity.uname_sysctl.v1.json	9bddd7b9dc712a0fb8dfa6cd21c02b186b45fc80fe23acc88e11e0b7d4773d4e	darwin27.3-26C62
+cli.identity.alias_policy.v1	campaign/cases/oracle/cli.identity.alias_policy.v1.json	b53c0aad9be15b01bbee06342d91afa5ab31fe811cb3e0e1156f21a2238ea5a9	darwin27.3-26C62
 cli.mach.vm_ports_messages.v1	campaign/cases/oracle/cli.mach.vm_ports_messages.v1.json	fb436bdb4ccf1ee135ce1e82baf828807c4415c1aed6903c615d9c7ada86e9f4	darwin27.3-26C62
 cli.macho.abi_calls.v1	campaign/cases/oracle/cli.macho.abi_calls.v1.json	1f4f8bc8b551aa494b5f01d9c5f5f8d5f6e4e1fa6fe8a6239154ce9730abaf07	darwin27.3-26C62
 cli.macho.argv_env.v1	campaign/cases/oracle/cli.macho.argv_env.v1.json	4bcd0d7cef46b6ccfedb873b48af61955c3318ede94e990b297b093fa242b01e	darwin27.3-26C62
@@ -26,6 +26,11 @@ cli.macho.stdio_binary.v1	campaign/cases/oracle/cli.macho.stdio_binary.v1.json	2
 cli.net.dns_localhost.v1	campaign/cases/oracle/cli.net.dns_localhost.v1.json	70af1ef36b537cb1b2841f5d98c02c9c2d2294c6f40c29912756660a422ca2bd	darwin27.3-26C62
 cli.net.tcp_loopback.v1	campaign/cases/oracle/cli.net.tcp_loopback.v1.json	71d7370701b98020804dca9fccdfc5873b94d9ce0ba1ea3c516eb939554f055f	darwin27.3-26C62
 cli.net.unix_socket.v1	campaign/cases/oracle/cli.net.unix_socket.v1.json	7797d3a1687d5830cef605f2fd06f0315a04315bc3e0a9f5969000b9e3716bad	darwin27.3-26C62
+cli.pagesize.file_mmap_tail.v1	campaign/cases/oracle/cli.pagesize.file_mmap_tail.v1.json	91cc9dff258501e8319f21e5c0a5afa8c60d6f77aa087448de20c26c3a87ca8f	darwin27.3-26C62
+cli.pagesize.mmap_alignment.v1	campaign/cases/oracle/cli.pagesize.mmap_alignment.v1.json	52921f626a85174cb52aa449449c888a5c0edd1f87b1d6ef559f98224eb075e6	darwin27.3-26C62
+cli.pagesize.mprotect_boundaries.v1	campaign/cases/oracle/cli.pagesize.mprotect_boundaries.v1.json	1c0d0ee716145643fa6a9b5bf620f46182eb67840b25f55936ca7d9eb59fd345	darwin27.3-26C62
+cli.pagesize.munmap_rounding.v1	campaign/cases/oracle/cli.pagesize.munmap_rounding.v1.json	31294bbeaab51628ad6ff2d3247292aad9fecc1dd14160da1b0dd2a5efaaa8ce	darwin27.3-26C62
+cli.pagesize.query.v1	campaign/cases/oracle/cli.pagesize.query.v1.json	b36e828cdf483d4c919b0b168f7fb0fc3770dbe231fadcc5359e224c419b9088	darwin27.3-26C62
 cli.process.fork_exec_spawn_fd.v1	campaign/cases/oracle/cli.process.fork_exec_spawn_fd.v1.json	51187dce10f4190184c04c1760cce1805995db71353ddd1ac12b2f673a51ebd9	darwin27.3-26C62
 cli.process.poll_kqueue.v1	campaign/cases/oracle/cli.process.poll_kqueue.v1.json	2e6050f3b55bd9a902c68a2a674a4ca0051ac14b95f0f3ed757af5e93843f4a4	darwin27.3-26C62
 cli.process.pty.v1	campaign/cases/oracle/cli.process.pty.v1.json	c42936d2ec0cff8c2fcda0e4e2c8b3ab2e5ba635c5516e7192db73b395d381e1	darwin27.3-26C62
@@ -35,6 +40,11 @@ cli.signal.sigint.v1	campaign/cases/oracle/cli.signal.sigint.v1.json	d9af4753bee
 cli.signal.sigpipe_ignored.v1	campaign/cases/oracle/cli.signal.sigpipe_ignored.v1.json	551348958bfbd1a338e509fcad4bb19da6f034a8b7aface7762a7b48dbf53b5f	darwin27.3-26C62
 cli.signal.sigterm.v1	campaign/cases/oracle/cli.signal.sigterm.v1.json	ab8921a380a547dcc0b69e375f40fc1bdd9232ef1b74e4871ff5587f43a458ff	darwin27.3-26C62
 cli.time.clocks.v1	campaign/cases/oracle/cli.time.clocks.v1.json	56cb70d2d84710b63cb8008da1239079a58cca14d52f02c58a15dd3dc203a71f	darwin27.3-26C62
+cli.xsh.concurrency.v1	campaign/cases/oracle/cli.xsh.concurrency.v1.json	a5fbbe6dc06bb953063ff85eecf95f36a12d8172f6f5ab763aeaa9f1aad640c8	darwin27.3-26C62
+cli.xsh.fs_workload.v1	campaign/cases/oracle/cli.xsh.fs_workload.v1.json	a91410d5756b3ba2892e58a44a1f9821f912f3bb138117c2f446963e4f84ab36	darwin27.3-26C62
+cli.xsh.network.v1	campaign/cases/oracle/cli.xsh.network.v1.json	de6304eaf4a23ce9c524755d3eed9e77702918f07d43016abb8218f56cd56448	darwin27.3-26C62
+cli.xsh.prebuilt_smoke.v1	campaign/cases/oracle/cli.xsh.prebuilt_smoke.v1.json	7b018a06d856fd7e3950ff0b52016413ea18c97ff27f7ef5536d09b9af184144	darwin27.3-26C62
+cli.xsh.subprocess.v1	campaign/cases/oracle/cli.xsh.subprocess.v1.json	6bc4e14278a70912a9d56c3a9c90e97f2dffbd997b3ffbb0a10fa7a1df4a7c93	darwin27.3-26C62
 packaging.macho_validate_elf.v1	campaign/cases/oracle/packaging.macho_validate_elf.v1.json	1b9f1398f1d817fa9228602b730796b88bbfeccae580ecf1a3283a02202d2732	darwin27.3-26C62
 packaging.macho_validate_hello.v1	campaign/cases/oracle/packaging.macho_validate_hello.v1.json	3870eb481065fd9a4b4bed73f262747f3466ff34b0400675e36ff901ca952df7	darwin27.3-26C62
 packaging.macho_validate_truncated.v1	campaign/cases/oracle/packaging.macho_validate_truncated.v1.json	2fafef0cc5c94e96f82c26c3f5a5ba86fa6b0efc55fb6e7bd80ab956c3e7ee6f	darwin27.3-26C62

@@ -227,6 +227,23 @@ def main():
         res = read_json(out_self)["results"][0]
         ok = p.returncode != 0 and res["status"] != "pass_native" and "stdout" in res.get("error", "")
         controls.append(("self_hash_substitution", ok, p.returncode, res.get("error", "")[:160]))
+
+        gate_base_one = json.loads(json.dumps(base_with_one))
+        gate_bp = os.path.join(work, "gate-baseline.json")
+        write_json(gate_bp, gate_base_one)
+        gate_rp = os.path.join(work, "gate-results.json")
+        write_json(gate_rp, base_results([blocked_entry(case_id)]))
+        p = run_eval(root, ["gate", "--phase", "F2", "--results", gate_rp, "--baseline", gate_bp])
+        ok = p.returncode != 0 and '"gate": "fail"' in p.stdout and "failing" in p.stdout
+        controls.append(("gate_rejects_failing_closing_set", ok, p.returncode, (p.stdout or p.stderr).strip()[:160]))
+
+        stale = base_results([valid_pass_entry()])
+        stale["corpus_sha256"] = "0" * 64
+        stale_rp = os.path.join(work, "gate-stale.json")
+        write_json(stale_rp, stale)
+        p = run_eval(root, ["gate", "--phase", "F2", "--results", stale_rp, "--baseline", gate_bp])
+        ok = p.returncode != 0 and "corpus" in (p.stdout + p.stderr).lower()
+        controls.append(("gate_rejects_stale_corpus", ok, p.returncode, (p.stderr or p.stdout).strip()[:160]))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

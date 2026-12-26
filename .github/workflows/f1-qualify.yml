@@ -1,4 +1,4 @@
-name: F1 qualification
+name: Hosted qualification
 
 on:
   workflow_dispatch:
@@ -8,13 +8,18 @@ on:
         required: false
         default: cli
         type: string
+      phase:
+        description: Milestone phase whose closing set gates the job (F2, F3, ...)
+        required: false
+        default: F2
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   qualify:
-    name: F1 qualify (${{ matrix.runner }})
+    name: Hosted qualify (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     permissions:
@@ -45,7 +50,7 @@ jobs:
         shell: sh
         run: python3 runtime/manifest/manifest_tool.py doctor --facts facts.json
 
-      - name: Run F1 qualification evaluator
+      - name: Run full-sweep evaluator for evidence
         id: evaluate
         continue-on-error: true
         shell: sh
@@ -59,8 +64,21 @@ jobs:
             --candidate-sha "$CANDIDATE_SHA" \
             --out "results-$RUNNER_LABEL.json"
 
+      - name: Gate closing set
+        id: gate
+        shell: sh
+        env:
+          PHASE: ${{ inputs.phase }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          python3 tools/eval/run.py gate --phase "$PHASE" \
+            --results "results-$RUNNER_LABEL.json" \
+            --candidate-sha "$CANDIDATE_SHA"
+
       - name: Write launcher receipt
         id: receipt
+        if: always()
         shell: sh
         env:
           LAUNCHER: ${{ steps.macos27.outputs.launcher }}
@@ -74,7 +92,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: f1-qualify-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: qualify-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             results-${{ matrix.runner }}.json
             facts.json

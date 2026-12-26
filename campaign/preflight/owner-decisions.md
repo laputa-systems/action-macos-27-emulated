@@ -44,3 +44,67 @@ No answer is inferred beyond its selection.
    no mutable main/tag/latest dependency in the action path.
 6. Final global correctness gate (F5-03, 100% across all profiles) and owner checkpoints still gate
    optimization (F6+) and migration (F7+).
+
+## F2 checkpoint decisions (owner answers, 2026-12-26)
+
+Recorded from the owner's answers to the F2 checkpoint form, relayed by the Chief of Staff thread
+`710535d1-01f9-494a-82f9-4e277d7fdd38` in work request
+`f06e3468-5136-4ff7-9927-bf75d7b472e8` (acting for the owner). Selections are quoted verbatim.
+
+| # | question | owner selection (verbatim) | applied where |
+|---|---|---|---|
+| 1 | F2 closing set | "Approve the F2 closing set (18 cases + optional XSH smoke) and start F2-01..F2-05" | F2 marked `approved` in `campaign/approved.tsv`; F2-01..F2-05 claimed; F2-06 remains its own unit depending on F2-01..F2-05 |
+| 2 | XSH prebuilt smoke case | "Approve adding `cli.xsh.prebuilt_smoke.v1` to the corpus (cli 35→36, runtime 42→43)" | owner-approved epoch change: `cli.xsh.prebuilt_smoke.v1` added (pinned `laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549` release `release-cbfcff1791a41ceecc43db100081303af6355549` aarch64-apple-darwin, sha256 `0db586ffe6fbbbacc0f62fecd6e3d9581bf3a9fc08887db243a33e68f972595b`, MIT); oracle receipt on the Mac; see `campaign/cases/README.md` epoch record |
+| 3 | Identity policy | "(a) Explicit documented runtime identity aliasing to Darwin 27 epoch (keep real 4K page size unless 16K emulation is separately built/tested)" | policy (a) recorded below; `cli.identity.uname_sysctl.v1` moved to owner-approved exclusions as the policy-acknowledged page-size divergence; new exact case `cli.identity.alias_policy.v1` covers the aliased identity fields on the Mac oracle receipt |
+
+### Identity policy (a) — explicit recorded policy (owner answer 3; wording revised per principal review)
+
+Principal review steering (request `7f510fc4-79bc-45ce-9746-17b36887d46c`, recorded below) adjusted
+the wording: identity aliasing is a recorded compatibility policy, **not** a claim of Darwin 27 page
+semantics or full Darwin 27 equivalence.
+
+- **Identity fields** (`uname` sysname/release/machine, `sysctlbyname` `kern.ostype`,
+  `kern.osproductversion`, `kern.osversion`) may be aliased by the runtime to the target Darwin 27
+  epoch (`Darwin`, `27.3.0`, `arm64`, `27.3`, `26C62`). This is an explicit, documented compatibility
+  policy, tested byte-exact by `cli.identity.alias_policy.v1` against its Mac oracle receipt. The
+  policy is visible in that case's outcome/receipt: it is a **policy-aliased identity** record.
+- **Page size is not aliased.** The runtime keeps the real 4K Linux host page until genuine 16 KiB
+  guest page semantics (page-size virtualization) are implemented and tested. The oracle's
+  `hw.pagesize=16384` / `getpagesize=16384` / `sysconf_pagesize=16384` is a **known,
+  policy-acknowledged divergence**, not normalized and not a pass: the combined
+  `cli.identity.uname_sysctl.v1` case is listed in `campaign/cases/exclusions.tsv` with
+  `owner_approval=approved` (owner answer 3), reason = page-size divergence under policy (a),
+  native residual coverage = the authorized Mac oracle receipt. The combined case does not pass and
+  is not counted as a pass. The oracle receipt is never edited.
+- **Page-size virtualization (16 KiB guest page semantics) is an explicit F2/F3 engineering
+  objective** (principal opinion 2). It is tracked by its own differential cases in
+  `campaign/cases/runtime.tsv` (profile `cli`, gate F2): `cli.pagesize.query.v1`,
+  `cli.pagesize.mmap_alignment.v1`, `cli.pagesize.mprotect_boundaries.v1`,
+  `cli.pagesize.munmap_rounding.v1`, `cli.pagesize.file_mmap_tail.v1` — page-size query, mmap
+  alignment, protection boundaries, unmapping and file-mapping tail semantics, each compared
+  byte-exact against a Mac oracle receipt (oracle page size 16384). They fail on the 4K runtime
+  until genuine 16 KiB guest page semantics exist; they are not normalized or waived. When they
+  pass, the runtime has genuine 16 KiB guest page semantics and the identity disposition can be
+  revisited by the owner (not self-approved).
+
+## Principal review steering for F2+ (2026-12-26)
+
+Relayed by the Chief of Staff in work request `7f510fc4-79bc-45ce-9746-17b36887d46c` (~21:40Z), after
+the F1 qualification report. Verdict: F1 complete and qualified on actual GitHub-hosted ARM64
+runners; gaps recorded. Strong opinions quoted verbatim:
+
+- Principal concern: "My principal concern is that the current corpus is much smaller than the eventual fleet compatibility surface. We should expand it through real downstream workloads before declaring global correctness and entering optimization."
+- Opinion 1 (run real XSH immediately): approve adding the pinned prebuilt Darwin XSH binary to the corpus; "GO BEYOND A HELLO-WORLD SCRIPT — run representative filesystem, subprocess, concurrency and networking workloads... add real XSH workload cases (fs, subprocess, concurrency, networking) — propose them in the F2/F4 scope (F4 is XSH end-to-end per roadmap); start with a small set under the approved policy/epoch and record exact IDs."
+- Opinion 2 (implement genuine 16 KiB guest page semantics): "Both GitHub ARM runners have 4 KiB host pages. Darling also currently exposes macOS 26.4 identity. Do not simply change version strings and pretend we have Darwin 27. I would make page-size virtualization an explicit engineering objective, with differential tests for mmap, alignment, protection boundaries and unmapping." Keep the owner-approved identity aliasing as documented policy, "but do NOT claim Darwin 27 equivalence by strings alone — page-size virtualization (16 KiB guest semantics) becomes an explicit F2/F3 engineering objective with differential tests (mmap, alignment, protection boundaries, unmapping); until then record the identity case as a policy-aliased identity with page-size divergence, not as a pass that implies full Darwin 27 semantics. Revisit the identity policy wording accordingly."
+- Opinion 3 (make qualification failures actually fail CI): `continue-on-error: true` on the evaluator in `.github/workflows/f1-qualify.yml` "without a subsequent explicit milestone gate — fix this BEFORE F2 qualification (the evaluator step must fail the job on any closing-set failure, or a subsequent explicit gate must fail)."
+- Opinion 4 (don't lose sight of cheap runners): the runtime manifest requires 16 GB RAM and 20 GB free disk — "acceptable for initial development, but keep smaller-host qualification in the campaign's eventual acceptance criteria (propose smaller-runner config as an explicit later gate)."
+- Also: expand the corpus through real downstream workloads before declaring global correctness/entering optimization; Darling redistribution license review remains open.
+
+### How the principal review is applied
+
+| opinion | application |
+|---|---|
+| 1 | Four XSH workload cases added to the frozen corpus under this F2 corpus epoch (profile `cli`, gate F2): `cli.xsh.fs_workload.v1`, `cli.xsh.subprocess.v1`, `cli.xsh.concurrency.v1`, `cli.xsh.network.v1`. Each runs a deterministic XSH script on the pinned prebuilt XSH binary (see the F2 corpus epoch record below) with a Mac oracle receipt; F4 keeps the full upstream XSH suite. |
+| 2 | Identity policy wording revised above (aliasing is policy, not a Darwin 27 page-semantics claim); page-size virtualization is an explicit F2/F3 objective with five differential cases (`cli.pagesize.*`, gate F2) and Mac oracle receipts; identity stays a policy-aliased identity with page-size divergence, not a pass implying full Darwin 27 semantics. |
+| 3 | `.github/workflows/f1-qualify.yml` renamed in display ("Hosted qualification") and given a `phase` input: the full-sweep evaluator step still gathers evidence (`continue-on-error: true`), followed by a mandatory `Gate closing set` step (`tools/eval/run.py gate --phase "$PHASE" --results ... --candidate-sha ...`, NO `continue-on-error`) that exits non-zero when any baseline-accepted or phase-gated case is missing or not a valid passing result. `make gate` exposes the same check; two negative controls (`gate_rejects_failing_closing_set`, `gate_rejects_stale_corpus`) prove it fails closed. |
+| 4 | Smaller-runner qualification (2 vCPU / 8 GiB / 14 GB class from the ROADMAP post-correctness targets) is recorded in `F2-closing-set.md` as a proposed later gate for owner approval; it is not an F2 gate and the runtime manifest host policy is unchanged now. |

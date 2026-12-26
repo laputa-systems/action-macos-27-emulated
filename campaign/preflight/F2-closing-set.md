@@ -189,3 +189,36 @@ owner answer.
 
 Cross-build `build.c_project.hello.v1` (F3), packaging tar roundtrip/strict validation (F3),
 services/launchd/swift (F5), XSH/usr full suites (F4), ghostty/fleet (F5), speed/footprint (F6+).
+
+## Post-approval updates (owner F2 answers + principal review, 2026-12-26)
+
+F2 is **approved** (`campaign/approved.tsv`, owner answers relayed in Chief of Staff request
+`f06e3468-5136-4ff7-9927-bf75d7b472e8`); `campaign/preflight/owner-decisions.md` records the
+verbatim answers and the principal review steering (request `7f510fc4-79bc-45ce-9746-17b36887d46c`).
+Changes applied at the F2 epoch:
+
+- **Owner answer 2**: `cli.xsh.prebuilt_smoke.v1` added (XSH pinned prebuilt, MIT).
+- **Owner answer 3 / principal opinion 2**: `cli.identity.uname_sysctl.v1` moved to
+  `campaign/cases/exclusions.tsv` (owner-approved; page-size divergence under identity policy (a));
+  `cli.identity.alias_policy.v1` covers the aliased identity fields byte-exact.
+- **Principal opinion 1**: four XSH workload cases added under the approved epoch: `cli.xsh.fs_workload.v1`,
+  `cli.xsh.subprocess.v1`, `cli.xsh.concurrency.v1`, `cli.xsh.network.v1`.
+- **Principal opinion 2**: five page-size differential cases added: `cli.pagesize.query.v1`,
+  `cli.pagesize.mmap_alignment.v1`, `cli.pagesize.mprotect_boundaries.v1`,
+  `cli.pagesize.munmap_rounding.v1`, `cli.pagesize.file_mmap_tail.v1`.
+- **Principal opinion 3**: hosted qualification workflow now has a mandatory `Gate closing set` step
+  (`tools/eval/run.py gate`); `make gate` and two negative controls added.
+- **Principal opinion 4**: proposed later gate (not an F2 gate, no manifest change): after F5
+  correctness closes, qualify a smaller runner class (2 vCPU / 8 GiB / 14 GB) against the frozen
+  corpus on both runner images and record cold setup/RSS/disk; add to F6/F7 acceptance criteria by
+  owner checkpoint.
+
+F2 closing set after these updates: 28 F2-gated cases = the 15 already-accepted F2 cases
+(5 `cli.fs.*`, `cli.process.fork_exec_spawn_fd.v1`, `cli.process.poll_kqueue.v1`,
+`cli.concurrency.*`, `cli.time.clocks.v1`, `cli.mach.vm_ports_messages.v1`,
+`cli.net.unix_socket.v1`, `cli.net.tcp_loopback.v1`, `cli.macho.abi_calls.v1`,
+`cli.macho.arm64e_pac.v1`) + 13 new/failing (`cli.process.pty.v1`, `cli.net.dns_localhost.v1`,
+`cli.identity.alias_policy.v1`, 5 `cli.pagesize.*`, `cli.xsh.prebuilt_smoke.v1`, 4 `cli.xsh.*_*.v1`).
+Runtime denominator 43 → 52 (`cli` 36 → 45), host 14, cross 1, exclusions 8. Accepted baseline at
+epoch start: runtime 35, host 14, cross 0. The 4 failing/blocked rows at F1 (`pty`, `dns_localhost`,
+identity combined, plus the new pagesize/XSH additions) are the F2 work.

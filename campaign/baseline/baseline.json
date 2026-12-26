@@ -55,8 +55,8 @@
       "packaging.macho_validate_truncated.v1"
     ]
   },
-  "candidate_sha": "3c54a07ee9bc0d714a38ee6f69b2abab32b876f8",
-  "corpus_sha256": "b53e8d8dbe189b239f484469df16f3519cb2de53782d4e2778f4d90e3db307a5",
+  "candidate_sha": null,
+  "corpus_sha256": "5f6e3a84d9aed1032f895cdedf5acad69b73ee5422bffd41c558e75eb720f9e8",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1"
@@ -86,7 +86,7 @@
         "cli.fs.errno.v1",
         "cli.fs.locks_shm.v1",
         "cli.fs.mmap.v1",
-        "cli.identity.uname_sysctl.v1",
+        "cli.identity.alias_policy.v1",
         "cli.mach.vm_ports_messages.v1",
         "cli.macho.abi_calls.v1",
         "cli.macho.argv_env.v1",
@@ -105,6 +105,11 @@
         "cli.net.dns_localhost.v1",
         "cli.net.tcp_loopback.v1",
         "cli.net.unix_socket.v1",
+        "cli.pagesize.file_mmap_tail.v1",
+        "cli.pagesize.mmap_alignment.v1",
+        "cli.pagesize.mprotect_boundaries.v1",
+        "cli.pagesize.munmap_rounding.v1",
+        "cli.pagesize.query.v1",
         "cli.process.fork_exec_spawn_fd.v1",
         "cli.process.poll_kqueue.v1",
         "cli.process.pty.v1",
@@ -113,7 +118,12 @@
         "cli.signal.sigint.v1",
         "cli.signal.sigpipe_ignored.v1",
         "cli.signal.sigterm.v1",
-        "cli.time.clocks.v1"
+        "cli.time.clocks.v1",
+        "cli.xsh.concurrency.v1",
+        "cli.xsh.fs_workload.v1",
+        "cli.xsh.network.v1",
+        "cli.xsh.prebuilt_smoke.v1",
+        "cli.xsh.subprocess.v1"
       ],
       "packaging": [
         "packaging.macho_validate_elf.v1",
@@ -131,10 +141,10 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "c7410954ca8597f0f7786784caf9a7192d6db789bd7214e4d6f8e72b40b234a1",
-  "fixtures_manifest_sha256": "0b22fa522a8725818b703224b15b5c71fd67489f355ab4a43091fea5aeb45aea",
+  "evaluator_sha256": "15e315b9112f718e7be98c64b73b8274407c03acb2323528c4a87fde763fa108",
+  "fixtures_manifest_sha256": "8b412b1cbd484ab748beb8d9dd018c0ec6356c8f36f9759f8f4d51d51a5e624b",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
-  "oracle_index_sha256": "328fe3512acb521047adc8a1889deccc3d1a326d14d8997cc7ad85c3e4abe882",
+  "oracle_index_sha256": "823ad027815fc55b1fb5d0010d87a0749f0cd41373259a61120267c7aae43369",
   "schema": "action-macos-27.baseline.v1"
 }

@@ -478,7 +478,7 @@ class ExecutionTests(LoaderTestBase):
         entries = self.log_entries()
         self.assertEqual([e["kind"] for e in entries], ["exec", "shutdown"])
         exec_entry = entries[0]
-        self.assertEqual(exec_entry["argv"], ["exec", "./bin/hello", "one", "two three", ""])
+        self.assertEqual(exec_entry["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "./bin/hello", "one", "two three", ""])
         self.assertEqual(exec_entry["cwd"], self.case_real)
 
     def test_exit_codes_preserved_unchanged(self):
@@ -525,13 +525,13 @@ class ExecutionTests(LoaderTestBase):
         guest = entries[0]["guest_env"]
         self.assertEqual(
             entries[0]["argv"],
-            ["exec", self.env_utility, "F0_ALPHA=one", "F0_BETA=two value", "F0_EMPTY=", "./bin/env_dump"],
+            ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "F0_ALPHA=one", "F0_BETA=two value", "F0_EMPTY=", "./bin/env_dump"],
         )
         self.assertEqual(raw.get("DARLING_CLEAN_ENV"), "1")
         for name in ("F0_ALPHA", "F0_BETA", "F0_EMPTY"):
             self.assertNotIn(name, raw)
         expected_guest_keys = {"PATH", "TMPDIR", "HOME", "DARLING_PREFIX", "__darling_binfmt_guest",
-                               "LANG", "DARLING_CLEAN_ENV", "F0_ALPHA", "F0_BETA", "F0_EMPTY"}
+                               "LANG", "DARLING_CLEAN_ENV", "F0_ALPHA", "F0_BETA", "F0_EMPTY", "DYLD_FORCE_FLAT_NAMESPACE", "DYLD_INSERT_LIBRARIES"}
         if os.geteuid() != 0:
             expected_guest_keys.add("DARLING_NONROOT")
             self.assertNotIn("DARLING_ROOTLESS", raw)
@@ -558,7 +558,7 @@ class ExecutionTests(LoaderTestBase):
         result = self.cli(self.valid_opts() + ["--", "./bin/hello", "x"])
         self.assertEqual(result.returncode, 0, result.stderr)
         entry = self.log_entries()[0]
-        self.assertEqual(entry["argv"], ["exec", "./bin/hello", "x"])
+        self.assertEqual(entry["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "./bin/hello", "x"])
         self.assertEqual(entry["raw_env"].get("DARLING_CLEAN_ENV"), "1")
         self.assertNotIn("SSH_AUTH_SOCK", entry["guest_env"])
         for secret_name, secret_value in SECRET_VALUES.items():
@@ -572,7 +572,13 @@ class ExecutionTests(LoaderTestBase):
         self.assertIn(b"error=runtime_unavailable", result.stderr)
         self.assertEqual(self.log_entries(), [])
         result = self.cli(self.valid_opts() + ["--", "./bin/hello"])
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, loader.EXIT_RUNTIME_UNAVAILABLE)
+        self.assertIn(b"error=runtime_unavailable", result.stderr)
+
+    def test_env_cannot_override_compat_injection(self):
+        result = self.cli(self.valid_opts() + ["--env", "DYLD_INSERT_LIBRARIES=./bin/x", "--", "./bin/hello"])
+        self.assertEqual(result.returncode, loader.EXIT_USAGE)
+        self.assertIn(b"loader-injected variable", result.stderr)
 
     def test_allow_privileged_never_escalates_unprivileged_launcher(self):
         result = self.cli(["--allow-privileged", "--", "./bin/hello", "x"])
@@ -662,7 +668,7 @@ class ExecutionTests(LoaderTestBase):
     def test_absolute_fixture_path_inside_case_is_normalized(self):
         result = self.cli(self.valid_opts() + ["--", os.path.join(self.case, "bin", "hello"), "abs"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.log_entries()[0]["argv"], ["exec", "./bin/hello", "abs"])
+        self.assertEqual(self.log_entries()[0]["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "./bin/hello", "abs"])
 
     def test_shutdown_failure_fails_closed(self):
         self.write_abs(os.path.join(self.runtime, "stub-shutdown-fail"), b"1")

@@ -40,6 +40,8 @@ compile clock_probe
 compile pkg_probe
 compile dylib_dlopen
 compile svc_probe
+compile identity_alias_probe
+compile pagesize_probe
 compile hang_probe
 
 "$cc" -target "$target" -O2 -Wall -Wextra -dynamiclib \
@@ -61,5 +63,10 @@ dd if="$bin/hello" of="$mal/truncated.macho" bs=16 count=1 2>/dev/null
 printf 'not a mach-o file\n' > "$mal/text.bin"
 printf '\177ELF\002\001\001\000\000\000\000\000\000\000\000\000' > "$mal/elf_stub.bin"
 dd if=/dev/zero bs=1 count=48 2>/dev/null >> "$mal/elf_stub.bin"
+
+cp "$src/xsh_smoke.xsh" "$bin/xsh_smoke.xsh"
+for script in xsh_fs_workload.xsh xsh_subprocess.xsh xsh_concurrency.xsh xsh_network.xsh; do
+    cp "$src/$script" "$bin/$script"
+done
 
 echo "built fixtures in $bin"

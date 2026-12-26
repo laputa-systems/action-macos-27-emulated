@@ -1,7 +1,7 @@
 phase	status	source	date
 F0	approved	principal authorization recorded in Chief of Staff request 081ca40a-84e2-41d5-9206-a0b78e051c5c: Only F0 (preflight and inventory) is initially authorized scope	2026-12-26
 F1	approved	owner answer via Chief of Staff request b72924c2-c0b4-4c2e-a324-5f02fd83301f: Approve F1 closing set and start F1-01 (exact 14 host + 20 runtime IDs in campaign/preflight/F0-closing-set.md)	2026-12-26
-F2	unapproved	owner checkpoint required	2026-12-26
+F2	approved	owner answers via Chief of Staff request f06e3468-5136-4ff7-9927-bf75d7b472e8: Approve F2 closing set (18 cases + XSH smoke) and start F2-01..F2-05; add cli.xsh.prebuilt_smoke.v1; identity policy (a)	2026-12-26
 F3	unapproved	owner checkpoint required	2026-12-26
 F4	unapproved	owner checkpoint required	2026-12-26
 F5	unapproved	owner checkpoint required	2026-12-26
