@@ -1,0 +1,124 @@
+name: F0 donor trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted ARM64 Linux runner label
+        required: true
+        default: ubuntu-26.04-arm
+        type: string
+      darling_build:
+        description: Darling nightly build id (folder name under nightly/)
+        required: true
+        default: "20261225"
+        type: string
+      darling_commit:
+        description: Darling nightly commit prefix in file names
+        required: true
+        default: "4f16480bc4"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    name: Darling arm64 hello/exit/network trial (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download, verify and install pinned Darling nightly
+        env:
+          BUILD: darling-${{ inputs.darling_build }}-${{ inputs.darling_commit }}
+          BASE: https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/${{ inputs.darling_build }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o "$BUILD-SHA256SUMS" "$BASE/$BUILD-SHA256SUMS"
+          curl -fsSL -o "$BUILD-macho.tar.xz" "$BASE/$BUILD-macho.tar.xz"
+          curl -fsSL -o "$BUILD-host-arm64.tar.xz" "$BASE/$BUILD-host-arm64.tar.xz"
+          sha256sum -c --ignore-missing "$BUILD-SHA256SUMS"
+          sudo tar -xJf "$BUILD-macho.tar.xz" -C /
+          sudo tar -xJf "$BUILD-host-arm64.tar.xz" -C /
+          ls -la /opt/darling/bin
+          /opt/darling/bin/darling --version --json > "$RUNNER_TEMP/darling-version.json" || true
+          cat "$RUNNER_TEMP/darling-version.json"
+
+      - name: Run permitted donor hello/exit/network probes
+        env:
+          BIN: ${{ github.workspace }}/campaign/cases/fixtures/bin
+          OUT: ${{ runner.temp }}/trial-receipt.json
+          BUILD: darling-${{ inputs.darling_build }}-${{ inputs.darling_commit }}
+          PROBE_RUNNER: ${{ inputs.runner }}
+        run: |
+          set -uo pipefail
+          export PATH="/opt/darling/bin:$PATH"
+          records="$RUNNER_TEMP/probe-results.tsv"
+          : > "$records"
+          run_probe() {
+            name="$1"
+            shift
+            so="$RUNNER_TEMP/probe-$name.out"
+            se="$RUNNER_TEMP/probe-$name.err"
+            set +e
+            "$@" > "$so" 2> "$se"
+            rc=$?
+            set -e
+            printf '%s\t%s\t%s\t%s\n' "$name" "$rc" "$(head -c 400 "$so" | tr '\n\t' '  ')" "$(head -c 400 "$se" | tr '\n\t' '  ')" >> "$records"
+          }
+          run_probe status_json darling status --json
+          run_probe shell_hello darling shell echo Hello world
+          run_probe hello darling exec "$BIN/hello" one "two three" ""
+          run_probe exit_zero darling exec "$BIN/exitcode" 0
+          run_probe exit_42 darling exec "$BIN/exitcode" 42
+          run_probe net_tcp darling exec "$BIN/net_probe" tcp
+          run_probe net_unix darling exec "$BIN/net_probe" unix
+          run_probe net_dns darling exec "$BIN/net_probe" dns
+          run_probe identity darling exec "$BIN/identity_probe"
+          run_probe self_hash darling exec "$BIN/self_hash"
+          run_probe swift_hello darling exec "$BIN/swift_hello"
+          run_probe host_uname uname -a
+          run_probe host_free free -b
+          run_probe host_df df -h /
+          python3 - "$OUT" "$records" "$RUNNER_TEMP/darling-version.json" <<'PY'
+          import json, os, sys
+          out, records, version = sys.argv[1], sys.argv[2], sys.argv[3]
+          probes = []
+          for line in open(records, encoding="utf-8"):
+              name, rc, so, se = (line.rstrip("\n").split("\t") + ["", "", ""])[:4]
+              probes.append({"name": name, "rc": int(rc), "stdout_head": so, "stderr_head": se})
+          receipt = {
+              "schema": "action-macos-27.donor-trial.v1",
+              "backend": "darling-nightly",
+              "build": os.environ.get("BUILD", ""),
+              "runner_label": os.environ.get("PROBE_RUNNER", ""),
+              "github_run_id": os.environ.get("GITHUB_RUN_ID", ""),
+              "head_sha": os.environ.get("GITHUB_SHA", ""),
+              "probes": probes,
+          }
+          version = json.load(open(version, encoding="utf-8")) if os.path.getsize(version) > 0 else {}
+          receipt["darling_version"] = version
+          with open(out, "w", encoding="utf-8") as f:
+              json.dump(receipt, f, indent=2, sort_keys=True)
+              f.write("\n")
+          print(json.dumps({"summary": [(p["name"], p["rc"]) for p in probes]}, indent=2))
+          PY
+
+      - name: Upload donor trial receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: donor-trial-${{ inputs.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/trial-receipt.json
+            ${{ runner.temp }}/probe-*.out
+            ${{ runner.temp }}/probe-*.err
+            ${{ runner.temp }}/probe-results.tsv
+            ${{ runner.temp }}/darling-version.json
+          if-no-files-found: error
+          retention-days: 30
