@@ -1,0 +1,141 @@
+name: Setup macOS 27 emulated runtime
+description: Install the recorded redistributable Darling trial runtime and expose the explicit macos27 guest launcher on GitHub-hosted Linux ARM64
+author: laputa-systems
+
+inputs:
+  profile:
+    description: Profile recorded in qualification receipts
+    required: false
+    default: cli
+  runtime-root:
+    description: Darling install root exposed to the launcher (recorded archives extract to /opt/darling)
+    required: false
+    default: /opt/darling
+  runtime-source:
+    description: Runtime provenance source; only recorded-nightly-trial is accepted (no mutable refs or pinned build yet)
+    required: false
+    default: recorded-nightly-trial
+  macho-archive-url:
+    description: Recorded nightly Darling macOS-side image archive URL
+    required: false
+    default: https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/darling-20261225-4f16480bc4-macho.tar.xz
+  macho-archive-sha256:
+    description: Exact SHA-256 of the macOS-side image archive
+    required: false
+    default: abcfe146e93379919de35c95ac1eab3ae59fd0c6ee2e04de89668e2f8060d1d7
+  macho-archive-size:
+    description: Exact byte size of the macOS-side image archive
+    required: false
+    default: '325100712'
+  host-arm64-archive-url:
+    description: Recorded nightly Darling host ARM64 archive URL
+    required: false
+    default: https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/darling-20261225-4f16480bc4-host-arm64.tar.xz
+  host-arm64-archive-sha256:
+    description: Exact SHA-256 of the host ARM64 archive
+    required: false
+    default: b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd4eb1
+  host-arm64-archive-size:
+    description: Exact byte size of the host ARM64 archive
+    required: false
+    default: '6207600'
+  allow-privileged:
+    description: Explicitly allow the privileged root setupuid layout (true) instead of the default least-privilege DARLING_NONROOT install (false)
+    required: false
+    default: 'false'
+  install-runtime:
+    description: Download, verify and install the recorded runtime archives into the runtime root
+    required: false
+    default: 'true'
+
+outputs:
+  launcher:
+    description: Absolute path to the executable macos27 launcher
+    value: ${{ steps.outputs.outputs.launcher }}
+  runtime_root:
+    description: Effective Darling install root
+    value: ${{ steps.outputs.outputs.runtime_root }}
+  backend_sha:
+    description: Pinned backend commit from the runtime manifest
+    value: ${{ steps.outputs.outputs.backend_sha }}
+  runtime_digest:
+    description: Built runtime digest from the manifest (empty while status is pending_build)
+    value: ${{ steps.outputs.outputs.runtime_digest }}
+  action_sha:
+    description: Action commit SHA (github.sha or git HEAD)
+    value: ${{ steps.outputs.outputs.action_sha }}
+  runtime_provenance:
+    description: Runtime provenance marker (trial_runtime_not_source_pinned for the recorded nightly archive)
+    value: ${{ steps.outputs.outputs.runtime_provenance }}
+  profile:
+    description: Requested profile echoed in the receipt
+    value: ${{ steps.outputs.outputs.profile }}
+
+runs:
+  using: composite
+  steps:
+    - name: Verify Linux aarch64 host
+      id: host
+      shell: sh
+      env:
+        HOST_RUNNER_OS: ${{ runner.os }}
+        HOST_RUNNER_ARCH: ${{ runner.arch }}
+      run: python3 "$GITHUB_ACTION_PATH/launcher/action_host_check.py"
+
+    - name: Install recorded nightly Darling runtime
+      if: ${{ inputs.install-runtime == 'true' }}
+      id: install
+      shell: sh
+      env:
+        INPUT_RUNTIME_SOURCE: ${{ inputs.runtime-source }}
+        INPUT_RUNTIME_ROOT: ${{ inputs.runtime-root }}
+        INPUT_ALLOW_PRIVILEGED: ${{ inputs.allow-privileged }}
+        MACHO_URL: ${{ inputs.macho-archive-url }}
+        MACHO_SHA256: ${{ inputs.macho-archive-sha256 }}
+        MACHO_SIZE: ${{ inputs.macho-archive-size }}
+        HOST_URL: ${{ inputs.host-arm64-archive-url }}
+        HOST_SHA256: ${{ inputs.host-arm64-archive-sha256 }}
+        HOST_SIZE: ${{ inputs.host-arm64-archive-size }}
+      run: python3 "$GITHUB_ACTION_PATH/launcher/action_install_runtime.py"
+
+    - name: Record runtime provenance marker
+      id: provenance
+      shell: sh
+      env:
+        INPUT_RUNTIME_SOURCE: ${{ inputs.runtime-source }}
+        INPUT_RUNTIME_ROOT: ${{ inputs.runtime-root }}
+        INPUT_ALLOW_PRIVILEGED: ${{ inputs.allow-privileged }}
+        INPUT_INSTALL_RUNTIME: ${{ inputs.install-runtime }}
+        MACHO_URL: ${{ inputs.macho-archive-url }}
+        MACHO_SHA256: ${{ inputs.macho-archive-sha256 }}
+        MACHO_SIZE: ${{ inputs.macho-archive-size }}
+        HOST_URL: ${{ inputs.host-arm64-archive-url }}
+        HOST_SHA256: ${{ inputs.host-arm64-archive-sha256 }}
+        HOST_SIZE: ${{ inputs.host-arm64-archive-size }}
+      run: python3 "$GITHUB_ACTION_PATH/launcher/action_provenance.py"
+
+    - name: Record host facts for the launcher
+      id: facts
+      shell: sh
+      env:
+        INPUT_RUNTIME_ROOT: ${{ inputs.runtime-root }}
+      run: python3 "$GITHUB_ACTION_PATH/launcher/action_record_facts.py"
+
+    - name: Run macos27 doctor
+      id: doctor
+      shell: sh
+      env:
+        INPUT_RUNTIME_ROOT: ${{ inputs.runtime-root }}
+        INPUT_ALLOW_PRIVILEGED: ${{ inputs.allow-privileged }}
+      run: python3 "$GITHUB_ACTION_PATH/launcher/action_doctor.py"
+
+    - name: Write action outputs
+      id: outputs
+      shell: sh
+      env:
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_RUNTIME_ROOT: ${{ inputs.runtime-root }}
+        INPUT_RUNTIME_SOURCE: ${{ inputs.runtime-source }}
+        INPUT_INSTALL_RUNTIME: ${{ inputs.install-runtime }}
+        ACTION_SHA_INPUT: ${{ github.sha }}
+      run: python3 "$GITHUB_ACTION_PATH/launcher/action_outputs.py"
