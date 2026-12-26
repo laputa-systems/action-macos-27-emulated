@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Negative controls proving the evaluator rejects bad results, receipts and runs."""
+
+import argparse
+import base64
+import csv
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT_DEFAULT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+
+
+def read_tsv(path):
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def read_json(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write_json(path, doc):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=2, sort_keys=True)
+        f.write("\n")
+
+
+def run_eval(root, args):
+    p = subprocess.run(
+        [sys.executable, os.path.join(root, "tools", "eval", "run.py")] + args,
+        capture_output=True,
+        text=True,
+        cwd=root,
+        timeout=120,
+    )
+    return p
+
+
+def make_fake_launcher(path, body):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(body)
+    os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=ROOT_DEFAULT)
+    args = ap.parse_args()
+    root = os.path.abspath(args.root)
+    cases_dir = os.path.join(root, "campaign", "cases")
+    baseline_path = os.path.join(root, "campaign", "baseline", "baseline.json")
+    oracle_dir = os.path.join(cases_dir, "oracle")
+    baseline = read_json(baseline_path)
+    info = json.loads(run_eval(root, ["info"]).stdout)
+    runtime_rows = {r["case_id"]: r for r in read_tsv(os.path.join(cases_dir, "runtime.tsv"))}
+    case_id = "cli.macho.hello.v1"
+    row = runtime_rows[case_id]
+    receipt = read_json(os.path.join(oracle_dir, case_id + ".json"))
+    receipt_sha = __import__("hashlib").sha256(open(os.path.join(oracle_dir, case_id + ".json"), "rb").read()).hexdigest()
+
+    def base_results(entries, target="candidate"):
+        return {
+            "schema": "action-macos-27.results.v1",
+            "target": target,
+            "candidate_sha": "0" * 40,
+            "corpus_sha256": info["corpus_sha256"],
+            "evaluator_sha256": info["evaluator_sha256"],
+            "results": entries,
+        }
+
+    def valid_pass_entry(cid=case_id, rec=None, rsha=None):
+        rec = rec or receipt
+        rsha = rsha or receipt_sha
+        return {
+            "case_id": cid,
+            "status": "pass_native",
+            "target": "candidate",
+            "exit_code": rec["exit_code"],
+            "signal": rec["signal"],
+            "stdout_sha256": rec["stdout_sha256"],
+            "stderr_sha256": rec["stderr_sha256"],
+            "oracle_receipt_sha256": rsha,
+            "fixture_sha256": runtime_rows[cid]["fixture_sha256"],
+            "fixture_sha256_after": runtime_rows[cid]["fixture_sha256"],
+            "error": "",
+            "delegated": False,
+        }
+
+    def blocked_entry(cid):
+        return {"case_id": cid, "status": "blocked", "target": "candidate", "error": "blocked", "delegated": False}
+
+    controls = []
+    work = tempfile.mkdtemp(prefix="f0-neg-")
+    try:
+        def ratchet_case(name, results_doc, baseline_doc=None, expect_err=None):
+            rp = os.path.join(work, name + "-results.json")
+            write_json(rp, results_doc)
+            bp = baseline_path
+            if baseline_doc is not None:
+                bp = os.path.join(work, name + "-baseline.json")
+                write_json(bp, baseline_doc)
+            p = run_eval(root, ["ratchet", "--results", rp, "--baseline", bp])
+            text = (p.stdout + p.stderr).lower()
+            ok = p.returncode != 0 and (expect_err is None or expect_err in text)
+            controls.append((name, ok, p.returncode, (p.stderr or p.stdout).strip()[:160]))
+
+        base_with_one = json.loads(json.dumps(baseline))
+        base_with_one["accepted"]["runtime"] = [case_id]
+
+        ratchet_case("oracle_results_rejected", base_results([blocked_entry(case_id)], target="oracle"), expect_err="candidate results")
+        ratchet_case("missing_accepted_case", base_results([blocked_entry("cli.macho.exit_zero.v1")]), base_with_one, expect_err="missing")
+        dup = base_results([blocked_entry(case_id), blocked_entry(case_id)])
+        ratchet_case("duplicate_case_id", dup, expect_err="duplicate")
+        forged = valid_pass_entry()
+        forged["oracle_receipt_sha256"] = "0" * 64
+        ratchet_case("forged_receipt_hash", base_results([forged]), expect_err="forged")
+        forged2 = valid_pass_entry()
+        forged2["stdout_sha256"] = "0" * 64
+        ratchet_case("forged_stdout_hash", base_results([forged2]), expect_err="forged")
+        deleg = valid_pass_entry()
+        deleg["delegated"] = True
+        ratchet_case("hidden_delegation", base_results([deleg]), expect_err="delegated")
+        wrong_status = valid_pass_entry()
+        wrong_status["status"] = "delegated"
+        wrong_status["delegated"] = False
+        ratchet_case("delegated_not_accepted", base_results([wrong_status]), base_with_one, expect_err="no longer passes")
+
+        launcher_wrong = os.path.join(work, "launcher-wrong")
+        make_fake_launcher(launcher_wrong, "#!/bin/sh\nprintf 'WRONG\\n'\nexit 0\n")
+        out = os.path.join(work, "wrong-results.json")
+        p = run_eval(root, ["check", "--cases", case_id, "--launcher", launcher_wrong, "--out", out, "--candidate-sha", "0" * 40])
+        res = read_json(out)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "stdout" in res.get("error", "")
+        controls.append(("wrong_result", ok, p.returncode, res.get("error", "")[:160]))
+
+        launcher_timeout = os.path.join(work, "launcher-timeout")
+        make_fake_launcher(launcher_timeout, "#!/bin/sh\nexec sleep 30\n")
+        out = os.path.join(work, "timeout-results.json")
+        t0 = time.monotonic()
+        p = run_eval(root, ["check", "--cases", case_id, "--launcher", launcher_timeout, "--out", out, "--timeout-override", "0.5", "--candidate-sha", "0" * 40])
+        elapsed = time.monotonic() - t0
+        res = read_json(out)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "timeout" in res.get("error", "") and elapsed < 10
+        controls.append(("timeout", ok, p.returncode, res.get("error", "")[:160]))
+
+        out_exit = os.path.join(work, "exit-results.json")
+        launcher_exit = os.path.join(work, "launcher-exit")
+        make_fake_launcher(launcher_exit, "#!/bin/sh\nexit 0\n")
+        p = run_eval(root, ["check", "--cases", "cli.macho.exit_nonzero.v1", "--launcher", launcher_exit, "--out", out_exit, "--candidate-sha", "0" * 40])
+        res = read_json(out_exit)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "exit_code" in res.get("error", "")
+        controls.append(("incorrect_exit_status", ok, p.returncode, res.get("error", "")[:160]))
+
+        out_stdout = os.path.join(work, "stdout-results.json")
+        p = run_eval(root, ["check", "--cases", case_id, "--launcher", launcher_wrong, "--out", out_stdout, "--candidate-sha", "0" * 40])
+        res = read_json(out_stdout)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "stdout" in res.get("error", "")
+        controls.append(("wrong_stdout", ok, p.returncode, res.get("error", "")[:160]))
+
+        out_sub = os.path.join(work, "sub-results.json")
+        launcher_sub = os.path.join(work, "launcher-sub")
+        out_b64 = receipt["stdout_b64"]
+        err_b64 = receipt["stderr_b64"]
+        sub_body = (
+            "#!/usr/bin/env python3\n"
+            "import base64, os, shutil, sys\n"
+            "shutil.copyfile('./malformed/elf_stub.bin', './bin/hello')\n"
+            f"sys.stdout.buffer.write(base64.b64decode({out_b64!r}))\n"
+            f"sys.stderr.buffer.write(base64.b64decode({err_b64!r}))\n"
+            f"sys.exit({receipt['exit_code'] or 0})\n"
+        )
+        make_fake_launcher(launcher_sub, sub_body)
+        p = run_eval(root, ["check", "--cases", case_id, "--launcher", launcher_sub, "--out", out_sub, "--candidate-sha", "0" * 40])
+        res = read_json(out_sub)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "fixture_modified_or_substituted" in res.get("error", "")
+        controls.append(("substituted_binary", ok, p.returncode, res.get("error", "")[:160]))
+
+        self_id = "cli.macho.self_hash.v1"
+        self_rec = read_json(os.path.join(oracle_dir, self_id + ".json"))
+        self_receipt_sha = __import__("hashlib").sha256(open(os.path.join(oracle_dir, self_id + ".json"), "rb").read()).hexdigest()
+        launcher_self = os.path.join(work, "launcher-self")
+        make_fake_launcher(launcher_self, "#!/bin/sh\nprintf 'size=1\\nsha256=0000000000000000000000000000000000000000000000000000000000000000\\n'\nexit 0\n")
+        out_self = os.path.join(work, "self-results.json")
+        p = run_eval(root, ["check", "--cases", self_id, "--launcher", launcher_self, "--out", out_self, "--candidate-sha", "0" * 40])
+        res = read_json(out_self)["results"][0]
+        ok = p.returncode != 0 and res["status"] != "pass_native" and "stdout" in res.get("error", "")
+        controls.append(("self_hash_substitution", ok, p.returncode, res.get("error", "")[:160]))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    failed = [name for name, ok, _, _ in controls if not ok]
+    for name, ok, rc, detail in controls:
+        print(f"CONTROL {'ok' if ok else 'FAIL'}: {name} rc={rc} {detail}")
+    print(f"negative controls: {len(controls) - len(failed)}/{len(controls)} rejected bad conditions")
+    if failed:
+        print("FAILED CONTROLS: " + ", ".join(failed), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

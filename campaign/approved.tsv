@@ -1,0 +1,10 @@
+phase	status	source	date
+F0	approved	principal authorization recorded in Chief of Staff request 081ca40a-84e2-41d5-9206-a0b78e051c5c: Only F0 (preflight and inventory) is initially authorized scope	2026-12-26
+F1	unapproved	owner checkpoint required after F0 closing set review	2026-12-26
+F2	unapproved	owner checkpoint required	2026-12-26
+F3	unapproved	owner checkpoint required	2026-12-26
+F4	unapproved	owner checkpoint required	2026-12-26
+F5	unapproved	owner checkpoint required	2026-12-26
+F6	unapproved	post-correctness owner authorization required	2026-12-26
+F7	unapproved	owner checkpoint required	2026-12-26
+F8	unapproved	owner checkpoint required	2026-12-26
