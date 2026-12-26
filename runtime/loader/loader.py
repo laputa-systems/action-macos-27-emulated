@@ -45,6 +45,8 @@ FORBIDDEN_ENV_PREFIXES = ("DARLING_", "DPREFIX", "LD_", "BASH_FUNC_")
 ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 DEFAULT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 DEFAULT_LANG = "C.UTF-8"
+CLEAN_ENV_SETTING = "DARLING_CLEAN_ENV"
+GUEST_ENV_UTILITY = ("libexec", "darling", "usr", "bin", "env")
 
 UsernsProbe = Callable[[], bool]
 
@@ -308,6 +310,19 @@ def locate_launcher(runtime_root: str) -> str:
     return launcher
 
 
+def locate_env_utility(runtime_root: str) -> str:
+    path = os.path.join(os.path.abspath(runtime_root), *GUEST_ENV_UTILITY)
+    try:
+        st = os.stat(path)
+    except FileNotFoundError:
+        raise LoaderError("runtime_unavailable", EXIT_RUNTIME_UNAVAILABLE, "runtime guest env utility missing: {}".format(path))
+    if not stat.S_ISREG(st.st_mode):
+        raise LoaderError("runtime_unavailable", EXIT_RUNTIME_UNAVAILABLE, "runtime guest env utility is not a regular file: {}".format(path))
+    if not os.access(path, os.X_OK):
+        raise LoaderError("runtime_unavailable", EXIT_RUNTIME_UNAVAILABLE, "runtime guest env utility is not executable: {}".format(path))
+    return path
+
+
 def _file_has_capabilities(path: str) -> bool:
     getxattr = getattr(os, "getxattr", None)
     if getxattr is None:
@@ -504,8 +519,20 @@ def build_guest_env(case_real: str, extra: Sequence[Tuple[str, str]]) -> Dict[st
     return env
 
 
-def build_launcher_command(launcher: str, fixture: FixtureInfo, guest_args: Sequence[str]) -> List[str]:
-    return [launcher, "exec", fixture.guest_path] + list(guest_args)
+def build_launcher_command(
+    launcher: str,
+    fixture: FixtureInfo,
+    guest_args: Sequence[str],
+    extra_env: Sequence[Tuple[str, str]] = (),
+    env_utility: Optional[str] = None,
+) -> List[str]:
+    args = list(guest_args)
+    if not extra_env:
+        return [launcher, "exec", fixture.guest_path] + args
+    if not env_utility:
+        raise LoaderError("runtime_unavailable", EXIT_RUNTIME_UNAVAILABLE, "guest env utility is required for --env")
+    assignments = ["{}={}".format(name, value) for name, value in extra_env]
+    return [launcher, "exec", env_utility] + assignments + [fixture.guest_path] + args
 
 
 def _prefix_path(case_real: str) -> str:
@@ -682,7 +709,7 @@ def run_guest(
         userns_ok = bool(probe())
     selected = select_execution_mode(facts, allow_privileged=allow_privileged, requested=mode, userns_ok=userns_ok)
     extra_env = parse_env_pairs(env_overrides or [])
-    guest_env = build_guest_env(case_real, extra_env)
+    guest_env = build_guest_env(case_real, [])
     try:
         os.makedirs(guest_env["HOME"], mode=0o700, exist_ok=True)
         os.makedirs(guest_env["TMPDIR"], mode=0o700, exist_ok=True)
@@ -690,7 +717,11 @@ def run_guest(
         raise LoaderError("workspace_unwritable", EXIT_RUNTIME_UNAVAILABLE, "cannot create guest HOME/TMPDIR: {}".format(exc))
     child_env = dict(guest_env)
     child_env.update(mode_control_env(selected))
-    command = build_launcher_command(launcher, fixture, list(guest_argv[1:]))
+    child_env[CLEAN_ENV_SETTING] = "1"
+    shutdown_env = dict(child_env)
+    shutdown_env.pop(CLEAN_ENV_SETTING, None)
+    env_utility = locate_env_utility(runtime_root) if extra_env else None
+    command = build_launcher_command(launcher, fixture, list(guest_argv[1:]), extra_env, env_utility)
     started = time.monotonic()
     try:
         proc = subprocess.Popen(
@@ -712,7 +743,7 @@ def run_guest(
     except subprocess.TimeoutExpired:
         timed_out = True
         prefix = _prefix_path(case_real)
-        cleanup_complete = _terminate_timed_out(proc, launcher, child_env, case_real, prefix, case_real)
+        cleanup_complete = _terminate_timed_out(proc, launcher, shutdown_env, case_real, prefix, case_real)
         cleanup_performed = os.path.isdir(prefix)
     duration_ms = round((time.monotonic() - started) * 1000.0, 3)
     after = snapshot_case(case_real)
@@ -739,7 +770,7 @@ def run_guest(
         prefix = _prefix_path(case_real)
         if os.path.isdir(prefix):
             try:
-                shut = _run_shutdown(launcher, child_env, case_real)
+                shut = _run_shutdown(launcher, shutdown_env, case_real)
             except LoaderError:
                 exclude = _ancestor_pids()
                 exclude.add(os.getpid())
