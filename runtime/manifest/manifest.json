@@ -134,7 +134,7 @@
       "require_unprivileged_userns": false
     }
   },
-  "manifest_digest": "sha256:c083bf38ad1abd76263575aa25dbca41c3bb8325ce00e6fa2bf149d9ce617d21",
+  "manifest_digest": "sha256:ed5146886eebee08ab3b6674ae8c1ecc8479ce0d78c8afac8d594ee533121243",
   "manifest_version": 1,
   "runtime": {
     "artifacts": [
@@ -222,7 +222,7 @@
         },
         {
           "name": "darling-20261225-4f16480bc4-host-arm64.tar.xz",
-          "sha256": "b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd7af1",
+          "sha256": "b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd4eb1",
           "size_bytes": 6207600,
           "status": "trial_only_not_pinned"
         }
@@ -236,7 +236,7 @@
   },
   "runtime_digest": {
     "algorithm": "sha256",
-    "definition_digest": "sha256:f73b911887986fbb0b884f76040ce8ed47286c22cd708da7fdf9453f2cfef230",
+    "definition_digest": "sha256:07b70bfa742af4887cc0d51ac9f97f655015a02d24999ba3abb65d1204da46e3",
     "digest_rule": "sha256 over canonical JSON (UTF-8, sorted keys, separators ',' and ':', ensure_ascii) of {backend, target, runtime}; value is null while status is pending_build and must equal definition_digest once every artifact, toolchain and sdk_sysroot is built with recorded hashes",
     "pending_marker": "pending_build",
     "status": "pending_build",

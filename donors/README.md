@@ -32,7 +32,7 @@ as receipts.
   - `darling-20261225-4f16480bc4-macho.tar.xz` — 325,100,712 bytes, sha256
     `abcfe146e93379919de35c95ac1eab3ae59fd0c6ee2e04de89668e2f8060d1d7`
   - `darling-20261225-4f16480bc4-host-arm64.tar.xz` — 6,207,600 bytes, sha256
-    `b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd7af1`
+    `b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd4eb1`
   - `darling-20261225-4f16480bc4-host-x86_64.tar.xz` (not downloaded) —
     `6c813aacc1db68c584a91df601ef41a4e2b327fd71be1c2dde02d1cdf65441a4`
   - checksums verified in the workflow with `sha256sum -c --ignore-missing
