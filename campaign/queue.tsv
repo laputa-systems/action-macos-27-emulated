@@ -1,5 +1,5 @@
 id	phase	depends_on	owner_scope	closing_set	state
-F0-01	F0	-	campaign/inventory/	Fleet workflow/required-context inventory with exact source pins and residual classification	claimed
+F0-01	F0	-	campaign/inventory/	Fleet workflow/required-context inventory with exact source pins and residual classification	accepted
 F0-02	F0	-	campaign/provenance/	Donor component license and authority ledger; public runtime decision	accepted
 F0-03	F0	-	probes/host/	ARM hosted capability receipt incl page size, CPU, seccomp, namespaces, disk	accepted
 F0-04	F0	-	probes/oracle/	Real Mac identity and original Mach-O fixtures plus baseline receipt	accepted
