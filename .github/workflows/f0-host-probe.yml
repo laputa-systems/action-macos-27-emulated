@@ -1,0 +1,40 @@
+name: F0 host probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted ARM64 Linux runner label to probe
+        required: true
+        default: ubuntu-26.04-arm
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: capability probe (${{ inputs.runner }})
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Record host capabilities
+        env:
+          PROBE_RUNNER: ${{ inputs.runner }}
+        run: |
+          set -eu
+          python3 probes/host/probe.py --runner-label "$PROBE_RUNNER" --out "$RUNNER_TEMP/host-probe.json"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/host-probe.json" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload host probe receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-probe-${{ inputs.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/host-probe.json
+          if-no-files-found: error
+          retention-days: 30
