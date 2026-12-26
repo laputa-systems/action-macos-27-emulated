@@ -9,8 +9,8 @@ target=${TARGET:-arm64-apple-macos27.0}
 mkdir -p "$bin"
 out="$bin/libdarwin27compat.dylib"
 tmp="$out.tmp"
-"$cc" -target "$target" -O2 -Wall -Wextra -dynamiclib -o "$tmp" \
-    "$src/identity.c" "$src/termios.c" "$src/pagesize.c"
+set -- "$src"/*.c
+"$cc" -target "$target" -O2 -Wall -Wextra -dynamiclib -o "$tmp" "$@"
 mv "$tmp" "$out"
 (cd "$bin" && shasum -a 256 libdarwin27compat.dylib > ../binary.sha256)
 cat "$here/binary.sha256"
