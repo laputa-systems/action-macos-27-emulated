@@ -12,9 +12,15 @@ Receipts are raw JSON captured from the GitHub Actions artifact; nothing is hand
 | ubuntu-24.04-arm | 51985285898 | 4c7ebc4e6206ddd6654262cd4f88ad4bde9a286f | 17:50:29Z→started later | `receipts/ubuntu-24.04-arm-51985285898.json` | see `sha256sum receipts/*.json` | `57a1d13f1d812e19c7f5e303fe40799a846082a2c409fd9a97fbc11d5656f108` |
 
 Both runs completed `success`: the probe records every capability attempt (including failures) and
-still exits 0; the receipt, not the workflow status, is the evidence. A `ubuntu-26.04` x86_64 probe
-(run 51985289454) was dispatched to contrast the ARM runner policy; it was still queued at the time of
-this report and is not relied on.
+still exits 0; the receipt, not the workflow status, is the evidence.
+
+Contrast receipt: a `ubuntu-26.04` x86_64 probe (run 51985289454, completed 2026-12-26T18:10:12Z)
+was also recorded as `receipts/ubuntu-26.04-51985289454.json` (sha256
+`0e59c0273b1873b726f97e8cf1e94a7b300a9a3368058993b3cd320738ad8a34`). It reports x86_64, 4 vCPU, 4K
+page, Ubuntu 26.04.1 (`ImageOS=ubuntu26`, `ImageVersion=20261214.36.1`, `RUNNER_ARCH=X64`),
+`systemd-detect-virt` = `amazon`, `/dev/kvm` present, and the same restricted unprivileged uid_map
+failure. The arm64 x64 differences (virtualization vendor, `/dev/kvm`, LLVM binfmt registrations) are
+informational; the ARM64 receipts above are the ones the campaign relies on.
 
 ## Observed facts
 
