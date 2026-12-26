@@ -82,7 +82,7 @@ jobs:
             --candidate-sha "$CANDIDATE_SHA"
 
       - name: Run hosted fd diagnostics
-        if: ${{ inputs.diag == 'true' }}
+        if: ${{ always() && inputs.diag == 'true' }}
         shell: sh
         env:
           LAUNCHER: ${{ steps.macos27.outputs.launcher }}
