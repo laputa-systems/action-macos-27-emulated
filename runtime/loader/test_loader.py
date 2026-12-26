@@ -41,12 +41,37 @@ HANG = os.path.join(RUNTIME_ROOT, "stub-hang.json")
 PREFIX = os.path.join(os.environ.get("HOME", ""), ".darling")
 
 
-def log(kind, argv):
-    guest_env = dict(os.environ)
-    for name in ("DARLING_NONROOT", "DARLING_ROOTLESS", "DPREFIX", "DARLING_PROFILE", "__CF_USER_TEXT_ENCODING"):
-        guest_env.pop(name, None)
+CLEAN_KEEP_NAMES = ("TERM", "COLORTERM", "COLORFGBG", "LANG", "LANGUAGE", "TZ", "USER", "LOGNAME", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XMODIFIERS", "DBUS_SESSION_BUS_ADDRESS", "DBUS_SYSTEM_BUS_ADDRESS", "KRB5_CONFIG", "GDK_SCALE", "DRI_PRIME", "STUB_VERBOSE")
+CLEAN_KEEP_PREFIXES = ("LC_", "DARLING_", "XTRACE_", "XDG_", "XKB_", "XCURSOR_", "PULSE_", "PIPEWIRE_", "ALSA_", "MESA_", "LIBGL_", "__GL_", "__NV_", "__EGL_", "VK_")
+
+
+def model_guest_env(raw_env):
+    if raw_env.get("DARLING_CLEAN_ENV") != "1":
+        guest_env = dict(raw_env)
+        for name in ("DARLING_NONROOT", "DARLING_ROOTLESS", "DPREFIX", "DARLING_PROFILE"):
+            guest_env.pop(name, None)
+        return guest_env
+    guest_env = {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin",
+        "TMPDIR": "/private/tmp",
+        "HOME": "/Users/runner",
+        "DARLING_PREFIX": os.path.join(raw_env.get("HOME", ""), ".darling"),
+        "__darling_binfmt_guest": "1",
+    }
+    for name, value in raw_env.items():
+        if name in ("PATH", "TMPDIR", "HOME", "DARLING_PREFIX", "__darling_binfmt_guest", "__darling_binfmt_launch"):
+            continue
+        if name in CLEAN_KEEP_NAMES or any(name.startswith(prefix) for prefix in CLEAN_KEEP_PREFIXES):
+            guest_env[name] = value
+    return guest_env
+
+
+def log(kind, argv, extra_env=None):
     raw_env = dict(os.environ)
     raw_env.pop("__CF_USER_TEXT_ENCODING", None)
+    guest_env = model_guest_env(raw_env)
+    if extra_env:
+        guest_env.update(extra_env)
     record = {
         "kind": kind,
         "argv": argv,
@@ -89,13 +114,24 @@ def main():
             return 1
         kill_hang()
         return 0
-    log("exec", argv)
     os.makedirs(PREFIX, exist_ok=True)
     if not argv or argv[0] != "exec" or len(argv) < 2:
         sys.stderr.write("stub: expected exec <guest>\\n")
         return 1
-    guest = argv[1]
-    args = argv[2:]
+    extra_env = {}
+    rest = argv[1:]
+    if os.path.basename(rest[0]) == "env" and rest[0].replace(os.sep, "/").endswith("libexec/darling/usr/bin/env"):
+        rest = rest[1:]
+        while rest and "=" in rest[0] and not rest[0].startswith("="):
+            name, value = rest[0].split("=", 1)
+            extra_env[name] = value
+            rest = rest[1:]
+        if not rest:
+            sys.stderr.write("stub: env form needs a guest program\\n")
+            return 1
+    guest = rest[0]
+    args = rest[1:]
+    log("exec", argv, extra_env)
     name = os.path.basename(guest)
     if name == "hello" or name.startswith("hello_"):
         sys.stdout.write("hello.stub\\nargc=%d\\n" % len(args))
@@ -200,6 +236,8 @@ class LoaderTestBase(unittest.TestCase):
         with open(self.stub, "w", encoding="utf-8") as handle:
             handle.write(stub_source)
         os.chmod(self.stub, 0o755)
+        self.env_utility = os.path.join(self.runtime, "libexec", "darling", "usr", "bin", "env")
+        self.write_abs(self.env_utility, b"stub guest env utility\n", 0o755)
         self.case = os.path.join(self.root, "case")
         self.case_real = os.path.realpath(self.case)
         os.makedirs(os.path.join(self.case, "bin"))
@@ -485,11 +523,26 @@ class ExecutionTests(LoaderTestBase):
         entries = self.log_entries()
         raw = entries[0]["raw_env"]
         guest = entries[0]["guest_env"]
-        expected_guest_keys = {"PATH", "HOME", "TMPDIR", "LANG", "F0_ALPHA", "F0_BETA", "F0_EMPTY"}
+        self.assertEqual(
+            entries[0]["argv"],
+            ["exec", self.env_utility, "F0_ALPHA=one", "F0_BETA=two value", "F0_EMPTY=", "./bin/env_dump"],
+        )
+        self.assertEqual(raw.get("DARLING_CLEAN_ENV"), "1")
+        for name in ("F0_ALPHA", "F0_BETA", "F0_EMPTY"):
+            self.assertNotIn(name, raw)
+        expected_guest_keys = {"PATH", "TMPDIR", "HOME", "DARLING_PREFIX", "__darling_binfmt_guest",
+                               "LANG", "DARLING_CLEAN_ENV", "F0_ALPHA", "F0_BETA", "F0_EMPTY"}
+        if os.geteuid() != 0:
+            expected_guest_keys.add("DARLING_NONROOT")
+            self.assertNotIn("DARLING_ROOTLESS", raw)
+        else:
+            self.assertIn("--allow-privileged", opts)
+            self.assertNotIn("DARLING_NONROOT", raw)
+            self.assertNotIn("DARLING_ROOTLESS", raw)
         self.assertEqual(set(guest.keys()), expected_guest_keys)
-        self.assertEqual(guest["HOME"], os.path.join(self.case_real, ".home"))
-        self.assertEqual(guest["TMPDIR"], os.path.join(self.case_real, ".tmp"))
-        self.assertEqual(guest["PATH"], self.host_path)
+        self.assertEqual(guest["HOME"], "/Users/runner")
+        self.assertEqual(guest["TMPDIR"], "/private/tmp")
+        self.assertEqual(guest["PATH"], "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin")
         self.assertEqual(guest["LANG"], "C.UTF-8")
         self.assertEqual(guest["F0_ALPHA"], "one")
         self.assertEqual(guest["F0_BETA"], "two value")
@@ -498,15 +551,28 @@ class ExecutionTests(LoaderTestBase):
             self.assertNotIn(secret_name, raw)
             self.assertNotIn(secret_value, raw.values())
             self.assertNotIn(secret_name, guest)
-        if os.geteuid() != 0:
-            self.assertEqual(raw.get("DARLING_NONROOT"), "1")
-            self.assertNotIn("DARLING_ROOTLESS", raw)
-        else:
-            self.assertIn("--allow-privileged", opts)
-            self.assertNotIn("DARLING_NONROOT", raw)
-            self.assertNotIn("DARLING_ROOTLESS", raw)
         self.assertTrue(os.path.isdir(os.path.join(self.case_real, ".home")))
         self.assertTrue(os.path.isdir(os.path.join(self.case_real, ".tmp")))
+
+    def test_clean_env_keeps_launchd_variables_out_of_guest(self):
+        result = self.cli(self.valid_opts() + ["--", "./bin/hello", "x"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        entry = self.log_entries()[0]
+        self.assertEqual(entry["argv"], ["exec", "./bin/hello", "x"])
+        self.assertEqual(entry["raw_env"].get("DARLING_CLEAN_ENV"), "1")
+        self.assertNotIn("SSH_AUTH_SOCK", entry["guest_env"])
+        for secret_name, secret_value in SECRET_VALUES.items():
+            self.assertNotIn(secret_name, entry["guest_env"])
+            self.assertNotIn(secret_value, entry["guest_env"].values())
+
+    def test_env_requires_guest_env_utility(self):
+        os.remove(self.env_utility)
+        result = self.cli(self.valid_opts() + ["--env", "F0_ALPHA=one", "--", "./bin/hello"])
+        self.assertEqual(result.returncode, loader.EXIT_RUNTIME_UNAVAILABLE)
+        self.assertIn(b"error=runtime_unavailable", result.stderr)
+        self.assertEqual(self.log_entries(), [])
+        result = self.cli(self.valid_opts() + ["--", "./bin/hello"])
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_allow_privileged_never_escalates_unprivileged_launcher(self):
         result = self.cli(["--allow-privileged", "--", "./bin/hello", "x"])
@@ -749,6 +815,32 @@ class PolicyUnitTests(unittest.TestCase):
         self.assertEqual(loader.mode_control_env("root"), {})
         with self.assertRaises(loader.LoaderError):
             loader.mode_control_env("bogus")
+
+    def test_build_launcher_command(self):
+        fixture = loader.FixtureInfo(
+            path="/tmp/case/bin/hello",
+            relative="bin/hello",
+            guest_path="./bin/hello",
+            sha256="0" * 64,
+            size=1,
+        )
+        self.assertEqual(
+            loader.build_launcher_command("/opt/darling/bin/darling", fixture, ["a", "b"]),
+            ["/opt/darling/bin/darling", "exec", "./bin/hello", "a", "b"],
+        )
+        self.assertEqual(
+            loader.build_launcher_command(
+                "/opt/darling/bin/darling",
+                fixture,
+                ["a"],
+                [("F0_ALPHA", "one"), ("F0_EMPTY", "")],
+                "/opt/darling/libexec/darling/usr/bin/env",
+            ),
+            ["/opt/darling/bin/darling", "exec", "/opt/darling/libexec/darling/usr/bin/env",
+             "F0_ALPHA=one", "F0_EMPTY=", "./bin/hello", "a"],
+        )
+        with self.assertRaises(loader.LoaderError):
+            loader.build_launcher_command("/opt/darling/bin/darling", fixture, [], [("A", "1")])
 
     def test_parse_env_pairs(self):
         self.assertEqual(

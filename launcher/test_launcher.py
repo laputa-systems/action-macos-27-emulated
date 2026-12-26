@@ -60,6 +60,16 @@ if [ "${1:-}" != "exec" ] || [ "$#" -lt 2 ]; then
 fi
 guest="$2"
 shift 2
+if [ "$guest" = "$ROOT/libexec/darling/usr/bin/env" ]; then
+  while [ "$#" -ge 1 ]; do
+    case "$1" in
+      *=*) export "$1"; shift;;
+      *) break;;
+    esac
+  done
+  guest="$1"
+  shift 1
+fi
 log exec
 name=${guest##*/}
 case "$name" in
@@ -256,6 +266,11 @@ class LauncherContractTests(unittest.TestCase):
         with open(stub_path, "w", encoding="utf-8") as handle:
             handle.write(STUB_SCRIPT)
         os.chmod(stub_path, 0o755)
+        env_utility = os.path.join(cls.stub_root, "libexec", "darling", "usr", "bin", "env")
+        os.makedirs(os.path.dirname(env_utility))
+        with open(env_utility, "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\nexit 0\n")
+        os.chmod(env_utility, 0o755)
         with open(MANIFEST, "r", encoding="utf-8") as handle:
             cls.manifest = json.load(handle)
         cls.minbin = tempfile.mkdtemp(prefix="macos27-minbin-")

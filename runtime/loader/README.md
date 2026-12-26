@@ -67,15 +67,25 @@ The guest environment is built from scratch. The loader copies nothing from its 
 
 `--env` rejects invalid names, values containing NUL, `HOME` and `TMPDIR`, and names starting with `DARLING_`, `DPREFIX`, `LD_`, or `BASH_FUNC_`. The loader never reads or passes `GITHUB_TOKEN`, `ACTIONS_RUNTIME_TOKEN`, `SSH_AUTH_SOCK`, or any other host variable. Darling's launcher also unsets `DARLING_NONROOT`, `DARLING_ROOTLESS`, `DPREFIX`, and `DARLING_PROFILE` before the guest runs; they are launcher control variables, not guest variables.
 
+The launcher process environment carries `PATH`, `HOME`, `TMPDIR`, `LANG`, the selected mode control variable (`DARLING_NONROOT` or `DARLING_ROOTLESS`), and `DARLING_CLEAN_ENV=1`. `--env K=V` entries are not put in the launcher process environment. `DARLING_CLEAN_ENV=1` makes Darling's shellspawn clear the environment it inherited from launchd and keep only its clean set (locale, terminal, user, display/sound/GPU and `DARLING_*`), which removes the `SSH_AUTH_SOCK=/tmp/launch-.../Listeners` listener variable that launchd otherwise injects into every guest job (observed in the hosted F1 run: `env.SSH_AUTH_SOCK.len=28`, while oracle receipts expect `env.SSH_AUTH_SOCK=absent`). Darling's own runtime baseline still applies (`PATH=/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin`, `TMPDIR=/private/tmp`, `HOME=/Users/<login>`, `DARLING_PREFIX`, `__darling_binfmt_guest`); the loader's `HOME`/`TMPDIR`/`PATH` are used by the launcher process for the per-case prefix and case files, not by the guest program, because Darling overrides those three names.
+
 ## Runtime invocation and mapping
 
-The loader runs:
+Without `--env`, the loader runs:
 
 ```sh
 <runtime_root>/bin/darling exec ./relative/guest/path ARG...
 ```
 
-with `cwd` set to the real case directory, directly through `execve` (no shell). The guest path is normalized to `./<path relative to case_dir>`.
+With `--env K=V` entries, the loader runs the guest image's own env utility as the Darling program, so the assignments are applied inside the guest before the fixture is executed (Darling's clean environment drops unrelated launcher variables, and the guest image `/usr/bin/env` is the program that can add them):
+
+```sh
+<runtime_root>/bin/darling exec <runtime_root>/libexec/darling/usr/bin/env K=V... ./relative/guest/path ARG...
+```
+
+`<runtime_root>/libexec/darling/usr/bin/env` must exist as a regular executable file when `--env` is used; otherwise the loader fails closed with `runtime_unavailable` (exit 8) before running anything. The host `/usr/bin/env` is not a substitute: `darling exec /usr/bin/env` resolves to the Linux host binary, not the Darling image's guest env.
+
+Both forms run with `cwd` set to the real case directory, directly through `execve` (no shell). The guest path is normalized to `./<path relative to case_dir>`.
 
 The brief suggested `darling exec -- <guest>`, but this Darling launcher does not accept `--` as a separator: `resolveProgramArgument` treats `argv[2]` as the program path for `exec`, so a literal `--` would be resolved as a program. The invocation omits `--`.
 
@@ -169,7 +179,7 @@ python3 -m unittest discover -s runtime/loader -p 'test_*.py'
 
 `test_loader.py` writes a Python stub `bin/darling` into a temporary runtime root. The stub records its argv, cwd, raw environment, and guest-simulated environment, simulates exit codes, self-signals, shell-style signal exits, stdio and stdin bytes, detached hanging children, fixture modification, deletion, new file creation, shutdown success, shutdown failure, shutdown hang, and shutdown `not running`. No Darling install, network, or container is needed.
 
-The 50 tests cover fixture refusals with a proof the stub never ran, exact exit and signal mapping, binary stdio and stdin passthrough, environment allowlisting with injected host secrets, fixture and auxiliary modification detection, allowed new files, timeout cleanup of launcher group plus detached child, fallback `/proc` sweep when shutdown fails, shutdown timeout without pipe hangs, `--keep-running`, shutdown failure and `not running`, the importable API, and pure execution-mode selection, classification, environment parser, and control environment tables.
+The 53 tests cover fixture refusals with a proof the stub never ran, exact exit and signal mapping, binary stdio and stdin passthrough, environment allowlisting with injected host secrets, fixture and auxiliary modification detection, allowed new files, timeout cleanup of launcher group plus detached child, fallback `/proc` sweep when shutdown fails, shutdown timeout without pipe hangs, `--keep-running`, shutdown failure and `not running`, the importable API, and pure execution-mode selection, classification, environment parser, and control environment tables.
 
 Verified runs:
 
@@ -193,7 +203,7 @@ This is development evidence only:
 
 - First-run prefix output: on a fresh prefix, Darling prints setup text to stderr (`Setting up a new Darling prefix at ...`; in root mode on Docker overlayfs it also prints overlay fallback and `The Darling image has changed` text). The loader does not filter child stderr because that would alter guest output. In nonroot mode, running `darling prefix create` before the guest (captured by the caller) suppressed the banner and produced exact oracle stderr in three fresh-case runs. F1-03 and F1-04 must decide how prefixes are initialized or reused so fresh per-case directories do not add these lines to oracle stderr comparisons.
 - Fresh nonroot prefix cost: nonroot mode copies the 1.8 GiB Darling image into `<case>/.home/.darling` on first use, taking about 7 to 10 seconds in the dev container, plus about 5 seconds for `darling shutdown`. Fresh-case nonroot runs observed 12.4 to 15.7 seconds total, inside the 20-second oracle timeout but with limited margin. Root mode on the Docker overlay filesystem fell back to copy after a failed overlay mount and took about 15 to 18 seconds on first use.
-- `SSH_AUTH_SOCK`: the loader passes no host `SSH_AUTH_SOCK`, and the host sentinel value was absent from guest output. Darling's launchd still sets the guest's `SSH_AUTH_SOCK` to its own listener (`/tmp/launch-.../Listeners`). Oracle `cli.macho.argv_env.v1` and `host.env.no_secret_passthrough.v1` expect `env.SSH_AUTH_SOCK=absent`, so those checks do not match current nightly output until the runtime or launcher configuration suppresses it. This is a runtime gap, not host secret passthrough.
+- `SSH_AUTH_SOCK`: the loader passes no host `SSH_AUTH_SOCK`, and the host sentinel value was absent from guest output. Darling's launchd sets the guest's `SSH_AUTH_SOCK` to its own listener (`/tmp/launch-.../Listeners`) through shellspawn's inherited environment. The F1 fix sets `DARLING_CLEAN_ENV=1` so shellspawn clears that inherited environment; `--env` assignments are applied by the guest image `/usr/bin/env` as described above. Development-only verification in Docker `ctrs` (Ubuntu 26.04 arm64, Darling nightly `20261225-4f16480bc4`) showed `env.SSH_AUTH_SOCK=absent` with `F0_ALPHA` and `F0_EMPTY` applied. Hosted qualification is recorded in `campaign/preflight/`.
 - Privileged mode requires `--allow-privileged`, root or setuid-root execution, and a runtime installed at Darling's compiled prefix. Docker's default capability set cannot run it; a hosted runner with passwordless sudo can.
 - The `/proc` sweep is Linux-only. On other hosts timeout cleanup relies on the process-group kill and `darling shutdown`.
 - The loader is not a sandbox or a security boundary. Workspace and host-path isolation belong to F1-03.
