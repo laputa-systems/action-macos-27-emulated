@@ -3,7 +3,7 @@ F0-01	F0	-	campaign/inventory/	Fleet workflow/required-context inventory with ex
 F0-02	F0	-	campaign/provenance/	Donor component license and authority ledger; public runtime decision	accepted
 F0-03	F0	-	probes/host/	ARM hosted capability receipt incl page size, CPU, seccomp, namespaces, disk	accepted
 F0-04	F0	-	probes/oracle/	Real Mac identity and original Mach-O fixtures plus baseline receipt	accepted
-F0-05	F0	F0-02,F0-03,F0-04	donors/	Permitted donor hello-world/exit/network trial receipts with exact revisions	claimed
+F0-05	F0	F0-02,F0-03,F0-04	donors/	Permitted donor hello-world/exit/network trial receipts with exact revisions	accepted
 F0-06	F0	F0-01,F0-04	campaign/cases/	Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets	accepted
 F0-07	F0	F0-06	tools/eval/	Evaluator, baseline generator, negative controls, deterministic next/status/check/ratchet	accepted
 F0-08	F0	F0-05,F0-07	campaign/preflight/	Independent scout, integrated proof, owner checkpoint	proposed

@@ -1,0 +1,15 @@
+probe	rc	expected_oracle	verdict	notes
+status_json	0	n/a (launcher metadata)	ok	darling status --json reports schema 1, commit 4f16480bc, setuid true, mode root/privileged (setuid-install), host userns_allowed=false apparmor_restricts_userns=true, slices i386/x86_64/ppc/arm64
+shell_hello	0	Hello world	ok	darling shell echo Hello world; stderr emitted first-run "The Darling image has changed: updating the directories of the prefix"
+hello	0	hello.darwin.arm64 | argc=3 | arg1.len=3 | arg1=one | arg2.len=9 | arg2=two three | arg3.len=0 | arg3=	match	original arm64 Mach-O ran with argv [one,"two three",""]; receipt stores lines space-collapsed
+exit_zero	0	exit 0	match	original arm64 Mach-O exit 0
+exit_42	42	exit 42	match	original arm64 Mach-O exit 42
+net_tcp	0	tcp_socket=0 | tcp_bind=0 | tcp_listen=0 | tcp_accept=0 | tcp_read_n=6 | tcp_data=tcp-ok | tcp_child_status=0	match	loopback TCP roundtrip inside guest
+net_unix	0	unix_socket=0 | unix_bind=0 | unix_listen=0 | unix_accept=0 | unix_read_n=7 | unix_data=unix-ok | unix_child_status=0	match	AF_UNIX roundtrip inside guest
+net_dns	0	dns_localhost_rc=0 | dns_localhost_ipv4_loopback=1 | dns_localhost_ipv6_loopback=1 | dns_numeric_ok=1 | dns_invalid_numeric_nonzero=1	match	getaddrinfo localhost/numeric checks; no external DNS or internet egress exercised
+identity	0	uname_rc=0 | sysname=Darwin | release=27.3.0 | machine=arm64 | kern.ostype=Darwin | kern.osproductversion=27.3 | kern.osversion=26C62 | hw.pagesize=16384 | getpagesize=16384 | sysconf_pagesize=16384	diverges	Darling reports release=25.4.0 osproductversion=26.4 osversion=25E246 and pagesize=4096; expected gap for cli.identity.uname_sysctl.v1 (and 4K vs 16K page size)
+self_hash	0	size=34216 | sha256=a5d171c55bd32e9202f5ddd0c3e5fdcd7f603be5c6f39fff9dab6fa8e102d049	match	guest read its own executable; hash equals oracle fixture sha256
+swift_hello	0	swift_hello_ok | swift_int_max=9223372036854775807 | swift_string_chars=6 | swift_os_major=27	diverges	Swift runtime runs; Darling reports operatingSystemVersion.majorVersion=26 instead of oracle 27 (expected gap for swift.hello.v1)
+host_uname	0	n/a	ok	host stays Linux 7.0.0-1024-azure aarch64; runner context not falsified
+host_free	0	n/a	ok	16,715,272,192 B RAM
+host_df	0	n/a	ok	145G root, 41G used, 104G avail

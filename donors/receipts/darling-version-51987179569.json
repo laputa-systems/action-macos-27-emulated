@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "darling": {
+    "branch": "master",
+    "commit": "4f16480bc",
+    "install_prefix": "/opt/darling",
+    "libexec": "/opt/darling/libexec/darling",
+    "setuid": true
+  },
+  "mode": {
+    "selected": "root",
+    "reason": "setuid-install",
+    "privilege": "privileged"
+  },
+  "host": {
+    "userns_allowed": false,
+    "apparmor_restricts_userns": true,
+    "binfmt_macho_registered": false,
+    "muvm": false,
+    "fuse_overlayfs": true,
+    "bwrap_available": true,
+    "bwrap_path": "/usr/bin/bwrap"
+  },
+  "session": {
+    "xdg_runtime_dir": "/run/user/1001",
+    "display": {
+      "x11": false,
+      "wayland": false,
+      "backend": null,
+      "source": null
+    },
+    "pulse": {
+      "server": null,
+      "runtime_path": null,
+      "cookie": null,
+      "cookie_exists": false
+    },
+    "pipewire": {
+      "remote": null,
+      "socket": "/run/user/1001/pipewire-0",
+      "socket_exists": false
+    },
+    "dbus": {
+      "address": null,
+      "socket": null,
+      "socket_exists": false
+    }
+  },
+  "prefix": {
+    "path": "/home/runner/.darling",
+    "error": null,
+    "state": "initialized",
+    "owned_by_user": false,
+    "writable": true,
+    "marker": {
+      "present": true,
+      "readable": true,
+      "schema": 1,
+      "created_by": "master @ 4f16480bc",
+      "created": 1798308672
+    },
+    "fs_mode": {
+      "selected": "overlayfs",
+      "source": "default",
+      "recorded": null
+    }
+  },
+  "image": {
+    "path": "/opt/darling/libexec/darling",
+    "exists": true,
+    "owned_by_user": true,
+    "writable": true,
+    "slices": ["i386", "x86_64", "ppc", "arm64"],
+    "emulators": ["sane", "fexcore", "m68k", "ppc"]
+  },
+  "container": {
+    "running": false,
+    "pid": null,
+    "mode": null,
+    "user": "runner",
+    "shellspawn_socket": "/home/runner/.darling/var/run/shellspawn.sock",
+    "shellspawn_socket_exists": false
+  },
+  "warnings": []
+}

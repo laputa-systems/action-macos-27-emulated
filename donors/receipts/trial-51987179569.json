@@ -1,0 +1,189 @@
+{
+  "backend": "darling-nightly",
+  "build": "darling-20261225-4f16480bc4",
+  "darling_version": {
+    "container": {
+      "mode": null,
+      "pid": null,
+      "running": false,
+      "shellspawn_socket": "/home/runner/.darling/var/run/shellspawn.sock",
+      "shellspawn_socket_exists": false,
+      "user": "runner"
+    },
+    "darling": {
+      "branch": "master",
+      "commit": "4f16480bc",
+      "install_prefix": "/opt/darling",
+      "libexec": "/opt/darling/libexec/darling",
+      "setuid": true
+    },
+    "host": {
+      "apparmor_restricts_userns": true,
+      "binfmt_macho_registered": false,
+      "bwrap_available": true,
+      "bwrap_path": "/usr/bin/bwrap",
+      "fuse_overlayfs": true,
+      "muvm": false,
+      "userns_allowed": false
+    },
+    "image": {
+      "emulators": [
+        "sane",
+        "fexcore",
+        "m68k",
+        "ppc"
+      ],
+      "exists": true,
+      "owned_by_user": true,
+      "path": "/opt/darling/libexec/darling",
+      "slices": [
+        "i386",
+        "x86_64",
+        "ppc",
+        "arm64"
+      ],
+      "writable": true
+    },
+    "mode": {
+      "privilege": "privileged",
+      "reason": "setuid-install",
+      "selected": "root"
+    },
+    "prefix": {
+      "error": null,
+      "fs_mode": {
+        "recorded": null,
+        "selected": "overlayfs",
+        "source": "default"
+      },
+      "marker": {
+        "created": 1798308672,
+        "created_by": "master @ 4f16480bc",
+        "present": true,
+        "readable": true,
+        "schema": 1
+      },
+      "owned_by_user": false,
+      "path": "/home/runner/.darling",
+      "state": "initialized",
+      "writable": true
+    },
+    "schema": 1,
+    "session": {
+      "dbus": {
+        "address": null,
+        "socket": null,
+        "socket_exists": false
+      },
+      "display": {
+        "backend": null,
+        "source": null,
+        "wayland": false,
+        "x11": false
+      },
+      "pipewire": {
+        "remote": null,
+        "socket": "/run/user/1001/pipewire-0",
+        "socket_exists": false
+      },
+      "pulse": {
+        "cookie": null,
+        "cookie_exists": false,
+        "runtime_path": null,
+        "server": null
+      },
+      "xdg_runtime_dir": "/run/user/1001"
+    },
+    "warnings": []
+  },
+  "github_run_id": "51987179569",
+  "head_sha": "fbbdf4448200cb843c8af070ad045f80b1268fae",
+  "probes": [
+    {
+      "name": "status_json",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "{   \"schema\": 1,   \"darling\": {     \"branch\": \"master\",     \"commit\": \"4f16480bc\",     \"install_prefix\": \"/opt/darling\",     \"libexec\": \"/opt/darling/libexec/darling\",     \"setuid\": true   },   \"mode\": {     \"selected\": \"root\",     \"reason\": \"setuid-install\",     \"privilege\": \"privileged\"   },   \"host\": {     \"userns_allowed\": false,     \"apparmor_restricts_userns\": true,     \"binfmt_macho_registe"
+    },
+    {
+      "name": "shell_hello",
+      "rc": 0,
+      "stderr_head": "The Darling image has changed: updating the directories of the prefix ",
+      "stdout_head": "Hello world "
+    },
+    {
+      "name": "hello",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "hello.darwin.arm64 argc=3 arg1.len=3 arg1=one arg2.len=9 arg2=two three arg3.len=0 arg3= "
+    },
+    {
+      "name": "exit_zero",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": ""
+    },
+    {
+      "name": "exit_42",
+      "rc": 42,
+      "stderr_head": "",
+      "stdout_head": ""
+    },
+    {
+      "name": "net_tcp",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "tcp_socket=0 tcp_bind=0 tcp_listen=0 tcp_accept=0 tcp_read_n=6 tcp_data=tcp-ok tcp_child_status=0 "
+    },
+    {
+      "name": "net_unix",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "unix_socket=0 unix_bind=0 unix_listen=0 unix_accept=0 unix_read_n=7 unix_data=unix-ok unix_child_status=0 "
+    },
+    {
+      "name": "net_dns",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "dns_localhost_rc=0 dns_localhost_ipv4_loopback=1 dns_localhost_ipv6_loopback=1 dns_numeric_ok=1 dns_invalid_numeric_nonzero=1 "
+    },
+    {
+      "name": "identity",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "uname_rc=0 sysname=Darwin release=25.4.0 machine=arm64 kern.ostype=Darwin kern.osproductversion=26.4 kern.osversion=25E246 hw.pagesize=4096 getpagesize=4096 sysconf_pagesize=4096 "
+    },
+    {
+      "name": "self_hash",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "size=34216 sha256=a5d171c55bd32e9202f5ddd0c3e5fdcd7f603be5c6f39fff9dab6fa8e102d049 "
+    },
+    {
+      "name": "swift_hello",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "swift_hello_ok swift_int_max=9223372036854775807 swift_string_chars=6 swift_os_major=26 "
+    },
+    {
+      "name": "host_uname",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "Linux runnervm8av96 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:41:02 UTC 2026 aarch64 GNU/Linux "
+    },
+    {
+      "name": "host_free",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "               total        used        free      shared  buff/cache   available Mem:     16715272192  1775857664 11541798912    48738304  3713736704 14939414528 Swap:     3221221376           0  3221221376 "
+    },
+    {
+      "name": "host_df",
+      "rc": 0,
+      "stderr_head": "",
+      "stdout_head": "Filesystem      Size  Used Avail Use% Mounted on /dev/root       145G   41G  104G  29% / "
+    }
+  ],
+  "runner_label": "ubuntu-26.04-arm",
+  "schema": "action-macos-27.donor-trial.v1"
+}
