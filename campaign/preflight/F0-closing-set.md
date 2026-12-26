@@ -55,8 +55,9 @@ Exclusions = 7, each `owner_approval=pending` (see decision 3):
 
 ## F0 proof commands and observed results
 
-All run on the oracle host at main `5ab7173` plus the F0-08 fixes commit; digests are in
-`make info` and `campaign/baseline/baseline.json`:
+All run on the oracle host at main `fae2da2` (after the F0-08 coordinator fixes `4076db8` and
+`fae2da2`; reviewed commit `4076db8`); digests are in `make info` and
+`campaign/baseline/baseline.json`:
 
 - `make preflight` → `PREFLIGHT OK`; `WARN: 7 exclusions await owner approval`; `negative controls:
   13/13 rejected bad conditions`.
@@ -145,4 +146,6 @@ Each question has a recommendation; the owner answers, the coordinator does not 
 
 ## Independent review
 
-See `F0-independent-review.md` for the fresh-context reviewer verdict on the F0 diff and closing set.
+See `F0-independent-review.md` for the fresh-context reviewer verdict on the F0 diff at commit
+`4076db8` (conditional, defects 1–6 fixed in `fae2da2`) and `F0-scout.md` for the scout dry run at
+`5ab7173`.

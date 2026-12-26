@@ -46,7 +46,8 @@ cannot be accepted yet."
 
 ## Re-run after fixes
 
-The coordinator re-ran after applying the fixes above on commit `see F0-closing-set.md`:
+The coordinator re-ran after applying the fixes above on commit `4076db8` (reviewed) and `fae2da2`
+(evaluator provenance hardening from `F0-independent-review.md`):
 
 - `make preflight` → `PREFLIGHT OK`, `NOTE: active claims: F0-08`, `negative controls: 13/13 rejected bad conditions`
 - `make next` → `ACTIVE_CLAIMS: F0-08(campaign/preflight/)` / `STOP: claimed units still open (F0-08); no unclaimed ready unit`, exit 2
