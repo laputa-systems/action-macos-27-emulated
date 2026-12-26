@@ -1,0 +1,5 @@
+tag	published_at	asset_name	size_bytes	content_type	browser_download_url
+toolchain-xcode-27.3	2026-12-26T14:49:03Z	xcode-27.3-metal.tar.zst	333010964	application/zstd	https://github.com/owngoal-dev/xcodebuild-linux-action-arm64/releases/download/toolchain-xcode-27.3/xcode-27.3-metal.tar.zst
+toolchain-xcode-27.3	2026-12-26T14:49:03Z	xcode-27.3-trimmed.tar.zst	1750931576	application/zstd	https://github.com/owngoal-dev/xcodebuild-linux-action-arm64/releases/download/toolchain-xcode-27.3/xcode-27.3-trimmed.tar.zst
+toolchain-v1	2026-12-26T07:54:02Z	xcode-27.0-extras.tar.zst	349532144	application/octet-stream	https://github.com/owngoal-dev/xcodebuild-linux-action-arm64/releases/download/toolchain-v1/xcode-27.0-extras.tar.zst
+toolchain-v1	2026-12-26T07:54:02Z	xcode-27.0-ios27.1-trimmed.tar.zst	1700863736	application/octet-stream	https://github.com/owngoal-dev/xcodebuild-linux-action-arm64/releases/download/toolchain-v1/xcode-27.0-ios27.1-trimmed.tar.zst

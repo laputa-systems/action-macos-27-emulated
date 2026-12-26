@@ -1,0 +1,8 @@
+HTTP/1.1 200 OK
+Content-Type: binary/octet-stream
+Content-Length: 25595954706
+Last-Modified: Fri, 06 Nov 2026 22:18:16 GMT
+ETag: "b7d4078850407f8a1b18c7c75e1f01e0-3051"
+URL: https://updates.cdn-apple.com/2026FallFCS/c202a724-db7e-4d56-917b-110aa0226507/UniversalMac_27.2.1_26B131_Restore.ipsw
+Observed: 2026-12-26 via curl -sIL (HEAD request only; file not downloaded)
+Source URL in pinned owngoal script: scripts/fetch-macos-firmware.py lines 13-17
