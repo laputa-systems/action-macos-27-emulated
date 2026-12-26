@@ -58,6 +58,8 @@ make ratchet LAUNCHER=/path CANDIDATE_SHA=<40-hex> SUITE=runtime CASES=... RESUL
                                                # coordinator recompute: run check on the exact candidate, then ratchet
 make ratchet LAUNCHER=... CANDIDATE_SHA=... SUITE=all UPDATE=1
                                                # full-sweep re-execution and baseline update
+make gate PHASE=F2 RESULTS=out.json [CANDIDATE_SHA=sha]
+                                               # fail unless baseline accepted + phase closing set all pass
 ```
 
 Semantics worth knowing:
@@ -83,8 +85,14 @@ Semantics worth knowing:
 - `make preflight` also reconciles `campaign/ledger/claims.tsv` with `campaign/queue.tsv` (an
   accepted unit must have an accepted claim and vice versa), and reports active claims.
 - `make preflight` fails on any corpus, fixture, oracle receipt, evaluator or baseline digest mismatch
-  and runs `tools/eval/negative_controls.py` (13 controls: missing, duplicate, oracle-as-candidate,
-  forged stdout/receipt, hidden delegation, wrong result, timeout, incorrect exit status, wrong stdout,
-  substituted binary, self-hash substitution).
+  and runs `tools/eval/negative_controls.py` (21 controls: missing, duplicate, oracle-as-candidate,
+  forged stdout/receipt/evaluator digest, null or bad candidate SHA, hidden delegation, wrong result,
+  timeout, incorrect exit status, wrong stdout, substituted binary, aux-file substitution, fake timeout,
+  self-hash substitution, gate rejects a failing closing set, gate rejects a stale corpus, and
+  ENOSYS-as-success rejection).
+- `make gate PHASE=<F> RESULTS=... [CANDIDATE_SHA=...]` is the milestone gate the hosted workflow runs
+  after the evidence-gathering full sweep: it fails closed unless every baseline-accepted case and every
+  case whose ledger `gate` equals `<F>` is present in the candidate results as a valid passing result
+  (so `continue-on-error` on the sweep step can never hide a closing-set failure).
 - `make next` returns `STOP: milestone checkpoint; owner approval required for ...` when no unit in an
   approved phase is ready; it never invents approval.
