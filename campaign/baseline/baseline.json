@@ -5,7 +5,7 @@
     "runtime": []
   },
   "candidate_sha": null,
-  "corpus_sha256": "2aa4233f9ce87887eb1ced161c5b2f7f91d068141d3a6230fef6e0ff87eea015",
+  "corpus_sha256": "b53e8d8dbe189b239f484469df16f3519cb2de53782d4e2778f4d90e3db307a5",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1"

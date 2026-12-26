@@ -80,9 +80,10 @@ argv...` (see `candidate_command` in `tools/eval/run.py:662`, `fixture_command` 
 - Public default runtime must be redistributable: Darling/open runtime under GPL-3.0 (owner question
   2 and 5 in `F0-closing-set.md`), no Apple proprietary firmware/SDK/Xcode, no owngoal code or assets,
   no iDroid + Apple-firmware path unless the owner authorizes it.
-- F1-01 must pin the runtime source at `darlinghq/darling@ed8d8f7e…` or record a re-pin with a
-  provenance delta; the F0-05 nightly `20261225-4f16480bc4` was an explicitly non-pinned trial
-  artifact (checksums recorded in `donors/README.md`). No mutable main/tag/latest dependency in the
+- F1-01 must pin the runtime source at the owner-re-pinned `darlinghq/darling@bc9200ec…` (see
+  `campaign/references.tsv` and `campaign/provenance/repin-delta.md`); the F0-05 nightly
+  `20261225-4f16480bc4` was an explicitly non-pinned trial artifact (checksums recorded in
+  `donors/README.md`). No mutable main/tag/latest dependency in the
   action path; cache immutable, content-addressed, scoped by runtime digest/arch/profile and trust
   domain; never cache secrets or accept PR-written runtime caches for trusted jobs.
 - GPL obligations: ship LICENSE and THIRD-PARTY-NOTICES, corresponding-source offer for Darling and

@@ -1,6 +1,6 @@
 phase	status	source	date
 F0	approved	principal authorization recorded in Chief of Staff request 081ca40a-84e2-41d5-9206-a0b78e051c5c: Only F0 (preflight and inventory) is initially authorized scope	2026-12-26
-F1	unapproved	owner checkpoint required after F0 closing set review	2026-12-26
+F1	approved	owner answer via Chief of Staff request b72924c2-c0b4-4c2e-a324-5f02fd83301f: Approve F1 closing set and start F1-01 (exact 14 host + 20 runtime IDs in campaign/preflight/F0-closing-set.md)	2026-12-26
 F2	unapproved	owner checkpoint required	2026-12-26
 F3	unapproved	owner checkpoint required	2026-12-26
 F4	unapproved	owner checkpoint required	2026-12-26
