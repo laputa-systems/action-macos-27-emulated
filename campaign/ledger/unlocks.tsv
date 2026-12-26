@@ -1,1 +1,13 @@
 unit	case_globs	notes
+F1-01	host.receipt.fields.v1;host.cli.capabilities_report.v1;host.cli.doctor_ok.v1	runtime manifest and host capability contract
+F1-02	cli.macho.*;packaging.macho_validate_*	Mach-O loading, dylib, TLS, exit and invalid binary probes
+F1-03	host.env.no_secret_passthrough.v1;host.workspace.cwd_files.v1;host.sandbox.no_host_path.v1;host.run.timeout_cleanup.v1;host.cleanup.repeated_invocation.v1	sandbox, env, cleanup and cancellation controls
+F1-04	host.run.*;host.cli.*	composite action and launcher contract
+F2-01	cli.fs.*	files, paths, mmap, locks, errno
+F2-02	cli.process.*;cli.signal.*	process, PTY, poll/kqueue and signals
+F2-03	cli.concurrency.*	pthreads, TLS, atomics, GCD
+F2-04	cli.mach.*	Mach VM, ports and messages
+F2-05	cli.net.*	sockets, DNS and identity
+F2-06	*	integrated ABI probe set and XSH smoke
+F3-01	build.*	cross-toolchain and Mach-O artifacts
+F3-02	packaging.*;build.*	native oracle launch, packaging and artifact validation

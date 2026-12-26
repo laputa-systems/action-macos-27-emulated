@@ -1,11 +1,11 @@
 id	phase	depends_on	owner_scope	closing_set	state
-F0-01	F0	-	campaign/inventory/	Fleet workflow/required-context inventory with exact source pins and residual classification	proposed
-F0-02	F0	-	campaign/provenance/	Donor component license and authority ledger; public runtime decision	proposed
-F0-03	F0	-	probes/host/	ARM hosted capability receipt incl page size, CPU, seccomp, namespaces, disk	proposed
-F0-04	F0	-	probes/oracle/	Real Mac identity and original Mach-O fixtures plus baseline receipt	proposed
-F0-05	F0	F0-02,F0-03,F0-04	donors/	Permitted donor hello-world/exit/network trial receipts with exact revisions	proposed
-F0-06	F0	F0-01,F0-04	campaign/cases/	Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets	proposed
-F0-07	F0	F0-06	tools/eval/	Evaluator, baseline generator, negative controls, deterministic next/status/check/ratchet	proposed
+F0-01	F0	-	campaign/inventory/	Fleet workflow/required-context inventory with exact source pins and residual classification	claimed
+F0-02	F0	-	campaign/provenance/	Donor component license and authority ledger; public runtime decision	accepted
+F0-03	F0	-	probes/host/	ARM hosted capability receipt incl page size, CPU, seccomp, namespaces, disk	accepted
+F0-04	F0	-	probes/oracle/	Real Mac identity and original Mach-O fixtures plus baseline receipt	accepted
+F0-05	F0	F0-02,F0-03,F0-04	donors/	Permitted donor hello-world/exit/network trial receipts with exact revisions	claimed
+F0-06	F0	F0-01,F0-04	campaign/cases/	Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets	accepted
+F0-07	F0	F0-06	tools/eval/	Evaluator, baseline generator, negative controls, deterministic next/status/check/ratchet	accepted
 F0-08	F0	F0-05,F0-07	campaign/preflight/	Independent scout, integrated proof, owner checkpoint	proposed
 F1-01	F1	F0-08	runtime/manifest/	Runtime provenance/integrity and host capability tests	proposed
 F1-02	F1	F0-08	runtime/loader/	Mach-O loading, dylib, TLS, exit and invalid binary probes	proposed
