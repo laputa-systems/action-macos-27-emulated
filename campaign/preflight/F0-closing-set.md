@@ -56,8 +56,8 @@ Exclusions = 7, each `owner_approval=pending` (see decision 3):
 ## F0 proof commands and observed results
 
 All run on the oracle host at main `fae2da2` (after the F0-08 coordinator fixes `4076db8` and
-`fae2da2`; reviewed commit `4076db8`); digests are in `make info` and
-`campaign/baseline/baseline.json`:
+`fae2da2`; reviewed commit `4076db8`); the closing-set record itself was committed in `376df55`.
+Digests are in `make info` and `campaign/baseline/baseline.json`:
 
 - `make preflight` → `PREFLIGHT OK`; `WARN: 7 exclusions await owner approval`; `negative controls:
   13/13 rejected bad conditions`.
@@ -119,11 +119,19 @@ Each question has a recommendation; the owner answers, the coordinator does not 
 7. **F1 closing set (next milestone; approve after F0 closes).** Proposed from `campaign/queue.tsv`:
    F1-01 runtime manifest/provenance/host capability tests; F1-02 Mach-O loader/dylib/TLS/exit and
    invalid-binary probes; F1-03 sandbox/workspace/env/cleanup/cancellation; F1-04 composite action +
-   launcher contract and repeated invocation on hosted ARM. Closing set: the F1 host-contract cases
-   (`host.cli.*`, `host.receipt.fields.v1`, `host.run.*`, `host.env.*`, `host.workspace.*`,
-   `host.sandbox.*`, `host.cleanup.*`) plus the F1-gated runtime cases (`cli.macho.*` 15 cases,
-   `packaging.macho_validate_*` 3 cases), run on `ubuntu-26.04-arm` and `ubuntu-24.04-arm` with
-   receipts, negative controls and a full `make ratchet` sweep.
+   launcher contract and repeated invocation on hosted ARM. Closing set: the 14 host-contract cases
+   (`host.cli.help_surface.v1`, `host.cli.capabilities_report.v1`, `host.cli.doctor_ok.v1`,
+   `host.receipt.fields.v1`, `host.run.exit_status.v1`, `host.run.signal_status.v1`,
+   `host.run.malformed_truncated.v1`, `host.run.linux_elf_rejected.v1`, `host.run.missing_fixture.v1`,
+   `host.run.timeout_cleanup.v1`, `host.env.no_secret_passthrough.v1`, `host.workspace.cwd_files.v1`,
+   `host.sandbox.no_host_path.v1`, `host.cleanup.repeated_invocation.v1`) plus the 20 F1-gated runtime
+   cases: 12 `cli.macho.*` (`hello`, `exit_zero`, `exit_nonzero`, `exit_boundary`, `argv_env`, `cwd`,
+   `self_hash`, `stdio_binary`, `stdin_hash_empty`, `stdin_hash_binary`, `dylib_dlopen`, `dylib_rpath`),
+   5 `cli.signal.*` (`sigterm`, `sigint`, `handler_usr1`, `child_kill_wait`, `sigpipe_ignored`) and 3
+   `packaging.macho_validate_*` (`hello`, `truncated`, `elf`) — all suffixed `.v1`. Run on
+   `ubuntu-26.04-arm` and `ubuntu-24.04-arm` with receipts, negative controls and a full `make ratchet`
+   sweep. The other 22 runtime cases are gated F2 (18), F3 (1), F5 (3) and keep failing visibly until
+   their gates; in particular `cli.identity.uname_sysctl.v1` and `swift.hello.v1` are expected gaps.
 
 ## F1 design requirements recorded during F0 (for the next closing set)
 

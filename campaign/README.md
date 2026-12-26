@@ -54,6 +54,10 @@ make check CASES=... LAUNCHER=/path/to/macos27 # run selected runtime cases thro
 make check CASES=... SUITE=all LAUNCHER=...    # runtime + host + cross candidate cases
 make ratchet RESULTS=out.json                  # verify no accepted case regressed; never accepts bad passes
 make ratchet RESULTS=out.json UPDATE=1         # full sweep only: accept passing cases into the baseline
+make ratchet LAUNCHER=/path CANDIDATE_SHA=<40-hex> SUITE=runtime CASES=... RESULTS=out.json
+                                               # coordinator recompute: run check on the exact candidate, then ratchet
+make ratchet LAUNCHER=... CANDIDATE_SHA=... SUITE=all UPDATE=1
+                                               # full-sweep re-execution and baseline update
 ```
 
 Semantics worth knowing:
@@ -64,11 +68,15 @@ Semantics worth knowing:
   require `pass_host` with a matching `contract_sha256`. The candidate launcher must implement the
   `macos27 run|shell|doctor|capabilities|receipt` surface described by `campaign/cases/host.tsv` and
   `ROADMAP.md`.
-- `make ratchet` rejects: oracle results, missing accepted cases, duplicate IDs, unknown IDs, wrong
-  exit/signal, stdout/stderr differing from the oracle receipt, forged oracle receipt hashes, hidden
-  delegation, modified or substituted fixtures, a result file in which every case is blocked/untested
-  (nothing executed), and any non-pass status for an accepted case. It only compares case IDs, never
-  totals; its JSON output includes `executed` so "ratchet ok" always states how many cases ran.
+- `make ratchet` validates the results document itself: it must be a `candidate` results file, carry
+  the current `evaluator_sha256` and `corpus_sha256`, and a 40-hex `candidate_sha` (matching
+  `CANDIDATE_SHA` when supplied); with `LAUNCHER=` it first runs `make check` itself on that candidate
+  so the coordinator never trusts a hand-supplied results file alone. It rejects: oracle results,
+  missing accepted cases, duplicate IDs, unknown IDs, wrong exit/signal, stdout/stderr differing from
+  the oracle receipt, forged oracle receipt hashes, hidden delegation, modified or substituted fixtures
+  (including aux files such as dylibs), a result file in which every case is blocked/untested (nothing
+  executed), and any non-pass status for an accepted case. It only compares case IDs, never totals;
+  its JSON output includes `executed` so "ratchet ok" always states how many cases ran.
 - `make check TARGET=oracle` verifies `probes/oracle/identity.json` on the current host before
   replaying runtime cases; `SUITE=cross` replays the cross build and compares its output with the
   receipt. `make next` exits 2 at a STOP and lists any open claims still under an approved phase.
