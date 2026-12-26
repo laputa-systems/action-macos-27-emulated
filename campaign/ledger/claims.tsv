@@ -11,3 +11,8 @@ F1-01	f42702f251f24fd00215ceed534a15d9c326f0f6	runtime/manifest/	thread:6578212d
 F1-02	75247360b29105e74877642ceb8eb1087881ba92	runtime/loader/	thread:d4870158-8de7-4217-a0ab-6c7bd26cd102	2026-12-27T18:00:00Z	accepted
 F1-03	9aeed6a7fb47981abb6c1fe5df6b8151811fb5c9	runtime/sandbox/	thread:b9b0ef13-f0ef-4fcc-ab86-5eabdf8e4f22	2026-12-27T18:00:00Z	accepted
 F1-04	6cb5b75fa8ec50e37e95763b5820ae3a77abae98	action.yml,launcher/	thread:2f906f8a-bd00-4f1c-aaac-c4c881497472	2026-12-27T18:00:00Z	accepted
+F2-01	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/fs/ + runtime/compat/src/pagesize.c	pending-dispatch	2026-12-28T18:00:00Z	claimed
+F2-02	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/process/ + runtime/compat/src/termios.c	pending-dispatch	2026-12-28T18:00:00Z	claimed
+F2-03	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/concurrency/	pending-dispatch	2026-12-28T18:00:00Z	claimed
+F2-04	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/mach/	pending-dispatch	2026-12-28T18:00:00Z	claimed
+F2-05	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/network/ + runtime/compat/src/identity.c, runtime/compat/src/dns.c	pending-dispatch	2026-12-28T18:00:00Z	claimed

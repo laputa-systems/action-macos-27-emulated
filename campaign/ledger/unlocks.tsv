@@ -11,3 +11,7 @@ F2-05	cli.net.*	sockets, DNS and identity
 F2-06	*	integrated ABI probe set and XSH smoke
 F3-01	build.*	cross-toolchain and Mach-O artifacts
 F3-02	packaging.*;build.*	native oracle launch, packaging and artifact validation
+F2-01	cli.fs.*;cli.pagesize.*	files, paths, mmap/mprotect/munmap and 16 KiB page-size differential cases
+F2-02	cli.process.*;cli.signal.*	process, PTY/termios and signals
+F2-05	cli.net.*;cli.identity.alias_policy.v1	sockets, DNS localhost, identity aliasing
+F2-06	cli.macho.abi_calls.v1;cli.macho.arm64e_pac.v1;cli.xsh.*	integrated ABI set, XSH smoke and XSH workloads
