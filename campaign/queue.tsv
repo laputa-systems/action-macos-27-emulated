@@ -7,7 +7,7 @@ F0-05	F0	F0-02,F0-03,F0-04	donors/	Permitted donor hello-world/exit/network tria
 F0-06	F0	F0-01,F0-04	campaign/cases/	Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets	accepted
 F0-07	F0	F0-06	tools/eval/	Evaluator, baseline generator, negative controls, deterministic next/status/check/ratchet	accepted
 F0-08	F0	F0-05,F0-07	campaign/preflight/	Independent scout, integrated proof, owner checkpoint	accepted
-F1-01	F1	F0-08	runtime/manifest/	Runtime provenance/integrity and host capability tests	claimed
+F1-01	F1	F0-08	runtime/manifest/	Runtime provenance/integrity and host capability tests	accepted
 F1-02	F1	F0-08	runtime/loader/	Mach-O loading, dylib, TLS, exit and invalid binary probes	claimed
 F1-03	F1	F1-01	runtime/sandbox/	Workspace/env/resource confinement, cleanup and cancellation controls	proposed
 F1-04	F1	F1-01,F1-02,F1-03	action.yml,launcher/	Composite action + launcher contract and repeated invocation on hosted ARM	proposed
