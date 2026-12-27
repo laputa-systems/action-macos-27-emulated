@@ -62,6 +62,9 @@ usr.suite.hook_notices.v1	campaign/cases/oracle/usr.suite.hook_notices.v1.json	1
 usr.suite.hook_release.v1	campaign/cases/oracle/usr.suite.hook_release.v1.json	99cf2d06d9a85373b50a21ce35ae64deb6af7527dcc1ae71e0de915eb2b1dbb6	darwin27.3-26C62
 usr.suite.library_bootstrap.v1	campaign/cases/oracle/usr.suite.library_bootstrap.v1.json	8cca295d2751bf65273d459e96d81cab1fdb26d9e993cf5ac7101ba63e5fb48d	darwin27.3-26C62
 usr.suite.sync_fresh_home.v1	campaign/cases/oracle/usr.suite.sync_fresh_home.v1.json	20a8f179daba639de7c3cfc8c9af1f18b446f06e3be225b1e908757d38f646b1	darwin27.3-26C62
+xsh.release.native_hardware.v1	campaign/cases/oracle/xsh.release.native_hardware.v1.json	6284a4d92af9e6224c3115a85fc6d2fa3eeba82db24edc77da11586f9e85b8bb	darwin27.3-26C62
+xsh.release.parity.v1	campaign/cases/oracle/xsh.release.parity.v1.json	8a365cf51a959d6893208413562514d7f4a5e22f9fffeb21a1b2b5f62ecf919a	darwin27.3-26C62
+xsh.release.pipeline.v1	campaign/cases/oracle/xsh.release.pipeline.v1.json	c7b3f93ea08c2a5159009f11c6c4f618443d5a8634b022dcaa61b007bb1cfe84	darwin27.3-26C62
 xsh.suite.crate.graviola-cpu.v1	campaign/cases/oracle/xsh.suite.crate.graviola-cpu.v1.json	cc4da8a63023895a18de732e212d97d0a29a1abe5ab8191255877ecbb398e5fa	darwin27.3-26C62
 xsh.suite.crate.oxish-client.v1	campaign/cases/oracle/xsh.suite.crate.oxish-client.v1.json	349e1021753d66a03c517bba00f12ed532320139776191b6763c3314907e9116	darwin27.3-26C62
 xsh.suite.crate.xsh-allocator.v1	campaign/cases/oracle/xsh.suite.crate.xsh-allocator.v1.json	e96b1c9097b6884c01e39b406cf01680bbc8e521471a1ee0e6b9eb5098279e49	darwin27.3-26C62

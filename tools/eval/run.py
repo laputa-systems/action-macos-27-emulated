@@ -58,6 +58,7 @@ VALID_STATUSES = {
     "pass_host",
     "pass_cross",
     "pass_suite",
+    "pass_release",
     "incorrect",
     "unsupported",
     "blocked",
@@ -682,7 +683,7 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
                 for key in ("xsh", "xsht", "platform_archive", "core_archive", "SHA256SUMS"):
                     if not isinstance(arts.get(key), dict) or not arts[key].get("sha256"):
                         problems.append(f"missing release artifact {key}")
-            elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
+            elif release_receipt_snapshot(oracle_entry) != release_receipt_snapshot(candidate_entry):
                 problems.append("oracle policy invariants differ on replay")
         elif cid == "xsh.release.native_hardware.v1":
             if "native" not in candidate_entry:
@@ -695,7 +696,7 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
                     problems.append("artifact strict closure audit not ok")
                 elif closure.get("dynamic_lookup_ordinal_imports") != 0:
                     problems.append(f"artifact has dynamic_lookup_ordinal_imports={closure.get('dynamic_lookup_ordinal_imports')}")
-            elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
+            elif release_receipt_snapshot(oracle_entry) != release_receipt_snapshot(candidate_entry):
                 problems.append("native hardware oracle replay differs")
         elif cid == "xsh.release.parity.v1":
             if "guest" in candidate_entry:
@@ -710,7 +711,7 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
                     problems.append("guest startup exit_code != 0")
                 if (g.get("xshi_smoke") or {}).get("stdout") != "ok\n":
                     problems.append("guest xshi smoke stdout != ok")
-            elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
+            elif release_receipt_snapshot(oracle_entry) != release_receipt_snapshot(candidate_entry):
                 problems.append("parity oracle replay differs")
         else:
             problems.append(f"unknown release suite case {cid}")
@@ -782,6 +783,18 @@ def suite_receipt_compare_snapshot(entry):
     return _suite_strip_volatile(entry)
 
 
+def release_receipt_snapshot(entry):
+    if isinstance(entry, dict):
+        return {
+            k: release_receipt_snapshot(v)
+            for k, v in entry.items()
+            if k not in ("duration_ms", "stdout_tail", "stderr_tail", "delegated", "build_seconds")
+        }
+    if isinstance(entry, list):
+        return [release_receipt_snapshot(v) for v in entry]
+    return entry
+
+
 def tree_digest(directory):
     parts = []
     for base, dirs, files in os.walk(directory):
@@ -822,8 +835,10 @@ def cmd_oracle(args):
     cases_filter = getattr(args, "cases", "") or ""
     prev_all = oracle_index() if cases_filter else {}
 
+    filter_patterns = [p.strip() for p in cases_filter.split(",") if p.strip()]
+
     def skipped_by_filter(row):
-        if not cases_filter or select_cases([row], cases_filter):
+        if not filter_patterns or any(fnmatch.fnmatchcase(row["case_id"], pat) for pat in filter_patterns):
             return False
         entry = prev_all.get(row["case_id"])
         if entry:
@@ -1012,7 +1027,7 @@ def cmd_oracle(args):
                     "oracle_epoch": ident["oracle_epoch"],
                     "oracle_identity_sha256": ident_sha,
                     "oracle_argv_sha256": sha256_bytes(json.dumps(json.loads(row["oracle_argv_json"]), sort_keys=True).encode()),
-                    "oracle_entry": suite_receipt_compare_snapshot(entry),
+                    "oracle_entry": release_receipt_snapshot(entry) if row["runner"] == "release_suite" else suite_receipt_compare_snapshot(entry),
                 }
                 path = os.path.join(ORACLE_DIR, case_id + ".json")
                 blob = (json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -1832,8 +1847,9 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
             return False, "host checks missing or failed"
         return True, ""
     if kind == "suite":
-        if res.get("status") != STATUS_SUITE_PASS:
-            return False, "status is not pass_suite"
+        want_status = "pass_release" if row["runner"] == "release_suite" else STATUS_SUITE_PASS
+        if res.get("status") != want_status:
+            return False, f"status is not {want_status}"
         if res.get("contract_sha256") != sha256_bytes(row["oracle_receipt"].encode()):
             return False, "suite contract digest mismatch"
         if res.get("manifest_sha256") != row["manifest_sha256"]:
@@ -1876,6 +1892,17 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
             return False, "suite result lists missing/extra test IDs"
         if row["runner"] != "xsh_suite" and res.get("failed_ids"):
             return False, "suite result lists failed test IDs"
+        if row["runner"] == "release_suite":
+            oracle_entry = receipt.get("oracle_entry") or {}
+            if oracle_entry.get("artifact_sha256") is not None:
+                if res.get("artifact_sha256") != oracle_entry.get("artifact_sha256"):
+                    return False, "release artifact sha256 differs from the oracle receipt"
+                if oracle_entry.get("artifact_size") is not None and res.get("artifact_size") != oracle_entry.get("artifact_size"):
+                    return False, "release artifact size differs from the oracle receipt"
+            closure = res.get("closure")
+            if isinstance(closure, dict):
+                if closure.get("ok") is not True or closure.get("dynamic_lookup_ordinal_imports") != 0:
+                    return False, "release artifact strict closure audit not ok"
         return True, ""
     if res.get("status") != STATUS_CROSS_PASS:
         return False, "status is not pass_cross"

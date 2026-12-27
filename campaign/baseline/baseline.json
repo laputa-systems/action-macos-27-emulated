@@ -79,7 +79,7 @@
     "suite": []
   },
   "candidate_sha": null,
-  "corpus_sha256": "e975f64df4678bc51c3e42a434a5b05078b85e5206a05f14b21a0eb5f248e46a",
+  "corpus_sha256": "cb2018a01ca7f5954dc050502f288bb10bcfc55baefbe0ed34ea89a3179ee6de",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1",
@@ -169,6 +169,11 @@
       ]
     },
     "suite": {
+      "release": [
+        "xsh.release.native_hardware.v1",
+        "xsh.release.parity.v1",
+        "xsh.release.pipeline.v1"
+      ],
       "usr": [
         "usr.suite.hook_notices.v1",
         "usr.suite.hook_release.v1",
@@ -204,10 +209,10 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "e5c964dd1ba14570db6d2df3ecaa406a732143f6de6e9cb1d4733a14ffccd345",
-  "fixtures_manifest_sha256": "cb3148ccc94b5acfc6613da603556adf677517647fefa5b68ce0a464a1f2bf54",
+  "evaluator_sha256": "7c8b1d3e671348361583cbef9d6dab020ede47de73eb616397d2ca89443797b3",
+  "fixtures_manifest_sha256": "f8290cacc5b59b283a0b653024160a8a4b37540669c832e7328c6e3a094439c5",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
-  "oracle_index_sha256": "a1a018f2f63d15d6fb0200873998c906500e610002d2ad5b4ce4496b3d396e40",
+  "oracle_index_sha256": "b77e06f1359bfb7f57f988f6e96a8df3ceedb1924d74ccdae614453c7d01e255",
   "schema": "action-macos-27.baseline.v1"
 }

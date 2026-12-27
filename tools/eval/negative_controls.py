@@ -452,6 +452,38 @@ def main():
             suite_blocked = {"case_id": suite_id, "status": "blocked", "target": "candidate", "error": "no_backend", "delegated": False}
             ratchet_case("suite_blocked_does_not_count", base_results([suite_blocked]), base_suite, expect_err="regression")
 
+        release_id = "xsh.release.native_hardware.v1"
+        release_row = {r["case_id"]: r for r in suite_rows_all}.get(release_id)
+        if release_row is not None:
+            rel_rec = read_json(os.path.join(oracle_dir, release_id + ".json"))
+            rel_rsha = __import__("hashlib").sha256(open(os.path.join(oracle_dir, release_id + ".json"), "rb").read()).hexdigest()
+            rel_entry = suite_pass_entry()
+            rel_entry.update({
+                "case_id": release_id,
+                "runner": "release_suite",
+                "shard": release_row["shard"],
+                "profile": release_row["profile"],
+                "manifest_sha256": release_row["manifest_sha256"],
+                "oracle_receipt_sha256": rel_rsha,
+                "contract_sha256": __import__("hashlib").sha256(release_row["oracle_receipt"].encode()).hexdigest(),
+                "status": "pass_release",
+                "test_ids_sha256": rel_rec["oracle_entry"].get("test_ids_sha256"),
+                "artifact_sha256": "0" * 64,
+                "artifact_size": rel_rec["oracle_entry"].get("artifact_size"),
+                "closure": {"ok": True, "dynamic_lookup_ordinal_imports": 0},
+            })
+            rel_entry.pop("execution", None)
+            rel_entry.pop("counts", None)
+            rel_entry.pop("failed_ids", None)
+            rel_entry.pop("missing_ids", None)
+            rel_entry.pop("extra_ids", None)
+            rel_base = json.loads(json.dumps(baseline))
+            rel_base["accepted"] = {"runtime": [], "host": [], "cross": [], "suite": [release_id]}
+            ratchet_case("release_artifact_sha_mismatch_rejected", base_results([rel_entry]), rel_base, expect_err="artifact sha256 differs")
+            bad_status = json.loads(json.dumps(rel_entry))
+            bad_status["status"] = "incorrect"
+            ratchet_case("release_non_pass_status_rejected", base_results([bad_status]), rel_base, expect_err="status is not pass_release")
+
         badcert_id = "cli.net.https_badcert.v1"
         badcert_path = os.path.join(oracle_dir, badcert_id + ".json")
         badcert_rec = read_json(badcert_path)
