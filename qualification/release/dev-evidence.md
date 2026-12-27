@@ -149,6 +149,66 @@ Container log identical in substance: `evidence/negative-container.log`.
   `libiconv.txt` sha256 `e41485d5...`, 0); evidence `evidence/oracle-pipeline.json`,
   `evidence/oracle-parity.json`.
 
+## 3c. Strict-closure full link (`--release` probe) executed on the Mac oracle
+
+While the `--profile dist` build (section 4) was still compiling under shared-host load, a
+strict-closure full xsh link was built with the same `toolchain/relink/strictcc` in the same
+container on the pinned archive (`/tmp/xsh-rel/src-rel`, `cargo build --release --locked
+--target aarch64-apple-darwin -p xsh --bin xsh`, default features — i.e. the F3 recipe with the
+strict linker instead of `toolchain/zigcc`):
+
+```
+Finished `release` profile [optimized] target(s) in 108m 17s
+51946944 bytes  sha256 622b4b65abe9da30ecb308cbf9e23f108e1842af91d488cda48558ce6d25016e
+```
+
+Strict closure audit (`check-closure.py`, `evidence/strict-release-closure.txt`/`.json`):
+
+```
+library[1] /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation: 23 imports
+library[2] /System/Library/Frameworks/Security.framework/Versions/A/Security: 14 imports
+library[3] /usr/lib/libSystem.B.dylib: 343 imports
+dynamic_lookup_ordinal_imports: 0
+total_imports: 380
+closure: strict (no dynamic-lookup imports)
+```
+
+The same 380 imports as the F3 permissive build, now bound to explicit dylib ordinals, zero
+dynamic-lookup imports; the link fails on any non-allowlisted symbol (negative controls).
+
+This exact 51,946,944-byte Linux-produced artifact (copied byte-for-byte to the Mac oracle host,
+sha256 re-verified `622b4b65…`) was executed natively on this Mac (macOS 27.3 arm64, epoch
+`darwin27.3-26C62`) with `qualification/release/run-native.sh`
+(`evidence/native-strict-release-run.log`):
+
+```
+Darwin arm64
+Mach-O 64-bit executable arm64
+622b4b65abe9da30ecb308cbf9e23f108e1842af91d488cda48558ce6d25016e  xsh_strict_release
+xsh 0.0.1
+workload_rc=0
+6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b  workload.stdout
+E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855  workload.stderr (empty)
+write_read=true
+alpha_size=16
+binary_len=4 binary_matches=true
+symlink_read=true
+rename_old_absent=true rename_new_present=true
+children=alpha.txt,link.txt,moved.bin,nested
+alpha_removed=true dangling_read_fails=true
+children_after=link.txt,moved.bin,nested
+startup_rc=0  (stdout/stderr empty)
+xshi_rc=0  xshi.stdout sha256 dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22  ("ok\n")
+```
+
+The workload stdout sha256 `6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b`
+equals the `build.xsh_release.v1` oracle receipt byte-for-byte, and `--startup` / `xshi` smoke
+match upstream's release smoke contract.
+
+Note: this is the F3 `--release` profile (thin LTO, unstripped) linked strictly; the `dist`
+profile build (fat LTO, codegen-units 1, strip, optimize_for_size std, upstream features) is
+section 4.
+
 ## 4. In progress: exact production release pipeline build
 
 Command (Linux arm64 dev container `f2-dev`, Ubuntu 26.04 arm64):

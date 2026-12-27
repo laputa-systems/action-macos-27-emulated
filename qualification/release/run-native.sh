@@ -13,6 +13,7 @@ shasum -a 256 "$artifact"
 "$artifact" --version
 rm -rf "$workdir"
 mkdir -p "$workdir/out"
+workdir=$(CDPATH= cd -- "$workdir" && pwd)
 cp "$artifact" "$workdir/out/xsh"
 cp "$workload" "$workdir/out/workload.xsh"
 chmod 755 "$workdir/out/xsh"
