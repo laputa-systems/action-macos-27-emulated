@@ -21,6 +21,7 @@ import cases  # noqa: E402
 
 RESULT_SCHEMA = "action-macos-27.xsh-suite-result.v1"
 UPSTREAM_TEST_ENV = {"XSH_CODEGEN": "llvm", "XSH_DEV_LINKER": "system"}
+GUEST_TRUST_BUNDLE = "/etc/ssl/cert.pem"
 LIBTEST_LINE = re.compile(r"^test (.+?) \.\.\. (ok|FAILED|ignored.*)$")
 XSHT_LINE = re.compile(r"^(.+) \.\.\. (ok|FAILED|TIMEOUT|CANCELLED|skipped.*?) (?:\d+(?:\.\d+)?(?:ms|s|m\d+s|h\d+m))\s*$")
 
@@ -314,6 +315,7 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
     case_dir = None
     env_extra = list(UPSTREAM_TEST_ENV.items())
     if args.mode == "guest":
+        env_extra.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
     environment = dict(env_extra)
     for target_kind, target_name in case["targets"]:
@@ -322,7 +324,9 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
         if artifact is None:
             raise SystemExit(f"{case_id}: no built executable for {target_kind} {key}")
         exe = artifact["executable"]
-        binary_args = case["binary_args"].get(key, []) if target_kind == "test" else []
+        binary_args = list(case["binary_args"].get(key, [])) if target_kind == "test" else []
+        if target_kind == "test" and args.extra_args:
+            binary_args = binary_args + args.extra_args.split()
         if args.mode == "guest":
             staged = stage_binary(case_dir, key, exe)
             res = run_guest_binary(args, case_dir, "bin/" + key, binary_args, case["timeout_sec"], env_extra)
@@ -354,8 +358,8 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
             "stderr_sha256": sha256_bytes(res["stderr"]),
             "stdout_bytes": len(res["stdout"]),
             "stderr_bytes": len(res["stderr"]),
-            "stdout_tail": text[-2000:] if res["rc"] != 0 else "",
-            "stderr_tail": res["stderr"].decode("utf-8", "replace")[-2000:] if res["rc"] != 0 else "",
+            "stdout_tail": text[-12000:] if res["rc"] != 0 else "",
+            "stderr_tail": res["stderr"].decode("utf-8", "replace")[-4000:] if res["rc"] != 0 else "",
         })
     if case_dir:
         shutil.rmtree(case_dir, ignore_errors=True)
@@ -373,6 +377,8 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     error = ""
     case_dir = None
     env_extra = list(UPSTREAM_TEST_ENV.items())
+    if args.mode == "guest":
+        env_extra.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
     environment = dict(UPSTREAM_TEST_ENV)
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
@@ -414,8 +420,8 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
         "stderr_sha256": sha256_bytes(res["stderr"]),
         "stdout_bytes": len(res["stdout"]),
         "stderr_bytes": len(res["stderr"]),
-        "stdout_tail": text[-2000:] if res["rc"] != 0 else "",
-        "stderr_tail": res["stderr"].decode("utf-8", "replace")[-2000:] if res["rc"] != 0 else "",
+        "stdout_tail": text[-12000:] if res["rc"] != 0 else "",
+        "stderr_tail": res["stderr"].decode("utf-8", "replace")[-4000:] if res["rc"] != 0 else "",
         "events_source": events_source,
         "events_summary": summary,
     })
@@ -487,6 +493,7 @@ def main():
     parser.add_argument("--guest-source-root", default="")
     parser.add_argument("--runtime-root", default="/opt/darling-user")
     parser.add_argument("--zig", default="")
+    parser.add_argument("--extra-args", default=os.environ.get("XSH_SUITE_EXTRA_ARGS", ""))
     args = parser.parse_args()
 
     if args.guest_source_root:

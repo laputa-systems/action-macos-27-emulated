@@ -8,6 +8,11 @@ on:
         required: false
         default: ''
         type: string
+      extra_args:
+        description: Extra test binary arguments (diagnostic filter, e.g. prepared_cache::)
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -59,6 +64,7 @@ jobs:
         env:
           MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
           CASES_INPUT: ${{ inputs.cases }}
+          XSH_SUITE_EXTRA_ARGS: ${{ inputs.extra_args }}
         run: |
           set -eu
           mkdir -p .work/tmp/xsh-diag
