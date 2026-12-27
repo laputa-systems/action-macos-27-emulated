@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -734,6 +735,36 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
     return result
 
 
+def probe_record(guest, case_dir, name):
+    rc_raw = guest_read(case_dir, name + ".rc")
+    out = guest_read(case_dir, name + ".out") or b""
+    err = guest_read(case_dir, name + ".err") or b""
+    return {
+        "rc": int(rc_raw.decode().strip()) if rc_raw else None,
+        "timed_out": guest["timed_out"],
+        "guest_rc": guest["rc"],
+        "duration_ms": guest["duration_ms"],
+        "stdout_sha256": sha256_bytes(out),
+        "stderr_sha256": sha256_bytes(err),
+        "stdout_preview": read_text(out)[-600:],
+        "stderr_preview": read_text(err)[-1500:],
+        "guest_stderr_preview": read_text(guest["stderr"])[-300:],
+    }
+
+
+def host_fetch_verified(url, dest, size, digest):
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response, open(dest, "wb") as handle:
+            shutil.copyfileobj(response, handle)
+    except Exception as exc:
+        return "fetch failed: {}".format(exc)
+    actual_size = os.path.getsize(dest)
+    actual_digest = sha256_file(dest)
+    if actual_size != size or actual_digest != digest:
+        return "digest mismatch: bytes={} sha256={}".format(actual_size, actual_digest)
+    return ""
+
+
 def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
     case_dir, ws = make_guest_case(args, work, usr_tree, spec["case_id"])
     write_guest_out(case_dir)
@@ -777,11 +808,22 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
         "cd \"$R/.home/ws\"\n"
         "PATH=\"$R/.home/ws/.work/tools-bin:$PATH\"\n"
         "export PATH\n"
+        "M=\"$R/.home/ws/tools/usr-hook/Cargo.toml\"\n"
         "cargo --version > \"$R/.home/out/cargo-version.out\" 2> \"$R/.home/out/cargo-version.err\"\n"
         "echo $? > \"$R/.home/out/cargo-version.rc\"\n"
+        "rustc --version > \"$R/.home/out/rustc-version.out\" 2> \"$R/.home/out/rustc-version.err\"\n"
+        "echo $? > \"$R/.home/out/rustc-version.rc\"\n"
+        "curl --version > \"$R/.home/out/curl-version.out\" 2> \"$R/.home/out/curl-version.err\"\n"
+        "echo $? > \"$R/.home/out/curl-version.rc\"\n"
+        "curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://index.crates.io/config.json > \"$R/.home/out/curl-index.out\" 2> \"$R/.home/out/curl-index.err\"\n"
+        "echo $? > \"$R/.home/out/curl-index.rc\"\n"
+        "cargo tree --offline --target all -e normal,no-proc-macro --prefix none --format '{p}' --locked --manifest-path \"$M\" > \"$R/.home/out/cargo-tree-offline.out\" 2> \"$R/.home/out/cargo-tree-offline.err\"\n"
+        "echo $? > \"$R/.home/out/cargo-tree-offline.rc\"\n"
+        "cargo metadata --format-version 1 --locked --manifest-path \"$M\" > \"$R/.home/out/cargo-metadata.out\" 2> \"$R/.home/out/cargo-metadata.err\"\n"
+        "echo $? > \"$R/.home/out/cargo-metadata.rc\"\n"
         "sh bootstrap/xsh-run aarch64-apple-darwin bootstrap/xsh-runtime.lock tools/usr-hook/notices.xsh --check > \"$R/.home/out/notices.out\" 2> \"$R/.home/out/notices.err\"\n"
         "echo $? > \"$R/.home/out/notices.rc\"\n"
-        "cargo tree --target all -e normal,no-proc-macro --prefix none --format '{p}' --locked --manifest-path \"$R/.home/ws/tools/usr-hook/Cargo.toml\" > \"$R/.home/out/cargo-tree.out\" 2> \"$R/.home/out/cargo-tree.err\"\n"
+        "cargo tree --target all -e normal,no-proc-macro --prefix none --format '{p}' --locked --manifest-path \"$M\" > \"$R/.home/out/cargo-tree.out\" 2> \"$R/.home/out/cargo-tree.err\"\n"
         "echo $? > \"$R/.home/out/cargo-tree.rc\"\n"
     )
     guest = guest_run(args, case_dir, script, timeout, args.guest_backend)
@@ -812,6 +854,21 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
         "cargo_tree_rc": int(guest_read(case_dir, "cargo-tree.rc").decode().strip()) if guest_read(case_dir, "cargo-tree.rc") else None,
         "cargo_tree_stdout": read_text(guest_read(case_dir, "cargo-tree.out") or b"")[:2000],
         "cargo_tree_stderr": read_text(guest_read(case_dir, "cargo-tree.err") or b"")[-1500:],
+        "rustc_version_rc": int(guest_read(case_dir, "rustc-version.rc").decode().strip()) if guest_read(case_dir, "rustc-version.rc") else None,
+        "rustc_version_stdout": read_text(guest_read(case_dir, "rustc-version.out") or b""),
+        "rustc_version_stderr": read_text(guest_read(case_dir, "rustc-version.err") or b"")[-600:],
+        "curl_version_rc": int(guest_read(case_dir, "curl-version.rc").decode().strip()) if guest_read(case_dir, "curl-version.rc") else None,
+        "curl_version_stdout": read_text(guest_read(case_dir, "curl-version.out") or b"")[:400],
+        "curl_version_stderr": read_text(guest_read(case_dir, "curl-version.err") or b"")[-600:],
+        "curl_index_rc": int(guest_read(case_dir, "curl-index.rc").decode().strip()) if guest_read(case_dir, "curl-index.rc") else None,
+        "curl_index_stdout": read_text(guest_read(case_dir, "curl-index.out") or b"")[:400],
+        "curl_index_stderr": read_text(guest_read(case_dir, "curl-index.err") or b"")[-600:],
+        "cargo_tree_offline_rc": int(guest_read(case_dir, "cargo-tree-offline.rc").decode().strip()) if guest_read(case_dir, "cargo-tree-offline.rc") else None,
+        "cargo_tree_offline_stdout": read_text(guest_read(case_dir, "cargo-tree-offline.out") or b"")[:600],
+        "cargo_tree_offline_stderr": read_text(guest_read(case_dir, "cargo-tree-offline.err") or b"")[-1200:],
+        "cargo_metadata_rc": int(guest_read(case_dir, "cargo-metadata.rc").decode().strip()) if guest_read(case_dir, "cargo-metadata.rc") else None,
+        "cargo_metadata_stdout_bytes": len(guest_read(case_dir, "cargo-metadata.out") or b""),
+        "cargo_metadata_stderr": read_text(guest_read(case_dir, "cargo-metadata.err") or b"")[-1200:],
     }
     cache = os.path.join(case_dir, ".home", "guesthome", ".cache", "usr-xsh")
     asset = os.path.join(cache, assets["xsh_runtime_aarch64_apple_darwin"]["sha256"])
@@ -878,9 +935,86 @@ def candidate_sync(spec, args, work, usr_tree, timeout):
     return result
 
 
+def library_diagnostics(args, case_dir, ws, assets):
+    diag = {}
+    alive = guest_run(
+        args,
+        case_dir,
+        guest_out_script("echo alive > \"$PWD/.home/out/diag-alive.txt\"\n"),
+        60.0,
+        args.guest_backend,
+    )
+    diag["alive"] = {
+        "guest_rc": alive["rc"],
+        "timed_out": alive["timed_out"],
+        "duration_ms": alive["duration_ms"],
+        "marker": guest_read(case_dir, "diag-alive.txt") is not None,
+        "guest_stderr_preview": read_text(alive["stderr"])[-300:],
+    }
+    plain = guest_run(
+        args,
+        case_dir,
+        guest_out_script(
+            "R=\"$PWD\"\n"
+            "W=\"$R/.home/ws\"\n"
+            "export HOME=\"$R/.home/guesthome\"\n"
+            "mkdir -p \"$HOME\"\n"
+            "cd \"$W\"\n"
+            "sh bootstrap/xsh-run aarch64-apple-darwin bootstrap/xsh-runtime.lock tools/sync/test_runtime_driver.xsh > \"$R/.home/out/diag-plain.out\" 2> \"$R/.home/out/diag-plain.err\"\n"
+            "echo $? > \"$R/.home/out/diag-plain.rc\"\n"
+        ),
+        90.0,
+        args.guest_backend,
+    )
+    diag["plain_driver"] = probe_record(plain, case_dir, "diag-plain")
+    asset_zip = os.path.join(case_dir, "diag-buildlib.zip")
+    fetched = host_fetch_verified(
+        assets["buildlib_xsh_archive"]["url"],
+        asset_zip,
+        assets["buildlib_xsh_archive"]["bytes"],
+        assets["buildlib_xsh_archive"]["sha256"],
+    )
+    diag["preseed_fetch_error"] = fetched
+    if not fetched:
+        preseed = guest_run(
+            args,
+            case_dir,
+            guest_out_script(
+                "R=\"$PWD\"\n"
+                "W=\"$R/.home/ws\"\n"
+                "export HOME=\"$R/.home/preseedhome\"\n"
+                "mkdir -p \"$HOME\"\n"
+                "cd \"$W\"\n"
+                "SYNC_XSH_CACHE=\"$R/.home/guesthome/.cache/usr-xsh\" SYNC_XSH_LIBRARY_ASSET=\"/Volumes/SystemRoot\"\"$R\"/diag-buildlib.zip\" sh -x \"$W/bootstrap/xsh-library-run\" aarch64-apple-darwin \"$W/bootstrap/xsh-runtime.lock\" \"$W/bootstrap/xsh-library.lock\" tools/sync/test_runtime_driver.xsh > \"$R/.home/out/diag-preseed.out\" 2> \"$R/.home/out/diag-preseed.err\"\n"
+                "echo $? > \"$R/.home/out/diag-preseed.rc\"\n"
+            ),
+            120.0,
+            args.guest_backend,
+        )
+        diag["preseed_library"] = probe_record(preseed, case_dir, "diag-preseed")
+    trace = guest_run(
+        args,
+        case_dir,
+        guest_out_script(
+            "R=\"$PWD\"\n"
+            "W=\"$R/.home/ws\"\n"
+            "export HOME=\"$R/.home/guesthome\"\n"
+            "mkdir -p \"$HOME\"\n"
+            "cd \"$W\"\n"
+            "sh -x \"$W/bootstrap/xsh-library-run\" aarch64-apple-darwin \"$W/bootstrap/xsh-runtime.lock\" \"$W/bootstrap/xsh-library.lock\" tools/sync/test_runtime_driver.xsh > \"$R/.home/out/diag-trace.out\" 2> \"$R/.home/out/diag-trace.err\"\n"
+            "echo $? > \"$R/.home/out/diag-trace.rc\"\n"
+        ),
+        120.0,
+        args.guest_backend,
+    )
+    diag["trace_library"] = probe_record(trace, case_dir, "diag-trace")
+    return diag
+
+
 def candidate_library(spec, args, work, usr_tree, timeout, assets):
     case_dir, ws = make_guest_case(args, work, usr_tree, spec["case_id"])
     write_guest_out(case_dir)
+    timeout = min(timeout, 120.0)
     script = guest_out_script(
         "R=\"$PWD\"\n"
         "W=\"$R/.home/ws\"\n"
@@ -910,6 +1044,8 @@ def candidate_library(spec, args, work, usr_tree, timeout, assets):
         "cache": check_library_cache(os.path.join(case_dir, ".home", "guesthome"), assets),
     }
     ok = result["library_rc"] == 0 and not guest["timed_out"] and err == b"" and result["cache"]["ok"] and len(stdout_norm["lines"]) == 2
+    if not ok:
+        result["diagnostics"] = library_diagnostics(args, case_dir, ws, assets)
     result["status"] = STATUS_PASS if ok else "incorrect"
     result["error"] = "" if ok else "library bootstrap mismatch"
     return result
