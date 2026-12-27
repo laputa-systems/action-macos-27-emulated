@@ -51,7 +51,7 @@ cargo build --locked --profile dist $build_std --target aarch64-apple-darwin \
     -p xsh --no-default-features --features "$distribution_features" --bin xsh-test-helper
 
 for product in xsh xsht xshi; do
-    description=$(file -b "target/aarch64-apple-darwin/dist/$product")
+    description=$(file -bL "target/aarch64-apple-darwin/dist/$product")
     case "$description" in
         *Mach-O*arm64*) echo "[verify-format] $product: $description" ;;
         *) echo "[verify-format] $product: wrong executable format: $description" >&2; exit 1 ;;
