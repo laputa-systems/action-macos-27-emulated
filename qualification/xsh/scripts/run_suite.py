@@ -397,6 +397,7 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     error = ""
     case_dir = None
     env_extra = list(UPSTREAM_TEST_ENV.items())
+    environment = dict(UPSTREAM_TEST_ENV)
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
         prepare_guest_prefix(case_dir, args.runtime_root, args.source, args.products_dir, env_extra)
@@ -407,6 +408,7 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
         events_path = os.path.join(case_dir, ".tmp", "events.jsonl")
         if os.path.exists(events_path):
             os.remove(events_path)
+        environment["TMPDIR"] = os.path.join(case_dir, ".tmp")
         res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/xsht",
                          ["test", "--events-jsonl", guest_visible(events_path), *rel_files],
                          case["timeout_sec"], env_extra)
@@ -415,7 +417,6 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
         host_env = {"TMPDIR": args.tmpdir} if args.tmpdir else {}
         host_env.update(UPSTREAM_TEST_ENV)
         host_env["PATH"] = host_path_env()
-        environment = dict(UPSTREAM_TEST_ENV)
         environment["TMPDIR"] = args.tmpdir or os.environ.get("TMPDIR", "")
         host_cwd = args.cwd_root or args.source
         res = run_host([args.xsht, "test", "--events-jsonl", events_path, *rel_files], host_cwd, case["timeout_sec"], host_env)
