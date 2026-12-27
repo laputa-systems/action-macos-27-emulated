@@ -109,10 +109,19 @@ earlier ones):
   crate.xsh 3737 passed + 15 ignored + 1 failed
   (`capture_reaper_admission_failure_does_not_launch_child` timeout under
   load, passes standalone); xsh-allocator 46; xsh-archive 107 (TMPDIR fix
-  confirmed); xsh-fs 61. Cases after xsh-fs (xsh-fuzz, xsh-net,
-  graviola-cpu, xsh-registry, oxish-client, xsh-root, xshi, xsht,
-  scripts.spec/stdlib/top) were still running when this report was written;
-  run 2's values for them are listed above.
+  confirmed); xsh-fs 61; xsh-fuzz 36 passed + 1 failed (the signed-zero test
+  above); xsh-net 73; graviola-cpu 2; xsh-registry 29; oxish-client 124
+  passed + 5 upstream skips; xsh-root 31; xshi 360; xsht 641 passed + 3
+  upstream skips; scripts.spec 79 passed; scripts.stdlib 1381 passed + 214
+  upstream skips + 1 failed (`tests/xsh/stdlib/bytes_files.xsh::test_bytes_regular_file_guards_reject_special_files_without_mutation`,
+  "process timed out"; passes standalone in 640 ms); scripts.top 5216 passed
+  + 58 upstream skips + 4 failed, all timing-bounded: `binding-publication-readers.xsh::test_deadline_unwind_cancels_a_started_producer_after_append`
+  (200 ms budget for two `sh -c` cold starts; prints `cleanup 2` instead of
+  `cleanup 3`, still fails standalone while the host load is ~90),
+  `process-regrouped-cancel.xsh::test_pipeline_cancellation_stops_a_regrouped_last_stage`
+  (4 s block limit; passes standalone in 1.8 s), `tooling-edit-cancellation.xsh::test_fmt_cancellation_during_one_large_file_is_prompt_and_writes_no_file`
+  and `...::test_lint_fix_cancellation_writes_no_file` (`done.status.exited_with(expected)`;
+  both pass standalone in 1.2-1.7 s).
 
 Per-test outcomes pinned down by these runs:
 
@@ -126,6 +135,7 @@ Per-test outcomes pinned down by these runs:
 | `xsh` `lean_raw_ir_modules_are_generated_from_the_rust_schema_and_export` | fails when cwd is outside the checkout, passes with cwd = checkout | test relabels the canonical checkout root | cwd = source checkout (cause 1) |
 | `xsht` `lint_reports_a_module_of_another_repository_only_when_it_is_selected` | passes with canonical `TMPDIR`; fails when TMPDIR is spelled through the `/tmp` symlink | `/tmp` vs `/private/tmp` spelling | canonical `TMPDIR` |
 | `tests/xsh/stdlib/fs.xsh::test_fs_tree_metadata_install_and_locking` | fails when no checkout ancestor has `.git`/`docs/SPEC.md` | runner provides the ancestor marker and `SPEC.md` at the case root | runner fix |
+| `tests/xsh/binding-publication-readers.xsh::test_deadline_unwind_cancels_a_started_producer_after_append`, `tests/xsh/process-regrouped-cancel.xsh::test_pipeline_cancellation_stops_a_regrouped_last_stage`, `tests/xsh/tooling-edit-cancellation.xsh::test_fmt_cancellation_*` / `test_lint_fix_cancellation_writes_no_file`, `tests/xsh/stdlib/bytes_files.xsh::test_bytes_regular_file_guards_reject_special_files_without_mutation` | pass standalone (except the 200 ms deadline-unwind test under load); failed only in the loaded suite run (host load ~90-150) | load-induced timing (200 ms / 4 s budgets, per-test 2 m limit) | re-run on a quiet host for the oracle receipt |
 | `xsht` `profile_parity::one_case_set_behaves_identically_across_supported_builds` | requires `target/release/xsh` (`cargo build --release -p xsh --bin xsh`) | not part of the verification-profile contract | removed from `xsh.suite.crate.xsht.v1` targets |
 
 ## Timing (oracle host, under load)
