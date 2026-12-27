@@ -20,7 +20,7 @@ F2-06	F2	F2-01,F2-02,F2-03,F2-04,F2-05	qualification/abi/	Integrated ABI probe s
 F2-07	F2	F1-04	qualification/xsh/,runtime/compat/src/xsh.c	XSH prebuilt smoke and representative fs/subprocess/concurrency/network workloads on the pinned prebuilt binary	accepted
 F3-01	F3	F2-06	toolchain/, campaign/preflight/compat-convergence.md	Pinned Zig toolchain provenance; Rust-to-Darwin cross-compilation (build script, proc-macro host/target separation, C via Zig); real cross-built XSH release binary run under Darling and native oracle; compat dylib convergence plan	claimed
 F3-02	F3	F3-01	qualification/artifacts/	Native oracle launch, packaging, build-script/target distinction	proposed
-F3-03	F3	F3-01	runtime/network/,runtime/compat/src/dns.c,runtime/compat/src/tls.c	Genuine outbound networking: non-localhost DNS, HTTPS, certificate validation and dependency download cases	proposed
+F3-03	F3	F3-01	runtime/network/,runtime/compat/src/dns.c,runtime/compat/src/tls.c	Genuine outbound networking: non-localhost DNS, HTTPS, certificate validation and dependency download cases	claimed
 F4-01	F4	F3-02	qualification/xsh/	Frozen XSH Darwin release suite	proposed
 F4-02	F4	F3-02	qualification/usr/	Frozen usr sync and usr-hook eligible test suite	proposed
 F5-01	F5	F4-01,F4-02	runtime/services/	Frozen launchd/XPC/Swift/Foundation surface if admitted	proposed
