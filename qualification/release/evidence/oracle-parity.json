@@ -1,0 +1,54 @@
+{
+  "case_id": "xsh.release.parity.v1",
+  "error": null,
+  "kind": "release_suite",
+  "policy": {
+    "allowlists": {
+      "CoreFoundation": {
+        "count": 23,
+        "matches": true,
+        "sha256": "87988f36792c707ef783530088b8005f907e0b0f2ee75da63bc642ce796e22a2"
+      },
+      "Security": {
+        "count": 14,
+        "matches": true,
+        "sha256": "bc45f639f80b10d36d16ff06bfb0044fc103537ed6b7644a556b17aac4da2710"
+      },
+      "libiconv": {
+        "count": 0,
+        "matches": true,
+        "sha256": "e41485d56d6351064d9010cb6ae770953e9e45539478060a043ed504738ee8cc"
+      }
+    },
+    "checks": {
+      "archive_create_xz_level_6": true,
+      "build_std_optimize_for_size": true,
+      "darwin_cflags_apple_m1": true,
+      "darwin_rustflags_location_detail": true,
+      "darwin_target_cpu_apple_m1": true,
+      "deployment_target_default": true,
+      "dist_verify_all_before_helper": true,
+      "distribution_features": true,
+      "distribution_test_features": true,
+      "products": true,
+      "profile_dist_codegen_units_1": true,
+      "profile_dist_inherits_release": true,
+      "profile_dist_lto_fat": true,
+      "profile_dist_strip_true": true,
+      "profile_release_lto_thin": true,
+      "programs": true,
+      "release_triples": true,
+      "release_workflow_dist_command": true,
+      "release_workflow_smoke_package": true,
+      "release_workflow_tag": true,
+      "xz_default_level_6": true
+    },
+    "errors": [],
+    "tag": "release-cbfcff1791a41ceecc43db100081303af6355549",
+    "triple": "aarch64-apple-darwin"
+  },
+  "reference_stdout_sha256": "6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b",
+  "runner": "release_suite",
+  "status": "pass_release",
+  "target": "oracle"
+}
