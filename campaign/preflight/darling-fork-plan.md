@@ -134,3 +134,12 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   `darling-host-arm64.tar.xz` (rest of `/opt/darling`), manifests + sha256, artifact
   `darling-runtime-arm64-<sha>`). D1b attempt dispatched: run 52165562271 (ubuntu-26.04-arm,
   300-min timeout). Pin advanced to `8d48384d4c92`.
+- D1b attempt 1 (run 52165562271 at `8d48384`, `laputa-macho.yml`) failed in **Configure**:
+  `36 prebuilt Swift libraries are Git LFS pointers, not Mach-O files` — the recursive submodule
+  fetch used `GIT_LFS_SKIP_SMUDGE=1` (as upstream CI does) but the workflow lacked upstream's
+  `git lfs pull` materialisation for `src/external/{icu,swift}` (upstream caches
+  `.git/modules/src/external/{icu,swift}/lfs` keyed on their gitlinks and pulls them).
+- Fix on fork master `4ed89c27b6eea29258bba6e3c0720fb67b9cb221` (`ci: pull git-lfs objects for
+  icu and swift before configuring`): install `git-lfs`, add the LFS cache restore and
+  `git -C src/external/icu lfs pull` / `git -C src/external/swift lfs pull` steps; pin advanced
+  to `4ed89c2`. Attempt 2 re-dispatched.

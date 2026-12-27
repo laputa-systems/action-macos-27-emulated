@@ -6,4 +6,4 @@ fleet-tools	joshuarli/usr	99ad59773c5ddd86c25909697e6512c576168c53	Hillclimb ski
 buildlib	laputa-systems/buildlib	d2cf4d149c76bf0046e13189de9f01abce1b78b3	Setup and receipt contract
 workload-xsh	laputa-systems/xsh	cbfcff1791a41ceecc43db100081303af6355549	Darwin release
 workload-ghostty	joshuarli/ghostty	9c4c98b1201bb820e8051c562c44ad06f7fe9814	Darwin test workflow
-open-runtime-fork	laputa-systems/darling	8d48384d4c92ba29ffee2a65d99aa948201aac44	Fork integration candidate with locked Buildlib/Kache bring-up; upstream base 20a5aba22f89; not a qualified runtime artifact pin (F4-09/F4-10)
+open-runtime-fork	laputa-systems/darling	4ed89c27b6eea29258bba6e3c0720fb67b9cb221	Fork integration candidate with locked Buildlib/Kache bring-up; upstream base 20a5aba22f89; not a qualified runtime artifact pin (F4-09/F4-10)
