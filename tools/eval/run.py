@@ -680,7 +680,10 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
                         problems.append(f"{product}: strict closure audit not ok")
                     elif cp.get("dynamic_lookup_ordinal_imports") != 0:
                         problems.append(f"{product}: dynamic_lookup_ordinal_imports={cp.get('dynamic_lookup_ordinal_imports')}")
-                groups = (closure.get("xsh") or {}).get("import_groups") or {}
+                groups = {}
+                for lib, count in ((closure.get("xsh") or {}).get("import_groups") or {}).items():
+                    short = os.path.basename(str(lib)).split(".")[0]
+                    groups[short] = groups.get(short, 0) + count
                 for name, info in sorted(allow.items()):
                     if groups.get(name, 0) != info.get("count"):
                         problems.append(f"xsh import group {name} count {groups.get(name, 0)} != allowlist {info.get('count')}")
