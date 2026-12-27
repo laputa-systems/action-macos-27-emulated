@@ -79,7 +79,7 @@
     "suite": []
   },
   "candidate_sha": null,
-  "corpus_sha256": "cb2018a01ca7f5954dc050502f288bb10bcfc55baefbe0ed34ea89a3179ee6de",
+  "corpus_sha256": "0c9431a54a577e26199e13709ade6d55ee7ddb4fa6bcd73bf08e1a67a5d81b9b",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1",
@@ -169,6 +169,9 @@
       ]
     },
     "suite": {
+      "host-provisioning": [
+        "usr.suite.sync_fresh_home.v1"
+      ],
       "release": [
         "xsh.release.native_hardware.v1",
         "xsh.release.parity.v1",
@@ -177,8 +180,7 @@
       "usr": [
         "usr.suite.hook_notices.v1",
         "usr.suite.hook_release.v1",
-        "usr.suite.library_bootstrap.v1",
-        "usr.suite.sync_fresh_home.v1"
+        "usr.suite.library_bootstrap.v1"
       ],
       "xsh": [
         "xsh.suite.crate.graviola-cpu.v1",
@@ -209,7 +211,7 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "7c8b1d3e671348361583cbef9d6dab020ede47de73eb616397d2ca89443797b3",
+  "evaluator_sha256": "8ed111dc629de57e4eb6fe6e2261a1b41627a6c8d4e5b087646db650981de47c",
   "fixtures_manifest_sha256": "f8290cacc5b59b283a0b653024160a8a4b37540669c832e7328c6e3a094439c5",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",

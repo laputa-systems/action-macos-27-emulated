@@ -298,3 +298,30 @@ patch series), F4-10 (newer-upstream qualification and component closure), F4-11
 series and compat dylib elimination) added `proposed`; plan in
 `campaign/preflight/darling-fork-plan.md`. Light documentation only at winddown; heavy builds
 deferred until after the host restart. No new claims; no exclusions.
+
+## F4 scope revision: host-provisioning profile (owner decision adc08ab1, 2026-12-27)
+
+Relayed in Chief of Staff work request `cb7cd364-7bcf-4f3e-a4e5-f24b3ff3909d`. Owner decision
+`adc08ab1`: **APPROVED** — the host-provisioning profile split (selected: "Approve the
+host-provisioning profile split (move usr.suite.sync_fresh_home.v1 out of the mandatory gate; it
+stays reported alongside)").
+
+Applied as proposed in `campaign/preflight/F4-sync-scope-proposal.md`:
+1. New suite profile `host-provisioning` with gate `HP`; exactly `usr.suite.sync_fresh_home.v1`
+   moved from profile `usr` (gate `F4`) to `host-provisioning` (gate `HP`) in
+   `campaign/cases/suite.tsv`. The case stays frozen: same manifest
+   (`dbfdfa2c10afb340ca6985f78431244a3c7c5f519ff62a4a42f4b2bd41b7fefe`), same oracle receipt, same
+   scoring; only profile/gate classification changed. Its shard stays `usr-sync` so every matrix
+   still runs and reports it.
+2. Mandatory F4 set unchanged: `usr.suite.hook_release.v1`, `usr.suite.hook_notices.v1`,
+   `usr.suite.library_bootstrap.v1`, all `xsh.suite.*` / `xsh.release.*` cases, all F1–F3 cases.
+3. `tools/eval/run.py`: suite profiles accept `host-provisioning` (gate must be `HP`; `HP` is
+   reserved for that profile); `gate --phase F4` evaluates mandatory gates only and prints
+   `host_provisioning: [{case_id, kind, status, pass, why?}]` alongside in every gate/matrix report;
+   `GATES` includes `HP` so the profile can be gated on its own.
+4. Baseline regenerated from the ledger with the accepted roster preserved
+   (`campaign/baseline/baseline.json`: suite denominator `usr` now 3 cases, `host-provisioning` 1).
+5. `F4-08` continues as the host-provisioning lane (six gaps: Homebrew bootstrap, agent-desktop
+   `sw_vers` identity, desktop installers/Bun Apple frameworks, Ghostty DMG/hdiutil, gui-domain
+   `launchctl`, python3 sqlite3/ssl), no longer blocking the fleet CLI/build gate. Nothing else is
+   excluded; F4-qualification.md must report the host-provisioning status alongside.

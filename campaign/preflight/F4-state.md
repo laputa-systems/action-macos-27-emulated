@@ -4,6 +4,16 @@ Main SHA at winddown: `f469dba5764d` (`docs(f4): accept F4-05 and record remaini
 Everything is committed and pushed: main and all lane branches (`lane/f4-05` `0208392`,
 `lane/f4-06` `e4b686a`, `lane/f4-07a` `29dbe0c`, `lane/f4-07b` `d38f8e9`, `lane/f4-08` `dd2096a`).
 
+## Scope revision applied (owner decision adc08ab1, 2026-12-27)
+
+`usr.suite.sync_fresh_home.v1` is now profile `host-provisioning`, gate `HP` (frozen manifest/oracle
+unchanged) and is reported alongside the mandatory F4 gate instead of blocking it; the mandatory F4
+set keeps `usr.suite.hook_release.v1`, `usr.suite.hook_notices.v1`, `usr.suite.library_bootstrap.v1`
+and every `xsh.suite.*` / `xsh.release.*` / F1–F3 case. Evaluator `gate --phase F4` prints
+`host_provisioning` alongside; baseline suite denominator `usr` = 3, `host-provisioning` = 1.
+F4-08 continues as the host-provisioning lane. Details: `campaign/preflight/owner-decisions.md`,
+`campaign/approved.tsv`.
+
 ## Accepted F4 lanes
 - F4-03, F4-04, F4-05, F4-06 accepted (queue/claims state `accepted`).
 - F4-01/F4-02 remain `claimed` until the aggregate F4 gate is green.

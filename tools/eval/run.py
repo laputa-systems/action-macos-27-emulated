@@ -68,7 +68,7 @@ VALID_STATUSES = {
     "reference_failure",
 }
 RUNTIME_PROFILES = ("cli", "build", "services", "swift", "packaging")
-GATES = ("F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8")
+GATES = ("F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "HP")
 KINDS = ("runtime", "host", "cross", "suite")
 ALLOWED_NORMALIZE = {"signal_shell_exit"}
 RUNTIME_COLUMNS = [
@@ -2158,6 +2158,21 @@ def cmd_gate(args):
         if not ok:
             failing.append({"case_id": cid, "kind": kind, "gate": by_kind[kind][cid].get("gate"), "status": res.get("status"), "why": why})
     ok = not missing and not failing
+    alongside = []
+    for kind in KINDS:
+        for cid in sorted(by_kind[kind]):
+            row = by_kind[kind][cid]
+            if row.get("gate") != "HP":
+                continue
+            res = results.get(cid)
+            if res is None:
+                alongside.append({"case_id": cid, "kind": kind, "status": "missing"})
+                continue
+            good, why = valid_pass_for_result(kind, row, res, oracle_idx)
+            entry = {"case_id": cid, "kind": kind, "status": res.get("status"), "pass": good}
+            if not good:
+                entry["why"] = why
+            alongside.append(entry)
     print(
         json.dumps(
             {
@@ -2168,6 +2183,7 @@ def cmd_gate(args):
                 "passed": len(expected) - len(missing) - len(failing),
                 "missing": missing,
                 "failing": failing,
+                "host_provisioning": alongside,
             },
             sort_keys=True,
         )
@@ -2463,7 +2479,11 @@ def cmd_preflight(args):
         cid = row["case_id"]
         if row["required"] != "yes":
             continue
-        check(row["profile"] in ("xsh", "usr", "release"), f"{cid}: suite profile must be xsh, usr or release")
+        check(row["profile"] in ("xsh", "usr", "release", "host-provisioning"), f"{cid}: suite profile must be xsh, usr, release or host-provisioning")
+        if row["profile"] == "host-provisioning":
+            check(row["gate"] == "HP", f"{cid}: host-provisioning profile cases use gate HP")
+        elif row["gate"] == "HP":
+            check(False, f"{cid}: gate HP is reserved for the host-provisioning profile")
         check(row["runner"] in ("xsh_suite", "usr_suite", "release_suite"), f"{cid}: unknown suite runner {row['runner']}")
         idxrow = suite_idx.get(cid)
         check(idxrow is not None, f"{cid}: missing suites/index.tsv entry")

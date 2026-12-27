@@ -7,8 +7,11 @@ needed)". "This requires an owner-approved scope revision, not silently excludin
 don't want Homebrew or DMG mounting to hold the entire fleet's cross-compilation infrastructure
 hostage."
 
-Status: **proposal only** — nothing has been re-classified or excluded; the F4 gate still requires
-`usr.suite.sync_fresh_home.v1` as today until the owner answers.
+Status: **APPROVED** (owner decision `adc08ab1`, 2026-12-27; Chief of Staff request `cb7cd364`): the
+`host-provisioning` profile split is applied — see `campaign/preflight/owner-decisions.md` and
+`campaign/approved.tsv`. `usr.suite.sync_fresh_home.v1` is now profile `host-provisioning`, gate
+`HP`, still frozen and still run/reported in every matrix; the mandatory F4 gate evaluates the
+remaining profiles only and prints the host-provisioning status alongside.
 
 ## Evidence driving the proposal
 
