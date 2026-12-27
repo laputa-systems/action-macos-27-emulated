@@ -51,3 +51,40 @@ restart.
 2. Re-check the remaining xsht `isolated_files` / scripts.top / scripts.stdlib / xshi_parity 27
    / rust-integration `unix_connect_stream` backlog / usr sync tasks.
 3. Write `F4-qualification.md`, accept F4-01/F4-02/F4-07/F4-08, notify the Chief of Staff.
+
+## Matrix validation v3 (main `74f38b4`, compat `c1053498`) — findings
+
+Full matrix at `36427f2` (run 52135305936, cancelled early after the findings below) plus targeted
+diagnostics at `3f28510` (runs 52139396592, 52141511634) and `89fb2da`/`74f38b4`:
+
+- Integrated compat benefits confirmed at `36427f2`/`322b3b2`:
+  `xsh.suite.rust.core_compat_extra.v1` pass_suite 40/40 (+2 oracle skips);
+  `xsh.suite.rust.fs_transfer.v1` pass_native 85/85 at `322b3b2` (the one regression at `36427f2`,
+  `copy::copy_reports_logical_streamed_and_hole_bytes`, was `fileio.c` clobbering `errno` during
+  its `SEEK_DATA` probe — fixed by saving/restoring `errno` in `fsync`/`write`/`lseek`);
+  `xsh.suite.rust.xshi_parity.v1` 368/9-10 (was 350/27 at F4-05, 9/368 at `aab0e4f`);
+  `xsh.suite.scripts.top.v1` 620 passed / 2 failed / 4645 not executed (was 364/4902);
+  `xsh.suite.scripts.stdlib.v1` 1362 passed / 19 failed (was 1342/40);
+  `xsh.suite.crate.{xsh-fs,xshi,oxish-client,xsh-root,xsh-allocator,xsh-archive,xsh-net,xsh-registry,graviola-cpu}`
+  pass_suite on 26.04 (24.04 flaked on oxish-client and xsh-root journal SIGSEGV).
+- `xsh.suite.rust.xshi_cli.v1` at `322b3b2`: the test binary crashed (rc 139, 0/16 run) because the
+  `execenv.c` hdiutil routing called `compat_exfat_run_volume_tool` before `compat_exfat_resolve()`
+  had populated the exFAT reals (NULL deref); fixed in `74f38b4` (helpers resolve first).
+- `usr.suite.hook_release.v1` 58/59 at `36427f2`+ : `mail::session::platform::tests::matches_ps_for_every_readable_process`
+  fails with "only 3 processes were comparable". Guest evidence (run 52141511634): guest user is
+  `uid=1001(runner)`; `ps -axo pid=,uid=,ppid=,lstart=,comm=` lists 22 Darling processes of which
+  only 3 are uid 1001 (`shellspawn` 3240, `/bin/sh` 3241, `ps`) and the rest (system `launchd`,
+  `launchctl`, `securityd`, `opendir`, ...) run as uid 0. With `runtime/compat/src/proc.c` applying
+  Darwin's EPERM rule for `PROC_PIDTBSDINFO` of another user's process (required by
+  `xsh.suite.crate.xshi.v1::...::ancestry_passes_through_a_process_of_another_user`), `inspect()`
+  returns None for the uid-0 daemons, leaving 3 comparable processes (< 6 required). Before
+  `proc.c` the test passed only because Darling returned other-user full records (the behaviour the
+  xshi test rejects). Resolution is Darwin-side/session-side, not a compat lie: a normal macOS user
+  session has a per-user launchd and agents running as the user; Darling starts its user agents as
+  uid 0 and does not run a per-user launchd behind the F4-03 `launchd.c` shim. Candidate fix:
+  qualify the newer upstream runtime (20a5aba's per-user launchd fix) and retire the shim (D2/D4).
+- `xsh.suite.crate.xsh.v1` 3735/3 failing (`modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`,
+  `runtime::process::tests::{a_continued_child_is_told_apart_from_a_stopped_one, child_close_preserves_redirection_order_and_parent_stdio}`
+  (the last spawns `/usr/bin/python3`, absent in the guest)) and `xsh.suite.crate.xsh-fuzz.v1`
+  34/3 failing — Darling-side/guest-image gaps (wait status CONTINUED semantics, guest python3),
+  recorded in F4-07-runtime-gaps.md.
