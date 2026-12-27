@@ -55,7 +55,13 @@ jobs:
           gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
             -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
           ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
-          sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          # The fork development artifact stores the Mach-O image relative to the install root
+          # (./libexec/darling/...); the recorded nightly archives store ./opt/darling/... .
+          if tar -tJf .work/tmp/forkrt/darling-macho.tar.xz 2>/dev/null | head -1 | grep -q '^\./libexec/'; then
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /opt/darling
+          else
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          fi
           sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
           sudo chown -R "$(id -u):$(id -g)" /opt/darling
           sudo chmod -R a-s /opt/darling
@@ -139,7 +145,13 @@ jobs:
           gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
             -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
           ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
-          sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          # The fork development artifact stores the Mach-O image relative to the install root
+          # (./libexec/darling/...); the recorded nightly archives store ./opt/darling/... .
+          if tar -tJf .work/tmp/forkrt/darling-macho.tar.xz 2>/dev/null | head -1 | grep -q '^\./libexec/'; then
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /opt/darling
+          else
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          fi
           sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
           sudo chown -R "$(id -u):$(id -g)" /opt/darling
           sudo chmod -R a-s /opt/darling
