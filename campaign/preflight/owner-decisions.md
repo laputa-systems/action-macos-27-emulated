@@ -249,3 +249,52 @@ plan with 90-minute per-job cap).
 Standing constraints carried: suites replayed unchanged (no test/oracle mutation), no fake success,
 compat convergence rows for any new interposer, no redistribution claim (Darling license-closure
 review is the release blocker), F5/F6 not started, qualification failures must fail the gate.
+
+## Owner direction: Darling fork, upstreaming and usr-sync scope (2026-12-27)
+
+Relayed in Chief of Staff work request `d23a5cf5-c731-4bc8-8f53-6470c3d19a25` (acts for the owner);
+supersedes the earlier "build our own pinned Darling fork" direction.
+
+Owner: "We should get it fleet-compliant (use buildlib, kache, etc.) and get our patches in there
+(if still applicable) then pin tip of our fork to our action."
+
+- Fork: `https://github.com/laputa-systems/darling` (fork of `darlinghq/darling`), master tip
+  `20a5aba22f89967c98f9ef36e20176e068d9ad5e` (2,554 commits ahead of the recorded nightly runtime
+  source `4f16480bc4`; manifest pin `bc9200ec` unchanged until qualified). Recorded as
+  `open-runtime-fork` in `campaign/references.tsv`.
+- Principal review 15618547 on F4 (HEAD `ec11e50`): substantial progress; ratchet accepted 0/31
+  groups so far; F4-03 accepted; F4-04 release pipeline passing (strict, 0 dynamic-lookup, exact
+  Linux artifact run on Apple hardware); usr library bootstrap & hook notices passing; XSH spec
+  scripts passing; stdlib partial (1,149 pass/39 fail/213 skip); xshi_parity 368/377 failing; usr
+  sync 48 applied/6 failed (Homebrew, Ghostty DMG, GUI-domain launchd, Bun Apple frameworks,
+  desktop installers).
+
+Steering point 1 (now via the fork): "Keep Darling. Own the integration. Upstream the fixes. Avoid
+a permanent fork." — qualify a newer upstream Darling revision against the existing corpus (compare
+exact passing IDs, regressions, don't blindly upgrade); submit general-purpose fixes upstream
+(minimal repros + native Mac oracle tests, follow Darling's contribution/AI policy); maintain
+temporary downstream patches only when necessary, each with an upstream issue/PR and removal
+condition; eventually eliminate the injected compatibility dylib via upstream fixes; keep
+cross-compilation independent of Darling so builds keep working if runtime compatibility regresses.
+The launchd patch (F4-03) is the first upstream contribution candidate — check whether upstream
+20a5aba already fixed it (pre-check: `src/launchd/src/runtime.c` `do_file_init` now tests
+`bootstrap_port == MACH_PORT_NULL` with `DARLING_NONROOT`, so the per-user launchd fix appears
+present; qualified in F4-10). Use Darling's component-selective CMake builds
+(core/system/cli/cli_dev/stock) — find the smallest upstream-supported component closure that
+satisfies the fleet.
+
+Steering point 2: reconsider whether full `usr sync` belongs in the mandatory emulation surface:
+separate Darwin CLI/build compatibility (mandatory) from macOS desktop/host-provisioning
+compatibility (separately qualified, native hardware retained where needed): "This requires an
+owner-approved scope revision, not silently excluding failed tests. I don't want Homebrew or DMG
+mounting to hold the entire fleet's cross-compilation infrastructure hostage." Proposal recorded
+in `campaign/preflight/F4-sync-scope-proposal.md` for an owner F4 scope checkpoint; nothing is
+excluded or re-classified by the coordinator.
+
+Recorded consequences: `campaign/references.tsv` adds `open-runtime-fork` =
+`laputa-systems/darling@20a5aba22f89967c98f9ef36e20176e068d9ad5e`; the runtime manifest pin is
+unchanged until F4-10 qualifies the newer revision; queue rows F4-09 (fork fleet-compliance and
+patch series), F4-10 (newer-upstream qualification and component closure), F4-11 (upstream patch
+series and compat dylib elimination) added `proposed`; plan in
+`campaign/preflight/darling-fork-plan.md`. Light documentation only at winddown; heavy builds
+deferred until after the host restart. No new claims; no exclusions.

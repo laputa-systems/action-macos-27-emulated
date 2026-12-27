@@ -1,0 +1,73 @@
+# Darling fork plan — owner direction 2026-12-27 (request `d23a5cf5`)
+
+Owner: "We should get it fleet-compliant (use buildlib, kache, etc.) and get our patches in there
+(if still applicable) then pin tip of our fork to our action."
+Steering: "Keep Darling. Own the integration. Upstream the fixes. Avoid a permanent fork."
+
+Pin: `laputa-systems/darling` master `20a5aba22f89967c98f9ef36e20176e068d9ad5e` (fork of
+`darlinghq/darling`, upstream master; 2,554 commits ahead of the recorded nightly runtime source
+`4f16480bc4`; the manifest pin `bc9200ec` is unchanged until a newer revision is qualified).
+References row: `open-runtime-fork` in `campaign/references.tsv`.
+
+## Principles (owner + principal review 15618547)
+
+- Qualify a newer upstream Darwin revision against the existing corpus by **exact passing IDs and
+  regressions**, never a blind upgrade.
+- Upstream general-purpose fixes: minimal repro + native Mac oracle test, following Darling's
+  contribution and AI policy; maintain temporary downstream patches only when necessary, each with
+  an upstream issue/PR link and a removal condition.
+- Eventually eliminate the injected compatibility dylib (`runtime/compat/bin/libdarwin27compat.dylib`)
+  through upstream fixes; every compat row in `campaign/preflight/compat-convergence.md` is a
+  candidate patch + issue.
+- Cross-compilation stays independent of Darling (builds keep working if runtime compatibility
+  regresses).
+- Qualify the smallest upstream-supported component closure (Darling's component-selective CMake
+  builds: `core`, `system`, `cli`, `cli_dev`, `stock`).
+
+## Lanes (proposed; no claims until the host restart and coordinator/owner go-ahead)
+
+### F4-09 — Fork fleet-compliance and fork pin (scope `fork/`, `campaign/references.tsv`, `.github/`)
+- Make `laputa-systems/darling` fleet-compliant: buildlib setup/action contract, kache caching,
+  the fleet's required workflow/check layout; record the exact delta against buildlib's contract
+  (`laputa-systems/buildlib@d2cf4d14`, reused rather than reinvented).
+- Carry our downstream patches on fork branches (for now: F4-03 launchd patch, F4-05/Darling
+  proposals from `runtime/fs/darling-patch/README.md` #1–#14, F4-07a `runtime/process/darling-patch`,
+  F4-07b/F4-08 candidates) with upstream issue/PR text and removal conditions; drop any patch
+  upstream already has (`20a5aba` appears to include the launchd per-user fix — verify in F4-10).
+- Pin the fork tip in the action (runtime manifest / runtime acquisition) once F4-10 qualifies it.
+
+### F4-10 — Newer-upstream qualification and component closure (scope `qualification/darling/`, `runtime/manifest/`)
+- Build the fork tip `20a5aba` with Darling's component-selective CMake builds; find the smallest
+  upstream-supported component closure (`core`/`system`/`cli`/`cli_dev`/`stock`) that satisfies the
+  accepted F1–F4 corpus.
+- Qualify `20a5aba` against the frozen corpus: compare exact passing IDs per case, list
+  regressions against the nightly `4f16480bc4` baseline, and decide (with evidence) whether to
+  move the pin. Do not upgrade blindly; record any case that regresses as a gate failure.
+- Check whether upstream 20a5aba already fixes F4-03's launchd per-user issue
+  (`src/launchd/src/runtime.c` `do_file_init` tests `bootstrap_port == MACH_PORT_NULL` with
+  `DARLING_NONROOT`): if yes, retire the `runtime/compat/src/launchd.c` shim and update
+  `compat-convergence.md`; if not, submit the patch upstream first.
+- Re-run the F4 matrix with the new runtime; compare against the last matrix (run 52122400665 /
+  52130676645).
+
+### F4-11 — Upstream patch series and compat dylib elimination (scope `runtime/*/darling-patch/`, `campaign/preflight/compat-convergence.md`)
+- Turn compat interposers and Darling patches into upstream contributions in priority order:
+  launchd/non-root bootstrap, PTY/termios, ACL/xattr/birthtime/clone/exFAT, deep dirfd paths,
+  locale C.UTF-8, ignored-signal-across-exec, proc EPERM for other-uid records, socket backlog,
+  process/signal semantics.
+- For each: minimal repro, native Mac oracle test where applicable, upstream issue/PR (posting in
+  darlinghq requires Joshua's explicit consent — draft texts only), downstream patch with removal
+  condition; delete the compat hook when upstream merges.
+- Track progress in the convergence table and a patch ledger.
+
+## Queued prerequisites / notes
+
+- F4 is still open: last complete matrix (run 52122400665 at `2474e25c`) has `baseline_sweep`
+  success, release/usrs/XSH spec/crates partially passing, and the known failures recorded in
+  `F4-07-runtime-gaps.md`, `F4-08-usr-sync-gaps.md`, `F4-state.md`.
+- F4-05 fixes (`fs_transfer`, `xshi_cli`, `core_compat_extra`) are merged on main (`f469dba`);
+  F4-07a/F4-07b/F4-08 lanes are pushed but not merged (see `F4-state.md`).
+- Heavy builds (fork build, buildlib/kache wiring, new-runtime qualification, component closure)
+  are deferred until after the host restart.
+- usr-sync scope revision proposal: `campaign/preflight/F4-sync-scope-proposal.md` (owner F4 scope
+  checkpoint; nothing excluded by the coordinator).
