@@ -467,6 +467,32 @@ def verify_oracle_receipt_matches_ledger(row, receipt, receipt_sha, index_entry)
         raise EvalError(f"{case_id}: receipt aux hashes differ from ledger")
 
 
+def verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, index_entry):
+    case_id = row["case_id"]
+    if index_entry is None:
+        raise EvalError(f"{case_id}: not present in oracle index")
+    if index_entry["sha256"] != receipt_sha:
+        raise EvalError(f"{case_id}: cross oracle receipt hash differs from index")
+    if receipt.get("case_id") != case_id:
+        raise EvalError(f"{case_id}: cross receipt case_id mismatch")
+    if receipt.get("kind") != "cross_oracle":
+        raise EvalError(f"{case_id}: cross receipt kind mismatch")
+    if receipt.get("source_manifest_sha256") != row["source_manifest_sha256"]:
+        raise EvalError(f"{case_id}: cross receipt source manifest differs from ledger")
+    build_argv = json.loads(row["build_argv_json"]) if row["build_argv_json"] else []
+    if receipt.get("build_argv") != build_argv:
+        raise EvalError(f"{case_id}: cross receipt build argv differs from ledger")
+    if receipt.get("out_path") != cross_opt(row, "out_path").replace("\\", "/"):
+        raise EvalError(f"{case_id}: cross receipt out_path differs from ledger")
+    if receipt.get("run_argv") != cross_run_argv(row):
+        raise EvalError(f"{case_id}: cross receipt run argv differs from ledger")
+    ident = identity()
+    if receipt.get("oracle_epoch") != ident["oracle_epoch"]:
+        raise EvalError(f"{case_id}: cross receipt oracle epoch mismatch")
+    if receipt.get("oracle_identity_sha256") != identity_digest():
+        raise EvalError(f"{case_id}: cross receipt oracle identity hash mismatch")
+
+
 def tree_digest(directory):
     parts = []
     for base, dirs, files in os.walk(directory):
@@ -866,9 +892,18 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
             shutil.rmtree(case_dir, ignore_errors=True)
 
 
+def verify_cross_oracle_row(case_id, row, receipt, receipt_sha, entry):
+    verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, entry)
+
+
 def check_cross_oracle(row, work):
     case_id = row["case_id"]
     receipt, receipt_sha = load_oracle_receipt(case_id)
+    entry = oracle_index().get(case_id)
+    try:
+        verify_cross_oracle_row(case_id, row, receipt, receipt_sha, entry)
+    except EvalError as exc:
+        return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": str(exc), "delegated": False}
     src_dir = os.path.join(FIXTURES_DIR, row["source_dir"])
     if tree_digest(src_dir) != row["source_manifest_sha256"]:
         return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": "source manifest hash mismatch", "delegated": False}
@@ -1181,6 +1216,11 @@ def cmd_check(args):
                     receipt, receipt_sha = load_oracle_receipt(case_id)
                     if receipt_sha != entry["sha256"]:
                         results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": "oracle receipt hash mismatch", "delegated": False})
+                        continue
+                    try:
+                        verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, entry)
+                    except EvalError as exc:
+                        results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": str(exc), "delegated": False})
                         continue
                     if not args.launcher:
                         results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "no_backend", "delegated": False})
@@ -1734,8 +1774,14 @@ def cmd_preflight(args):
             rec_path = os.path.join(ROOT, entry["receipt"])
             check(os.path.exists(rec_path), f"{cid}: cross oracle receipt missing")
             if os.path.exists(rec_path):
-                _, rsha = load_oracle_receipt(cid)
+                rec, rsha = load_oracle_receipt(cid)
                 check(rsha == entry["sha256"], f"{cid}: cross oracle receipt hash mismatch")
+                check(rec.get("oracle_epoch") == ident["oracle_epoch"], f"{cid}: cross oracle epoch mismatch")
+                check(rec.get("oracle_identity_sha256") == ident_sha, f"{cid}: cross oracle identity hash mismatch")
+                try:
+                    verify_cross_receipt_matches_ledger(row, rec, rsha, entry)
+                except EvalError as exc:
+                    check(False, str(exc))
         else:
             check(False, f"{cid}: cross case missing oracle receipt")
     # exclusions

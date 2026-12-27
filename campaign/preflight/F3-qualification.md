@@ -98,9 +98,14 @@ launcher, and compared byte-exact with the Mac oracle receipt:
 
 ## Checks at the candidate SHA
 
-- `make preflight`: OK, negative controls 29/29 (including the F3 cross and swapped-compat
-  controls), active claims F3-02/F3-03.
-- Independent fresh-context review: see `campaign/preflight/F3-independent-review.md`.
+- `make preflight`: OK, negative controls 32/32 (including the F3 cross controls, the cross
+  receipt/source-manifest checks and the TLS-verification-bypass control); no active claims after
+  F3-01..F3-03 were accepted.
+- Independent fresh-context review: PASS WITH CONDITIONS, all resolved —
+  `campaign/preflight/F3-independent-review.md`. Because conditions 1–2 changed
+  `tools/eval/run.py` / `tools/eval/negative_controls.py` (both part of `EVALUATOR_FILES`), the
+  baseline was regenerated and the hosted qualification re-run on the review-fix candidate; the
+  final run, digests and accepted roster are recorded below.
 
 ## Known limits carried forward (not F3 blockers)
 

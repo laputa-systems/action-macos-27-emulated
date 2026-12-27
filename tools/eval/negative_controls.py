@@ -357,6 +357,38 @@ def main():
 
         cross_blocked = {"case_id": cross_id, "status": "blocked", "target": "candidate", "error": "cross_toolchain_not_qualified", "delegated": False}
         ratchet_case("cross_blocked_does_not_count", base_results([cross_blocked]), base_cross, expect_err="regression")
+
+        src_mismatch = cross_pass_entry()
+        src_mismatch["source_manifest_sha256"] = "0" * 64
+        ratchet_case("cross_source_manifest_mismatch_rejected", base_results([src_mismatch]), expect_err="source manifest digest mismatch")
+
+        kind_probe = os.path.join(work, "artifact-kind")
+        os.makedirs(kind_probe, exist_ok=True)
+        for name, blob in (
+            ("host_elf", b"\x7fELF" + b"\x02\x01\x01\x00" + b"\x00" * 24),
+            ("x86_macho", b"\xcf\xfa\xed\xfe" + (0x01000007).to_bytes(4, "little") + b"\x00" * 4 + (2).to_bytes(4, "little") + b"\x00" * 16),
+            ("arm64_macho", b"\xcf\xfa\xed\xfe" + (0x0100000C).to_bytes(4, "little") + b"\x00" * 4 + (2).to_bytes(4, "little") + b"\x00" * 16),
+        ):
+            with open(os.path.join(kind_probe, name), "wb") as f:
+                f.write(blob)
+        run_py = os.path.join(root, "tools", "eval", "run.py")
+        probe = subprocess.run(
+            [sys.executable, "-c",
+             "import importlib.util, sys; spec=importlib.util.spec_from_file_location('run', sys.argv[1]); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); print(','.join(m.artifact_kind(p) for p in sys.argv[2:]))",
+             run_py, os.path.join(kind_probe, "host_elf"), os.path.join(kind_probe, "x86_macho"), os.path.join(kind_probe, "arm64_macho")],
+            capture_output=True, text=True, cwd=root, timeout=60,
+        )
+        ok = probe.returncode == 0 and probe.stdout.strip() == "elf,macho_other,macho_arm64"
+        controls.append(("cross_host_elf_and_wrong_arch_rejected", ok, probe.returncode, probe.stdout.strip()[:160]))
+
+        badcert_id = "cli.net.https_badcert.v1"
+        badcert_path = os.path.join(oracle_dir, badcert_id + ".json")
+        badcert_rec = read_json(badcert_path)
+        badcert_rsha = __import__("hashlib").sha256(open(badcert_path, "rb").read()).hexdigest()
+        bypass_stdout = b"badcert_curl_exit=0\nbadcert_ssl_verify_result=0\nbadcert_rejected=0\n"
+        bypass = valid_pass_entry(cid=badcert_id, rec=badcert_rec, rsha=badcert_rsha)
+        bypass["stdout_sha256"] = __import__("hashlib").sha256(bypass_stdout).hexdigest()
+        ratchet_case("tls_verification_bypass_rejected", base_results([bypass]), expect_err="forged result: stdout hash differs")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

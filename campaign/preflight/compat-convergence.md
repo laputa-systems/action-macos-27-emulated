@@ -20,6 +20,11 @@ means until the migration happens.
 | `src/tls.c` (F3-03) | `gmtime`, `gmtime_r`, `localtime`, `localtime_r`, `timegm`, `tzset` | calendar/TZIF time conversion without `libsystem_c` `gmt_init` → `notify_register_check` → narrow `bootstrap_look_up2` Mach lookup, which blocks in the non-root guest and stalls TLS certificate validation | Darling `libsystem_c` / `libnotify` (`notify_register_check` must return without the per-user launchd Mach round trip, as it does for CF startup in `src/xsh.c`) | TLS certificate validation in the guest runs without the interposer |
 | `src/xsh.c` | `getpwuid`, `getpwuid_r`, `getpwnam`, `getpwnam_r`, `open`, `openat` (only `/dev/fd` `O_NOFOLLOW`) | flat-file passwd lookups (Darling's Directory Services path blocks on a non-root Mach bootstrap lookup) and Darwin `/dev/fd` being a directory rather than a symlink to `/proc/self/fd` | Darling's `libsystem_info` / Directory Services and `launchd` bootstrap path; Darling's `/dev/fd` device/fdesc filesystem | `getpwuid` returns without blocking and `/dev/fd` opens as a directory in Darling natively |
 
+Follow-up hardening recorded by the F3 independent review (non-blocking): `baseline.json` does
+not freeze `compat_sha256` (results are validated against the current repository dylib digest; the
+hosted artifacts anchor it per run). A later epoch should add the compat digest to the baseline so
+swapping the dylib and `binary.sha256` together cannot satisfy both.
+
 Fixed items already decided: identity aliasing is an explicit recorded policy, not a claim of
 Darwin 27 equivalence; page-size virtualization is partial (see below); no real workload relies on
 undocumented interposer side effects. F3-03 added `tls.c` (time functions) and the DNS client in

@@ -7,7 +7,7 @@
 Milestone: F3 — Cross-toolchain and packaging. **Owner approval recorded 2026-12-27**: principal
 review `6e41e7af` relayed in Chief of Staff request `14583b30-7d46-4826-affd-0a4d14871ba0`
 ("F3 is awaiting approval. I would approve it with the expanded cross-compilation scope above.")
-→ F3 `approved` in `campaign/approved.tsv`; F3-01 claimed. F2 is qualified (run 52029317226 at
+→ F3 `approved` in `campaign/approved.tsv`; F3-01..F3-03 accepted. F2 is qualified (run 52029317226 at
 `bd1bb15`; baseline `runtime 48/52 (cli 45/45, packaging 3/4, services 0/1, swift 0/2)`, `host
 14/14`, `cross 0/1`; `F2-qualification.md`).
 
@@ -39,10 +39,10 @@ must fail the gate.
 | case ID | state at F3 start | gate | what it needs |
 |---|---|---|---|
 | `packaging.tar_roundtrip.v1` | **pass_native on both hosted runners** (final run 52051963836 at `6f74c89`) (run 52046799194 at `927b10a`): root cause was an out-of-bounds `write(fd, pad, 1024)` on a 512-byte buffer in `pkg_probe.c` (uninitialized stack bytes in the trailing zero blocks). Fixed to two 512-byte writes, fixture rebuilt, receipt re-recorded (`tar_sha256 4e40c0ed…`), baseline regenerated. | F3 | closed |
-| `cli.net.dns_public.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (`c4e44f1`/`f0a7009`: in-process DNS client over `/etc/resolv.conf`); dev container oracle-exact; hosted requalification pending | F3 | `getaddrinfo("github.com", "443", AF_UNSPEC/SOCK_STREAM)` resolves (IPv4 present), `AI_NUMERICHOST` still rejects a hostname and accepts an IPv4 literal. Currently Darling's `getaddrinfo` delegates non-hosts/non-localhost names to a resolver whose `nsswitch.conf`/`resolv.conf` symlinks dangle in the guest image, so it hangs. Needs a real resolver path in the guest (host resolver passthrough or guest `/etc/resolv.conf`/`nsswitch` population) as a general Darwin behavior. |
-| `cli.net.https_cert.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (`tls.c` time functions unblock certificate validation; verification uses guest CA bundle); dev container oracle-exact; hosted requalification pending | F3 | HTTPS GET to `https://github.com/` through the guest: `curl` exit 0, HTTP status 200, `ssl_verify_result=0` with the system trust store. Needs working DNS/connect/TLS/cert verification in the guest (Darling's Security/Keychain trust or a documented CA bundle path). |
-| `cli.net.https_badcert.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (validation still rejects `wrong.host.badssl.com`, curl exit 60; no bypass); dev container oracle-exact; hosted requalification pending | F3 | Certificate validation must reject `https://wrong.host.badssl.com/` with curl exit 60 (`ssl_verify_result=1`). Guards against a shortcut that disables TLS verification to make `https_cert` pass. |
-| `cli.net.download_pinned.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (DNS+TLS work; pinned 23,699,056 B XSH release verifies in guest); dev container oracle-exact; hosted requalification pending | F3 | Download the pinned XSH release asset (`23,699,056` bytes, sha256 `0db586ff…`) inside the guest via `curl -L`, verify length and SHA-256 with CommonCrypto in the probe (`download_ok=1`). A dependency download as CI actually performs it. |
+| `cli.net.dns_public.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (`c4e44f1`/`f0a7009`: in-process DNS client over `/etc/resolv.conf`) | F3 | `getaddrinfo("github.com", "443", AF_UNSPEC/SOCK_STREAM)` resolves (IPv4 present), `AI_NUMERICHOST` still rejects a hostname and accepts an IPv4 literal. Currently Darling's `getaddrinfo` delegates non-hosts/non-localhost names to a resolver whose `nsswitch.conf`/`resolv.conf` symlinks dangle in the guest image, so it hangs. Needs a real resolver path in the guest (host resolver passthrough or guest `/etc/resolv.conf`/`nsswitch` population) as a general Darwin behavior. |
+| `cli.net.https_cert.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (`tls.c` time functions unblock certificate validation; verification uses guest CA bundle) | F3 | HTTPS GET to `https://github.com/` through the guest: `curl` exit 0, HTTP status 200, `ssl_verify_result=0` with the system trust store. Needs working DNS/connect/TLS/cert verification in the guest (Darling's Security/Keychain trust or a documented CA bundle path). |
+| `cli.net.https_badcert.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (validation still rejects `wrong.host.badssl.com`, curl exit 60; no bypass) | F3 | Certificate validation must reject `https://wrong.host.badssl.com/` with curl exit 60 (`ssl_verify_result=1`). Guards against a shortcut that disables TLS verification to make `https_cert` pass. |
+| `cli.net.download_pinned.v1` | **pass_native on both hosted runners** (run 52051963836 at `6f74c89`); was **fixed in F3-03** (DNS+TLS work; pinned 23,699,056 B XSH release verifies in guest) | F3 | Download the pinned XSH release asset (`23,699,056` bytes, sha256 `0db586ff…`) inside the guest via `curl -L`, verify length and SHA-256 with CommonCrypto in the probe (`download_ok=1`). A dependency download as CI actually performs it. |
 
 Oracle receipts for the four outbound cases are recorded on the macOS oracle host
 (`campaign/cases/oracle/cli.net.{dns_public,https_cert,https_badcert,download_pinned}.v1.json`).
@@ -80,9 +80,9 @@ host-run instead of guest-run, source-manifest mismatch) are required before the
 
 | unit | depends | owner scope | closing set | acceptance |
 |---|---|---|---|---|
-| F3-01 (claimed) | F2-06 (accepted) | `toolchain/`, `campaign/preflight/compat-convergence.md` | Zig provenance pin (`toolchain/zig.lock.tsv`, `verify_zig.sh`, `zigcc`), Rust cross target pin, XSH cross-build recipe, compat convergence plan | `toolchain/` files pinned+verified; `zigcc` wrapper builds `buildproj` to ARM64 Mach-O matching oracle; Rust target and XSH build recipe recorded with exact commands; convergence plan in preflight; no Apple content. |
-| F3-02 | F3-01 | `qualification/artifacts/` | `build.c_project.hello.v1`, `build.rust_mixed_proc_macro.v1`, `build.xsh_release.v1` end-to-end; evaluator candidate cross path; `packaging.tar_roundtrip.v1` fix | Cross cases pass_cross on both runners with host cross-build + guest execution + native oracle receipts; tar roundtrip pass_native; cross negative controls. |
-| F3-03 | F3-01 | `runtime/network/`, `runtime/compat/src/dns.c`, `runtime/compat/src/tls.c` | `cli.net.dns_public.v1`, `cli.net.https_cert.v1`, `cli.net.https_badcert.v1`, `cli.net.download_pinned.v1` | All four pass_native on both runners; no TLS-verification bypass; evaluator/launcher timeout pass-through for outbound rows. |
+| F3-01 (accepted) | F2-06 (accepted) | `toolchain/`, `campaign/preflight/compat-convergence.md` | Zig provenance pin (`toolchain/zig.lock.tsv`, `verify_zig.sh`, `zigcc`), Rust cross target pin, XSH cross-build recipe, compat convergence plan | `toolchain/` files pinned+verified; `zigcc` wrapper builds `buildproj` to ARM64 Mach-O matching oracle; Rust target and XSH build recipe recorded with exact commands; convergence plan in preflight; no Apple content. |
+| F3-02 (accepted) | F3-01 | `qualification/artifacts/` | `build.c_project.hello.v1`, `build.rust_mixed_proc_macro.v1`, `build.xsh_release.v1` end-to-end; evaluator candidate cross path; `packaging.tar_roundtrip.v1` fix | Cross cases pass_cross on both runners with host cross-build + guest execution + native oracle receipts; tar roundtrip pass_native; cross negative controls. |
+| F3-03 (accepted) | F3-01 | `runtime/network/`, `runtime/compat/src/dns.c`, `runtime/compat/src/tls.c` | `cli.net.dns_public.v1`, `cli.net.https_cert.v1`, `cli.net.https_badcert.v1`, `cli.net.download_pinned.v1` | All four pass_native on both runners; no TLS-verification bypass; evaluator/launcher timeout pass-through for outbound rows. |
 
 Coordinator-mediated paths: `tools/eval/**`, `campaign/**`, `runtime/loader/**`, `launcher/**`,
 `runtime/compat/bin/**`, `runtime/compat/binary.sha256`, baseline. Workers never edit those.
@@ -98,9 +98,13 @@ Coordinator-mediated paths: `tools/eval/**`, `campaign/**`, `runtime/loader/**`,
 3. Packaging + outbound networking: `packaging.tar_roundtrip.v1`, `cli.net.dns_public.v1`,
    `cli.net.https_cert.v1`, `cli.net.https_badcert.v1`, `cli.net.download_pinned.v1` all
    `pass_native` on both runners (oracle-exact).
-4. Host cases 14/14 `pass_host`; `make preflight` OK; negative controls green including new F3
-   controls: substituted ELF cross artifact rejected, host-run cross artifact rejected, modified
-   cross source tree rejected, TLS-verification-bypass output rejected.
+4. Host cases 14/14 `pass_host`; `make preflight` OK; negative controls green including the F3
+   controls in `tools/eval/negative_controls.py`: `cross_elf_substitution_rejected`,
+   `cross_artifact_swapped_rejected`, `cross_forged_stdout_rejected`,
+   `cross_forged_receipt_rejected`, `cross_delegated_rejected`, `cross_blocked_does_not_count`,
+   `cross_source_manifest_mismatch_rejected`, `cross_host_elf_and_wrong_arch_rejected`
+   (host ELF / x86_64 Mach-O / arm64 Mach-O artifact classification), and
+   `tls_verification_bypass_rejected` (a fabricated badcert "verification off" stdout is rejected).
 5. Evaluator recompute on the exact integrated candidate SHA (`make check --suite all`,
    `make ratchet ... --update` after a full sweep, `make gate PHASE=F3`); artifacts under
    `campaign/preflight/f3-runs/<run-id>/`; independent fresh-context review at the F3 gate.
@@ -143,7 +147,7 @@ Earlier run **52040715484** at `a5359c0` was cancelled after the evaluator hung 
 60 s outbound case: the evaluator killed the launcher's process group at its own timeout while a
 detached guest child still held the output pipes (`proc.communicate()` blocked). Fixed by giving
 the launcher its row timeout and the evaluator a +15 s grace plus a bounded drain/kill in
-`run_process`. F3-03 remains claimed.
+`run_process`. F3-03 was still claimed at that candidate; it is accepted after the F3-03 integration (see below).
 
 ## F3-03 integration (compat dylib rebuilt)
 

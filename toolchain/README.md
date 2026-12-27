@@ -89,7 +89,9 @@ pinned `laputa-systems/xsh@cbfcff17…` release binary on Linux arm64:
 - Link stubs: the final link needed `-framework Security -framework CoreFoundation -liconv`; Zig has
   only `libSystem.tbd`, so `toolchain/darwin-stubs` provides text TBD stubs with no Apple content.
 - Mac oracle receipt: `campaign/cases/oracle/build.xsh_release.v1.json` (native nightly build on the
-  Mac oracle, `run_argv ["./out/workload.xsh"]`, artifact sha256 `ade0f7b1…`).
+  Mac oracle, `run_argv ["./out/workload.xsh"]`; cross oracle receipts do not carry an artifact hash
+  field — candidate artifact digests are recorded per run in the results file, e.g. 51,949,056 B
+  (24.04) / 51,948,592 B (26.04) Mach-O arm64 in run 52051963836).
 
 ## Open F3-01/F3-02 items
 

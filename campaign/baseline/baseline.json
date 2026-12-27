@@ -77,7 +77,7 @@
       "packaging.tar_roundtrip.v1"
     ]
   },
-  "candidate_sha": "6f74c89bd6516e40a8dac423dfcd868aa7425928",
+  "candidate_sha": null,
   "corpus_sha256": "d83b4b7f7eafca7844e32912ad734937a2ca97078100ba43b25173c117e9a635",
   "denominator": {
     "cross": [
@@ -169,7 +169,7 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "803323237b6ddf551b1db948cb70099c8bb8402825a91f288fbfc1cda3765ef8",
+  "evaluator_sha256": "ecf5a0bd750cff479a03aa8c3a962208856d5a43084d71fdeb943a9a780a2e9a",
   "fixtures_manifest_sha256": "cb3148ccc94b5acfc6613da603556adf677517647fefa5b68ce0a464a1f2bf54",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
