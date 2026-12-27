@@ -21,7 +21,6 @@
 
 typedef int (*fclonefileat_fn)(int, int, const char *, uint32_t);
 typedef int (*clonefileat_fn)(int, const char *, int, const char *, uint32_t);
-typedef int (*openat_fn)(int, const char *, int, ...);
 typedef int (*unlinkat_fn)(int, const char *, int);
 typedef ssize_t (*fgetxattr_fn)(int, const char *, void *, size_t, uint32_t, int);
 typedef int (*fsetxattr_fn)(int, const char *, const void *, size_t, uint32_t, int);
@@ -30,7 +29,6 @@ typedef int (*ftruncate_fn)(int, off_t);
 
 static fclonefileat_fn real_fclonefileat;
 static clonefileat_fn real_clonefileat;
-static openat_fn real_openat;
 static unlinkat_fn real_unlinkat;
 static fgetxattr_fn real_fgetxattr;
 static fsetxattr_fn real_fsetxattr;
@@ -42,13 +40,12 @@ static int compat_clone_resolve(void) {
         return 0;
     real_fclonefileat = (fclonefileat_fn)dlsym(RTLD_NEXT, "fclonefileat");
     real_clonefileat = (clonefileat_fn)dlsym(RTLD_NEXT, "clonefileat");
-    real_openat = (openat_fn)dlsym(RTLD_NEXT, "openat");
     real_unlinkat = (unlinkat_fn)dlsym(RTLD_NEXT, "unlinkat");
     real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
     real_fsetxattr = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
     real_pread = (pread_fn)dlsym(RTLD_NEXT, "pread");
     real_ftruncate = (ftruncate_fn)dlsym(RTLD_NEXT, "ftruncate");
-    if (real_fclonefileat == NULL || real_clonefileat == NULL || real_openat == NULL ||
+    if (real_fclonefileat == NULL || real_clonefileat == NULL ||
         real_unlinkat == NULL || real_fgetxattr == NULL || real_fsetxattr == NULL ||
         real_pread == NULL || real_ftruncate == NULL) {
         errno = ENOSYS;
@@ -150,7 +147,7 @@ static int compat_clone_file(int src, int dst_dir, const char *dst_path, uint32_
     int dst = -1;
     int cloned = real_fclonefileat(src, dst_dir, dst_path, flags);
     if (cloned == 0) {
-        dst = real_openat(dst_dir, dst_path, O_RDWR | O_CLOEXEC, 0);
+        dst = openat(dst_dir, dst_path, O_RDWR | O_CLOEXEC, 0);
         if (dst < 0) {
             int saved = errno;
             real_unlinkat(dst_dir, dst_path, 0);
@@ -159,9 +156,10 @@ static int compat_clone_file(int src, int dst_dir, const char *dst_path, uint32_
         }
     } else {
         int saved = errno;
-        if (saved != ENOTSUP && saved != EOPNOTSUPP && saved != ENOSYS && saved != EXDEV)
+        if (saved != ENOTSUP && saved != EOPNOTSUPP && saved != ENOSYS && saved != EXDEV &&
+            saved != ENAMETOOLONG && saved != ENOENT)
             return -1;
-        dst = real_openat(dst_dir, dst_path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+        dst = openat(dst_dir, dst_path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
         if (dst < 0)
             return -1;
         if (compat_copy_data(src, dst, status.st_size) != 0) {
@@ -191,7 +189,7 @@ int clonefileat(int src_dir, const char *src_path, int dst_dir, const char *dst_
     if (compat_clone_resolve() != 0)
         return -1;
     int open_flags = O_RDONLY | O_CLOEXEC | (flags & 0x0002 ? O_NOFOLLOW : 0);
-    int src = real_openat(src_dir, src_path, open_flags, 0);
+    int src = openat(src_dir, src_path, open_flags, 0);
     if (src < 0)
         return -1;
     int result = compat_clone_file(src, dst_dir, dst_path, flags);

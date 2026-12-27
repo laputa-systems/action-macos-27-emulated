@@ -46,25 +46,80 @@ static execve_fn real_execve;
 extern unsigned long compat_ignored_signals(void);
 extern char **environ;
 
-static char *const *compat_env_with_ignored(char *const envp[], char *storage[], int capacity,
-                                            char entry[], size_t entry_size) {
-    unsigned long mask = compat_ignored_signals();
-    if (mask == 0 || envp == NULL)
+/* Guest children must keep the compat layer and any inherited ignored-signal
+   state when a caller replaces the environment. ptytest spawns shells with a
+   hermetic environment; without these entries the child runs without the
+   launchd shim and hangs on startup. */
+#define COMPAT_ENV_CAPACITY 256
+#define COMPAT_ENV_ENTRIES 4
+#define COMPAT_ENV_ENTRY_SIZE 1024
+
+struct compat_env_buffer {
+    char *storage[COMPAT_ENV_CAPACITY];
+    char entries[COMPAT_ENV_ENTRIES][COMPAT_ENV_ENTRY_SIZE];
+    int used;
+};
+
+static char compat_library_path[1024];
+static int compat_flat_namespace;
+
+__attribute__((constructor)) static void compat_env_capture(void) {
+    const char *inserted = getenv("DYLD_INSERT_LIBRARIES");
+    if (inserted != NULL && inserted[0] != '\0' && inserted[0] != '.' &&
+        strlen(inserted) < sizeof compat_library_path) {
+        strcpy(compat_library_path, inserted);
+        const char *flat = getenv("DYLD_FORCE_FLAT_NAMESPACE");
+        compat_flat_namespace = flat != NULL && strcmp(flat, "1") == 0;
+    }
+}
+
+static int compat_env_has(char *const envp[], int count, const char *prefix) {
+    size_t length = strlen(prefix);
+    for (int i = 0; i < count; i++) {
+        if (strncmp(envp[i], prefix, length) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+static char *const *compat_env_with_ignored(char *const envp[], struct compat_env_buffer *buffer) {
+    if (envp == NULL)
         return envp;
     int count = 0;
-    while (envp[count] != NULL) {
-        if (strncmp(envp[count], "DARLING_COMPAT_IGNORED_SIGNALS=", 31) == 0)
-            return envp;
-        if (count >= capacity - 2)
-            return envp;
+    while (envp[count] != NULL && count < COMPAT_ENV_CAPACITY - COMPAT_ENV_ENTRIES - 1)
         count++;
-    }
+    if (envp[count] != NULL)
+        return envp;
+    unsigned long mask = compat_ignored_signals();
+    int need_ignored = mask != 0 && !compat_env_has(envp, count, "DARLING_COMPAT_IGNORED_SIGNALS=");
+    int need_library = compat_library_path[0] != '\0' &&
+                       !compat_env_has(envp, count, "DYLD_INSERT_LIBRARIES=");
+    int need_flat = compat_library_path[0] != '\0' && compat_flat_namespace &&
+                    !compat_env_has(envp, count, "DYLD_FORCE_FLAT_NAMESPACE=");
+    int extra = need_ignored + need_library + need_flat;
+    if (extra == 0)
+        return envp;
     for (int i = 0; i < count; i++)
-        storage[i] = (char *)envp[i];
-    snprintf(entry, entry_size, "DARLING_COMPAT_IGNORED_SIGNALS=%lx", mask);
-    storage[count] = entry;
-    storage[count + 1] = NULL;
-    return (char *const *)storage;
+        buffer->storage[i] = (char *)envp[i];
+    int at = count;
+    buffer->used = 0;
+    if (need_ignored) {
+        snprintf(buffer->entries[buffer->used], COMPAT_ENV_ENTRY_SIZE,
+                 "DARLING_COMPAT_IGNORED_SIGNALS=%lx", mask);
+        buffer->storage[at++] = buffer->entries[buffer->used++];
+    }
+    if (need_library) {
+        snprintf(buffer->entries[buffer->used], COMPAT_ENV_ENTRY_SIZE,
+                 "DYLD_INSERT_LIBRARIES=%s", compat_library_path);
+        buffer->storage[at++] = buffer->entries[buffer->used++];
+    }
+    if (need_flat) {
+        snprintf(buffer->entries[buffer->used], COMPAT_ENV_ENTRY_SIZE,
+                 "DYLD_FORCE_FLAT_NAMESPACE=1");
+        buffer->storage[at++] = buffer->entries[buffer->used++];
+    }
+    buffer->storage[at] = NULL;
+    return (char *const *)buffer->storage;
 }
 static fgetxattr_fn real_fgetxattr;
 static setxattr_fn real_setxattr;
@@ -300,10 +355,9 @@ int posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *
         return ENOSYS;
     if (compat_is_hdiutil(path))
         return compat_spawn_emulated(pid, argv);
-    char *storage[256];
-    char entry[64];
-    char *const *env = compat_env_with_ignored(envp, storage, 256, entry, sizeof entry);
-    return real_posix_spawn(pid, path, file_actions, attrp, argv, (char *const *)env);
+    struct compat_env_buffer buffer;
+    char *const *env = compat_env_with_ignored(envp, &buffer);
+    return real_posix_spawn(pid, path, file_actions, attrp, argv, env);
 }
 
 int posix_spawnp(pid_t *pid, const char *file, const posix_spawn_file_actions_t *file_actions,
@@ -312,10 +366,9 @@ int posix_spawnp(pid_t *pid, const char *file, const posix_spawn_file_actions_t 
         return ENOSYS;
     if (compat_is_hdiutil(file))
         return compat_spawn_emulated(pid, argv);
-    char *storage[256];
-    char entry[64];
-    char *const *env = compat_env_with_ignored(envp, storage, 256, entry, sizeof entry);
-    return real_posix_spawnp(pid, file, file_actions, attrp, argv, (char *const *)env);
+    struct compat_env_buffer buffer;
+    char *const *env = compat_env_with_ignored(envp, &buffer);
+    return real_posix_spawnp(pid, file, file_actions, attrp, argv, env);
 }
 
 int execv(const char *path, char *const argv[]) {
@@ -327,10 +380,8 @@ int execv(const char *path, char *const argv[]) {
             argc++;
         _exit(compat_hdiutil_run(argc, argv));
     }
-    char *storage[256];
-    char entry[64];
-    char *const *env = compat_env_with_ignored((char *const *)environ, storage, 256, entry,
-                                                sizeof entry);
+    struct compat_env_buffer buffer;
+    char *const *env = compat_env_with_ignored((char *const *)environ, &buffer);
     if (env != (char *const *)environ)
         return real_execve(path, argv, env);
     return real_execv(path, argv);
@@ -345,10 +396,8 @@ int execvp(const char *file, char *const argv[]) {
             argc++;
         _exit(compat_hdiutil_run(argc, argv));
     }
-    char *storage[256];
-    char entry[64];
-    char *const *env = compat_env_with_ignored((char *const *)environ, storage, 256, entry,
-                                                sizeof entry);
+    struct compat_env_buffer buffer;
+    char *const *env = compat_env_with_ignored((char *const *)environ, &buffer);
     if (env == (char *const *)environ)
         return real_execvp(file, argv);
     if (strchr(file, '/') != NULL)
@@ -392,8 +441,7 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
             argc++;
         _exit(compat_hdiutil_run(argc, argv));
     }
-    char *storage[256];
-    char entry[64];
-    char *const *env = compat_env_with_ignored(envp, storage, 256, entry, sizeof entry);
-    return real_execve(path, argv, (char *const *)env);
+    struct compat_env_buffer buffer;
+    char *const *env = compat_env_with_ignored(envp, &buffer);
+    return real_execve(path, argv, env);
 }

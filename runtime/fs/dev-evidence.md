@@ -1,3 +1,109 @@
+# F4-05 fs/PTY capability development evidence
+
+Development-only evidence collected 2026-12-27 on the macos27 campaign lanes. It
+changes no fixture, oracle, evaluator, baseline or manifest; hosted runner runs
+are tracked under `campaign/preflight/f4-runs/` by the coordinator. Root-cause
+notes and the per-interposer convergence rows live in
+`campaign/preflight/compat-convergence.md`; the upstream Darling proposals are
+in `runtime/fs/darling-patch/README.md`; the compat source table is in
+`runtime/compat/README.md`.
+
+## Root causes found against pinned XSH `cbfcff17` and Darling `4f16480bc4`
+
+1. **Termios PTY master (xshi_cli terminal_storm, ptytest cluster).** The
+   previous `termios.c` forced `tcgetattr(master) = ENOTTY` for every PTY
+   master. A native macOS 27.3 arm64 probe shows Darwin returns `-1/ENOTTY`
+   only for a `posix_openpt` master whose slave has never been opened; once
+   the slave is opened (`openpty` always does) `tcgetattr(master)` returns 0
+   and reflects the slave termios (`cli.process.pty` still expects `-1`
+   before the slave is opened, `isatty(master)=1`). The compat layer now
+   tracks opened slave names per process (`openpty` plus `open`/`openat`) and
+   returns ENOTTY only until then.
+2. **ACL API (fs_transfer macos ACL tests).** Darling `acl_set_file` reached
+   `chmodx_np` -> `__chmod_extended` and returned `EPERM` because
+   `sys_fchmod_extended` returns early for the `KAUTH_UID_NONE`/`KAUTH_GID_NONE`
+   sentinel pair and the extended stat calls always report `xsec_size=0`.
+   `src/acl.c` stores the `kauth_filesec` binary (`acl_copy_ext_native`) in the
+   hidden `com.apple.compat.acl` xattr and reconstructs the `acl_t`.
+3. **BSD flags on symlinks and birthtime (fs_transfer immutable/clone/umask).**
+   `futimens` never applied Darwin's mtime-before-birthtime rule and Darling
+   ignores `fsetattrlist(ATTR_CMN_CRTIME)`; symlink `st_flags` were never
+   reported or stored (Linux cannot set user xattrs on symlinks); `getumask()`
+   is missing. `src/fsmeta.c` stores birthtime/the CRTIME in the hidden
+   `com.apple.compat.birthtime` attribute, keeps symlink flags in a hidden
+   parent-directory attribute keyed by link name, wraps `stat`/`fstat`/
+   `lstat`/`fstatat` to surface both, and exports `getumask()` from
+   `/proc/self/status`.
+4. **O_SYMLINK descriptor calls and named forks (fs_transfer tree/policy).**
+   Darling maps `O_SYMLINK` to Linux `O_PATH|O_NOFOLLOW`, where
+   `fgetxattr`/`fsetxattr`/`fremovexattr` and `futimens` return `EBADF`;
+   `src/xattrfds.c` retries path-based calls with `XATTR_NOFOLLOW` and hides
+   `com.apple.compat.*` from the guest xattr list. Darwin's
+   `<path>/..namedfork/rsrc` is a 404/ENOTDIR on Linux; `src/xsh.c` opens a
+   readable snapshot of `com.apple.ResourceFork` instead.
+5. **Clone and resource fork (fs_transfer macos::a_clone...).**
+   `FICLONE` is unsupported on the hosted ext4/overlay host and Darling's
+   `fclonefileat` neither copies the resource fork on a working FICLONE nor
+   handles its absence; `src/clone.c` uses FICLONE when available and
+   otherwise copies data plus the ResourceFork attribute in chunks.
+6. **exFAT volume for hdiutil (xshi_cli copies_and_moves...).** Darling
+   `hdiutil` implements only attach/detach and an unprivileged Linux container
+   cannot mount an image; `src/exfat.c` emulates `hdiutil create/attach/detach`
+   (sparse image plus marked mountpoint directory) and makes `renameatx_np`
+   report EXDEV across the marked boundary and ENOTSUP for `RENAME_EXCL`/
+   `RENAME_SWAP` inside it (so `Session::start` fails with `Unsupported` like
+   Darwin exFAT and xshi takes the direct-copy/lossy-move paths).
+
+7. **Deep dirfd-relative paths (fs_transfer iterative transfer).** Darling's
+   `vchroot_expand` expands every dirfd-relative path into its 4096-byte
+   `char path[4096]` buffer and returns `ENOENT`/`ENAMETOOLONG` once the
+   expanded absolute path exceeds it; native openat(2) resolves each
+   component relative to the dirfd without that expansion. `src/xsh.c`'s
+   `openat`/`mkdirat` and `src/fsmeta.c`'s `fstatat` fall back to raw Linux
+   syscalls (`src/linuxsys.h`) when the Darling call fails with
+   `ENOENT`/`ENAMETOOLONG` on a non-absolute path with a dirfd, and
+   `src/clone.c` treats `ENAMETOOLONG`/`ENOENT` from `fclonefileat` like
+   `ENOTSUP` and creates the destination through the interposed `openat`
+   before copying data and the resource fork. Verified in the dev container
+   with `deepprobe` (64 nested dirs via `mkdirat`/`openat`: all created and
+   opened through 4160 path bytes) and the `fs_transfer`
+   `engine::iterative_transfer_preserves_a_tree_beyond_the_path_limit` test
+   (passes, 1.84 s).
+8. **Hermetic child environments (ptytest cluster).** `laputa-ptytest` builds
+   a fresh environment for each spawned shell without inheriting
+   `DYLD_INSERT_LIBRARIES`; under Darling those children therefore run
+   without the compat layer and hang in Directory Services/launchd startup,
+   producing empty PTY captures. `src/exfat.c`'s `posix_spawn`/
+   `posix_spawnp`/`execv`/`execvp`/`execve` wrappers append the captured
+   absolute `DYLD_INSERT_LIBRARIES` and `DYLD_FORCE_FLAT_NAMESPACE=1` (and
+   the inherited ignored-signal marker) when the caller's envp lacks them.
+   With this and the `termios.c` slave-open tracking, the whole
+   `core_compat_extra::pty::*` cluster (28 IDs) passes in the dev container
+   (27/28 in one parallel run; the remaining `btop_replay_updates_after_
+   resize_and_quits_with_restored_terminal` assertion passed standalone in
+   1.36 s and in the container re-run, i.e. load-sensitive).
+
+## Hosted runner runs (`f4-xsh-debug.yml`, ubuntu-26.04-arm)
+
+| run | lane SHA | case | outcome | note |
+|---|---|---|---|---|
+| 52105343484 | 72a1832 (before F4-05) | `fs_transfer.v1` | 76/85, 9 failed | ACL, immutable flags, clone, policy matrix, tree, hardlink, iterative |
+| 52105343484 | 72a1832 | `xshi_cli.v1` | 13/16, 3 failed | terminal_storm tcgetattr ENOTTY (2) + hdiutil volume |
+| 52112638901 | cdcce9e (first F4-05 commit) | `fs_transfer.v1` | 83/85, 2 failed | only iterative + sync_read_only |
+| 52112638901 | cdcce9e | `xshi_cli.v1` | 15/16, 1 failed | `an_inherited_ignored_hangup_stays_ignored_in_raw_mode` (ignored SIGHUP lost across exec) |
+| 52112638901 | cdcce9e | `core_compat_extra.v1` | 22 passed/18 failed/2 skipped | all failing IDs are `pty::*` (hermetic env + termios) |
+| 52115990872 | 51f0c2e | `fs_transfer.v1` | 84/85, 1 failed | iterative still failed: raw openat fallback used x86 `O_DIRECTORY`/`O_NOFOLLOW` values on aarch64 |
+| 52115990872 | 51f0c2e | `xshi_cli.v1` | 16/16 pass | `copies_and_moves...` and both terminal_storm IDs pass |
+| 52115990872 | 51f0c2e | `core_compat_extra.v1` | 20 passed/20 failed/2 skipped | ptytest children still lacked DYLD env (env injection added afterwards) |
+
+After the `linuxsys.h` flag fix, `clone.c` deep-path fallback and DYLD env
+injection, the dev container reproduces `fs_transfer`
+`engine::iterative_transfer_preserves_a_tree_beyond_the_path_limit` passing
+(0.78–1.84 s) and the `pty::*` cluster passing (see above). Hosted re-run
+evidence is recorded by the coordinator in `campaign/preflight/f4-runs/`.
+
+---
+
 # F2-01 pagesize development evidence
 
 Development-only evidence collected on 2026-12-26 in local Docker context `ctrs` on an arm64
