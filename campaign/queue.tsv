@@ -33,7 +33,7 @@ F6-02	F6	F6-01	experiments/	Runtime footprint/setup/throughput/CI wall-time qual
 F7-01	F7	F6-02	release/	Signed release, lockfile, SBOM, immutable pin and rollback	proposed
 F7-02	F7	F7-01	integration/	Per-workload shadow evidence and owner-approved migration	proposed
 F8-01	F8	F7-02	maintenance/	Native oracle residuals, upgrade checks, hosted runner elimination audit	proposed
-F4-05	F4	F4-01	runtime/compat/src/,runtime/fs/	Darling capability gaps exposed by frozen XSH suite IDs: clonefile/resource forks/ACLs/immutable flags, PTY termios, hdiutil volume; Darling-side fixes or compat interposers with convergence rows and upstream patch proposals	claimed
+F4-05	F4	F4-01	runtime/compat/src/,runtime/fs/	Darling capability gaps exposed by frozen XSH suite IDs: clonefile/resource forks/ACLs/immutable flags, PTY termios, hdiutil volume; Darling-side fixes or compat interposers with convergence rows and upstream patch proposals	accepted
 F4-06	F4	F4-02	qualification/usr/,runtime/loader/	usr.suite.library_bootstrap.v1 hang diagnosis after in-guest download (driver/xsh under Darling); fix or record blocker	claimed
 F4-08	F4	F4-02	runtime/compat/src/,runtime/services/	usr.suite.sync_fresh_home.v1 capability gaps in non-root Darling: xcrun/git + Homebrew bootstrap, sw_vers identity, CoreServices/ColorSync/Security for Bun, hdiutil disk images, launchctl gui domain bootstrap, python3 sqlite3/ssl smoke	claimed
 F4-07	F4	F4-01	runtime/compat/src/,runtime/loader/,runtime/process/	XSH Rust integration/socket/PTY capability gaps: AF_UNIX full-backlog refusal, scripts-stdlib clusters (xcrun git, PTY env/cp, fs copy/watch/durability, 2m timeouts), integration libc_hygiene recheck	claimed
