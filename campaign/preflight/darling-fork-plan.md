@@ -164,3 +164,11 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
 - Fix on fork master `37e8f8deb75aee580259496b137a369000671d34` (`ci: use ninja and whole-module
   swift builds like upstream CI`): install `ninja-build`, configure with `-G Ninja
   -DDARLING_SWIFT_WMO=ON`; pin advanced to `37e8f8d`. Attempt 4 re-dispatched.
+- D1b attempt 4 (run 52171089820 at `37e8f8d`, Ninja + `DARLING_SWIFT_WMO=ON`): the **full build
+  ran to completion** (Build 21:07→21:58Z, ~51 min; swift overlays, OpenSwiftUI, all components)
+  and `cmake --install` staged the `/opt/darling` tree; the job then failed only in the packaging
+  step because the script's `cat artifacts.sha256` looked in the wrong directory (the file was
+  written under `$RUNNER_TEMP`). Fix on fork master
+  `9b3855cdec3f61121a343eafec53af89f92c960a` (`ci: cat the artifacts checksum from its staged
+  path`); pin advanced to `9b3855c`. Attempt 5 re-dispatched (Kache store from attempt 4 saved
+  for reuse).
