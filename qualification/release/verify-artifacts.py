@@ -6,6 +6,8 @@ archive (xsh, xshi -> xsh, xsht with uid/gid 0 and mtime 0), SHA256SUMS, and the
 core script archive with its generated applet manifest.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import json
@@ -27,8 +29,9 @@ def sha256_file(path: pathlib.Path) -> str:
     return sha256_bytes(path.read_bytes())
 
 
-def check_sidecar(artifact: pathlib.Path) -> None:
-    sidecar = artifact.with_name(artifact.name + ".sha256")
+def check_sidecar(artifact: pathlib.Path, sidecar: pathlib.Path | None = None) -> None:
+    if sidecar is None:
+        sidecar = artifact.with_name(artifact.name + ".sha256")
     if not sidecar.exists():
         raise SystemExit(f"missing sidecar {sidecar}")
     expected = f"{sha256_file(artifact)}  {artifact.name}\n"
@@ -87,10 +90,13 @@ def check_core(archive: pathlib.Path, core_root: pathlib.Path) -> list[str]:
         if manifest.get("generated_by") != "dev/release.xsh":
             raise SystemExit(f"{archive}: unexpected applets.json generator")
         for applet in manifest["applets"]:
-            if applet["source"] not in names:
-                raise SystemExit(f"{archive}: manifest applet source {applet['source']} missing")
+            installed = "core/" + applet["name"]
+            if installed not in names:
+                raise SystemExit(f"{archive}: manifest applet {applet['source']} installed as {installed} missing")
+            if not applet["source"] == installed + ".xsh":
+                raise SystemExit(f"{archive}: applet {applet['source']} does not match installed {installed}")
         for library in manifest["libraries"]:
-            if library not in names:
+            if "core/" + library not in names:
                 raise SystemExit(f"{archive}: manifest library {library} missing")
         return names
 
@@ -118,9 +124,10 @@ def main() -> int:
             raise SystemExit(f"artifact not executable: {artifact}")
         check_sidecar(artifact)
     core_archive = dist / f"core-{tag}.tar.xz"
+    core_sidecar = dist / f"core-{tag}.sha256"
     platform_archive = dist / f"xsh-{tag}-{TRIPLE}.tar.xz"
-    expected += [core_archive.name, core_archive.name + ".sha256", platform_archive.name, "SHA256SUMS"]
-    check_sidecar(core_archive)
+    expected += [core_archive.name, core_sidecar.name, platform_archive.name, "SHA256SUMS"]
+    check_sidecar(core_archive, core_sidecar)
     platform_names = check_archive(platform_archive, binaries)
     core_names = check_core(core_archive, args.core_root) if args.core_root else []
     sums = (dist / "SHA256SUMS").read_text()

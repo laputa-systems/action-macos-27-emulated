@@ -14,6 +14,8 @@ The archive writer matches archive.create: GNU tar headers, uid/gid 0, mtime 0, 
 & 0o7777, no leading "./" in member names; xz level 6.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io

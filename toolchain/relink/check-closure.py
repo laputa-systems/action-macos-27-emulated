@@ -9,6 +9,8 @@ symbol set against the allowlists in toolchain/relink/symbols/*.txt.
 Exit status is non-zero when closure fails.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import pathlib
