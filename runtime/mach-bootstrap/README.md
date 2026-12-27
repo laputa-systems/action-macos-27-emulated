@@ -145,9 +145,10 @@ Gate status: the reproduction no longer hangs with the shim and without the reti
 17 exercised F2/F3 cases (all five `cli.xsh.*`, all seven `cli.net.*`, `cli.macho.hello.v1`,
 `cli.fs.basic.v1`, `cli.mach.vm_ports_messages.v1`, `cli.identity.alias_policy.v1`,
 `cli.process.pty.v1`) match the oracle byte-for-byte in the dev container with both the `nohooks`
-(no passwd/time hooks) and the `nodns` (also no `getaddrinfo`) builds. `mb7` matches the native
-macOS oracle for `localtime_r` under `TZ=UTC/America/New_York/Asia/Tokyo` and for `timegm`
-normalization.
+(no passwd/time hooks) and the `nodns` (also no `getaddrinfo`) builds; the full `cli` ledger
+sweep with `nodns` is 49/49 (47 exact, 2 signal-exit normalized, all stdout/stderr exact).
+`mb7` matches the native macOS oracle for `localtime_r` under `TZ=UTC/America/New_York/Asia/Tokyo`
+and for `timegm` normalization.
 
 ## Limits
 

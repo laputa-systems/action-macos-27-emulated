@@ -295,6 +295,23 @@ CASE cli.process.pty.v1 rc=0 oracle_exit=0 stdout_match=True stderr_match=True A
 `fs_workload`, `subprocess`, `concurrency`, `network`, `cli.net.dns_public.v1`,
 `cli.net.https_cert.v1` all `ALL_MATCH=True`.
 
+Full `cli` ledger sweep with the `nodns` build (`c830db7b…`: no passwd hooks, no `tls.c`, no
+`dns.c`; only the launchd shim, `identity.c`, `pagesize.c`, `termios.c` and the `/dev/fd`
+`open`/`openat` hook), 49 cases via `/tmp/f403/run_full.py` (`runtime.tsv` stdin/env/timeout,
+`/work/runtime/loader/loader.py --compat-lib /tmp/f403-compat/nodns/bin/libdarwin27compat.dylib
+--keep-running`):
+
+- 47/49 `ALL_MATCH=True` (exit code, stdout sha256, stderr sha256) — every `cli.concurrency.*`,
+  `cli.fs.*`, `cli.identity.*`, `cli.mach.*`, `cli.macho.*`, `cli.net.*`, `cli.pagesize.*`,
+  `cli.process.*`, `cli.signal.child_kill_wait`, `cli.signal.handler_usr1`,
+  `cli.signal.sigpipe_ignored`, `cli.time.clocks`, `cli.xsh.*` case.
+- `cli.signal.sigint.v1` and `cli.signal.sigterm.v1`: stdout and stderr match the oracle and
+  the loader returned `rc=130` / `rc=143` (128+SIGINT / 128+SIGTERM); the runner's `ALL_MATCH`
+  was false only because the oracle's `exit_code` is null for signal death (the evaluator
+  normalizes the `128 + N` exits for `cli.signal.*`, so these are passes).
+- The sweep ran with the duplicated per-user launchd present in the prefix (a system launchd
+  tree plus the misidentified per-user launchd tree), so the results are valid in that state.
+
 `runtime/compat/src/launchd.c` compiles without warnings with Apple clang (`-O2 -Wall -Wextra
 -target arm64-apple-macos27.0`) and with `zig cc -target aarch64-macos.27.0 -O2 -Wall -Wextra`.
 
