@@ -217,3 +217,35 @@ convergence plan in `campaign/preflight/compat-convergence.md`, page-size claims
 interposer-tracked mappings (`runtime/compat/scope.json`, receipts carry `compat_page_size_scope`);
 (3) genuine outbound networking cases admitted (`cli.net.*` outbound, unit F3-03).
 The Darling license-closure review remains the release blocker.
+
+## F4 checkpoint form — owner answers (verbatim, 2026-12-27)
+
+Relayed in Chief of Staff work request `1de46ab6-e29a-4cfe-8329-269685e0d358` (verbatim selections):
+
+1. "Approve the F4 closing set and start F4-01..F4-02" (gate as drafted: F3 baseline no regression on
+   both ARM runners, every frozen upstream test ID matches the native Mac oracle, suites replayed
+   unchanged, preflight/negative controls, independent review, no redistribution claim).
+2. "(A) One ledger case per upstream Rust test binary plus grouped XSH .xsh script suites, with
+   complete per-test ID manifests frozen and recorded".
+3. "(A) All four usr.suite.* cases (usr-hook test+build, notices via pinned XSH bootstrap,
+   fresh-home sync, library bootstrap)".
+4. "(A) Keep the workload-xsh pin cbfcff17 (usr's own bootstrap/xsh-runtime.lock release 52c07fa is
+   only downloaded by F4-02, as usr CI does)".
+5. "(A) Split F4 qualification into sharded matrix jobs (per suite group) with a 90-minute per-job
+   cap and one workflow run per candidate SHA, on both ARM runners".
+6. "Update the usr pin to the current usr head when F4 starts (with reviewer sign-off)" — refresh
+   fleet-tools to the current usr main head, record the provenance delta (reviewer sign-off), verify
+   the pin.
+
+Recorded consequences: `campaign/approved.tsv` F4 `approved` (source updated with this request);
+`campaign/references.tsv` `fleet-tools` refreshed `abf3d359…` → `99ad59773c5ddd86c25909697e6512c576168c53`
+(usr main head at 2026-12-27T04:19:16Z, GitHub API `verified=true`, ahead_by=86, 128 files changed,
+`LICENSE`/`LICENSING.md` blobs unchanged; provenance delta in
+`campaign/provenance/repin-delta-f4.md` / `repin-delta-f4.tsv`, reviewer sign-off recorded);
+`workload-xsh` stays `cbfcff17…`; F4-01 and F4-02 claimed; F4 closing set updated
+(`campaign/preflight/F4-closing-set.md`: exact case IDs and per-test ID manifests, sharded matrix
+plan with 90-minute per-job cap).
+
+Standing constraints carried: suites replayed unchanged (no test/oracle mutation), no fake success,
+compat convergence rows for any new interposer, no redistribution claim (Darling license-closure
+review is the release blocker), F5/F6 not started, qualification failures must fail the gate.

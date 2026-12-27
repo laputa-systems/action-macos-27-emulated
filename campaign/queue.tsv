@@ -21,8 +21,10 @@ F2-07	F2	F1-04	qualification/xsh/,runtime/compat/src/xsh.c	XSH prebuilt smoke an
 F3-01	F3	F2-06	toolchain/, campaign/preflight/compat-convergence.md	Pinned Zig toolchain provenance; Rust-to-Darwin cross-compilation (build script, proc-macro host/target separation, C via Zig); real cross-built XSH release binary run under Darling and native oracle; compat dylib convergence plan	accepted
 F3-02	F3	F3-01	qualification/artifacts/, tools/eval (coordinator), campaign (coordinator)	Native oracle launch, packaging, build-script/target distinction	accepted
 F3-03	F3	F3-01	runtime/network/,runtime/compat/src/dns.c,runtime/compat/src/tls.c	Genuine outbound networking: non-localhost DNS, HTTPS, certificate validation and dependency download cases	accepted
-F4-01	F4	F3-02	qualification/xsh/	Frozen XSH Darwin release suite	proposed
-F4-02	F4	F3-02	qualification/usr/	Frozen usr sync and usr-hook eligible test suite	proposed
+F4-01	F4	F3-02	qualification/xsh/	Frozen XSH Darwin release suite	claimed
+F4-02	F4	F3-02	qualification/usr/	Frozen usr sync and usr-hook eligible test suite	claimed
+F4-03	F4	F4-01,F4-02	runtime/mach-bootstrap/,runtime/compat/src/launchd.c	Non-root Darling launchd/Mach bootstrap diagnosis and fix; retire obviated interposers (principal steering 1)	claimed
+F4-04	F4	F4-01	qualification/release/,toolchain/relink	Qualify exact XSH release pipeline: production commands/artifact set/optimization/packaging, strict symbol closure (no blanket -undefined dynamic_lookup), exact Linux-produced artifacts executed on native Mac oracle (principal steering 2)	claimed
 F5-01	F5	F4-01,F4-02	runtime/services/	Frozen launchd/XPC/Swift/Foundation surface if admitted	proposed
 F5-02	F5	F4-01,F4-02	qualification/fleet/	All other admitted job/case IDs incl headless Ghostty	proposed
 F5-03	F5	F5-01,F5-02	qualification/full/	Independent 100% correctness gate and owner approval	proposed

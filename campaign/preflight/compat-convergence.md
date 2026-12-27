@@ -63,6 +63,12 @@ Consequences recorded honestly rather than papered over:
   new interposer needs a recorded rationale, a contract case and a convergence row in this table.
   F3-03 adds outbound DNS/TLS behavior in the layer only if the runtime path cannot provide it, and
   records each addition here.
+- **F4-03 (dedicated lane, principal steering 2026-12-27)**: diagnose and fix the underlying
+  non-root Darling launchd/Mach bootstrap hang (`bootstrap_look_up2` / `vproc_mig_look_up2` /
+  `notify_register_check`) in Darling itself where possible; retire the interposers it obviates
+  (candidates: `getpwuid*` hooks in `src/xsh.c`, `gmtime*`/`localtime*` hooks in `src/tls.c`) and
+  update this table. A compat shim for the bootstrap path is acceptable only as a recorded
+  transitional row with a removal condition.
 - **F4**: when the XSH/usr end-to-end suites run, collect every place the layer changes program
   behavior; upstream clear runtime defects to Darling where the fix belongs in a runtime component
   rather than in the layer (starting with `FIODTYPE`/PTY and `/dev/fd`).
