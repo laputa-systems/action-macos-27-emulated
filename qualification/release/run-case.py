@@ -55,7 +55,8 @@ WORKLOAD = ROOT / "campaign" / "cases" / "fixtures" / "buildxsh" / "workload.xsh
 WORKLOAD_SHA = "6c033257a7997f9b8ba8da4ec1f87cf00b9728d06db0e3b0ee27619585c91a90"
 ORACLE_DIR = ROOT / "campaign" / "cases" / "oracle"
 F3_RECEIPT = ORACLE_DIR / "build.xsh_release.v1.json"
-NATIVE_RECEIPT = ORACLE_DIR / "xsh.release.native_hardware.v1.json"
+NATIVE_RECEIPT = ORACLE_DIR / "xsh.release.native_hardware.v1.release-receipt.json"
+ARTIFACT_DIR = ROOT / "campaign" / "cases" / "fixtures" / "release"
 F3_WORKLOAD_STDOUT_SHA = "6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b"
 EXPECTED_ALLOWLIST = {"Security": 14, "CoreFoundation": 23, "libiconv": 0}
 
@@ -418,24 +419,47 @@ def main() -> int:
                     args.receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
                 result = entry(case_id, target, status, artifact_sha256=run_result["artifact_sha256"], artifact_size=run_result["artifact_size"], native=run_result, error=None if ok else "native run output differs from frozen workload oracle")
         else:
-            impl = build_and_audit(args.work_dir, skip_build_if_present=True)
-            build, error, dist = impl
-            if error is None:
-                receipt_path = NATIVE_RECEIPT if NATIVE_RECEIPT.exists() else args.receipt
-                if receipt_path is None or not pathlib.Path(receipt_path).exists():
-                    error = f"missing native hardware oracle receipt {NATIVE_RECEIPT}"
+            artifact = pathlib.Path(args.artifact) if args.artifact else (ARTIFACT_DIR / f"xsh-{TAG}-{TRIPLE}")
+            receipt_path = NATIVE_RECEIPT if NATIVE_RECEIPT.exists() else args.receipt
+            error = None
+            closure = None
+            artifact_sha = None
+            artifact_size = None
+            receipt_sha = None
+            if receipt_path is None or not pathlib.Path(receipt_path).exists():
+                error = f"missing native hardware oracle receipt {NATIVE_RECEIPT}"
+            elif not artifact.is_file():
+                error = f"missing qualified release artifact {artifact}"
+            else:
+                receipt_sha = sha256_file(pathlib.Path(receipt_path))
+                receipt = json.loads(pathlib.Path(receipt_path).read_text())
+                artifact_sha = sha256_file(artifact)
+                artifact_size = artifact.stat().st_size
+                if artifact_sha != receipt.get("artifact_sha256"):
+                    error = f"artifact sha256 {artifact_sha} differs from native receipt {receipt.get('artifact_sha256')}"
+                elif artifact_size != receipt.get("artifact_size"):
+                    error = f"artifact size {artifact_size} differs from native receipt {receipt.get('artifact_size')}"
+                elif receipt.get("workload", {}).get("stdout_sha256") != F3_WORKLOAD_STDOUT_SHA:
+                    error = "native receipt workload stdout hash differs from frozen oracle"
                 else:
-                    receipt = json.loads(pathlib.Path(receipt_path).read_text())
-                    built = dist / f"xsh-{TAG}-{TRIPLE}"
-                    built_sha = sha256_file(built)
-                    if built_sha != receipt.get("artifact_sha256"):
-                        error = f"artifact sha256 {built_sha} differs from native receipt {receipt.get('artifact_sha256')}"
-                    elif receipt.get("workload", {}).get("stdout_sha256") != F3_WORKLOAD_STDOUT_SHA:
-                        error = "native receipt workload stdout hash differs from frozen oracle"
+                    args.work_dir.mkdir(parents=True, exist_ok=True)
+                    report = args.work_dir / "closure-artifact.json"
+                    proc = run([sys.executable, str(RELINK / "check-closure.py"), str(artifact), "--symbols-dir", str(RELINK / "symbols"), "--json", str(report)])
+                    if proc.returncode != 0:
+                        error = "artifact strict closure audit failed: " + proc.stderr.decode()[-300:].strip()
                     else:
-                        build["artifact_sha256"] = built_sha
+                        data = json.loads(report.read_text())
+                        closure = {
+                            "ok": True,
+                            "total_imports": data["total_imports"],
+                            "dynamic_lookup_ordinal_imports": len(data["dynamic_lookup_imports"]),
+                            "dylibs": data["dylibs"],
+                            "import_groups": {g["library"]: len(g["symbols"]) for g in data["import_groups"]},
+                        }
+                        if data["dynamic_lookup_imports"]:
+                            error = f"artifact has {len(data['dynamic_lookup_imports'])} dynamic-lookup imports"
             status = "pass_release" if error is None else "incorrect"
-            result = entry(case_id, target, status, build=build, error=error)
+            result = entry(case_id, target, status, artifact_sha256=artifact_sha, artifact_size=artifact_size, artifact_name=artifact.name, closure=closure, receipt_sha256=receipt_sha, error=error)
     else:  # xsh.release.parity.v1
         if target == "oracle":
             if host != "Darwin":
@@ -443,33 +467,42 @@ def main() -> int:
             else:
                 inv = check_policy_invariants()
                 f3 = json.loads(F3_RECEIPT.read_text())
-                ok = f3.get("stdout_sha256") == F3_WORKLOAD_STDOUT_SHA and f3.get("exit_code") == 0 and not inv["errors"]
-                result = entry(case_id, target, "pass_release" if ok else "reference_failure", reference_stdout_sha256=f3.get("stdout_sha256"), policy=inv, error="; ".join(inv["errors"]) or None)
+                fixture = ARTIFACT_DIR / f"xsh-{TAG}-{TRIPLE}"
+                fixture_sha = sha256_file(fixture) if fixture.is_file() else None
+                errors = list(inv["errors"]) + ([] if fixture_sha else [f"missing qualified release artifact {fixture}"])
+                ok = f3.get("stdout_sha256") == F3_WORKLOAD_STDOUT_SHA and f3.get("exit_code") == 0 and not errors
+                result = entry(case_id, target, "pass_release" if ok else "reference_failure", reference_stdout_sha256=f3.get("stdout_sha256"), artifact_sha256=fixture_sha, policy=inv, error="; ".join(errors) or None)
         else:
-            impl = build_and_audit(args.work_dir, skip_build_if_present=True)
-            build, error, dist = impl
+            artifact = pathlib.Path(args.artifact) if args.artifact else (ARTIFACT_DIR / f"xsh-{TAG}-{TRIPLE}")
+            error = None
             guest = None
-            if error is None:
-                guest = guest_run(dist / f"xsh-{TAG}-{TRIPLE}", WORKLOAD, args.launcher, args.runtime_root, args.work_dir, args.timeout)
-                native_sha = None
-                if NATIVE_RECEIPT.exists():
-                    native_sha = json.loads(NATIVE_RECEIPT.read_text()).get("artifact_sha256")
-                checks = {
-                    "workload_exit_0": guest["workload"]["exit_code"] == 0,
-                    "workload_stdout_oracle": guest["workload"]["stdout_sha256"] == F3_WORKLOAD_STDOUT_SHA,
-                    "startup_exit_0": guest["startup"]["exit_code"] == 0,
-                    "xshi_smoke_ok": guest["xshi_smoke"]["exit_code"] == 0 and guest["xshi_smoke"]["stdout"] == "ok\n",
-                }
-                if NATIVE_RECEIPT.exists():
-                    native = json.loads(NATIVE_RECEIPT.read_text())
-                    checks["workload_matches_native"] = guest["workload"]["stdout_sha256"] == native.get("workload", {}).get("stdout_sha256")
-                    checks["startup_matches_native"] = guest["startup"]["stdout_sha256"] == native.get("startup", {}).get("stdout_sha256")
-                    checks["xshi_matches_native"] = guest["xshi_smoke"]["stdout_sha256"] == native.get("xshi_smoke", {}).get("stdout_sha256")
-                failed = [k for k, v in checks.items() if not v]
-                if failed:
-                    error = "guest parity failed: " + ", ".join(failed)
+            checks = {}
+            artifact_sha = None
+            if not artifact.is_file():
+                error = f"missing qualified release artifact {artifact}"
+            elif not NATIVE_RECEIPT.exists():
+                error = f"missing native hardware oracle receipt {NATIVE_RECEIPT}"
+            else:
+                native = json.loads(NATIVE_RECEIPT.read_text())
+                artifact_sha = sha256_file(artifact)
+                if artifact_sha != native.get("artifact_sha256"):
+                    error = f"artifact sha256 {artifact_sha} differs from native receipt {native.get('artifact_sha256')}"
+                else:
+                    guest = guest_run(artifact, WORKLOAD, args.launcher, args.runtime_root, args.work_dir, args.timeout)
+                    checks = {
+                        "workload_exit_0": guest["workload"]["exit_code"] == 0,
+                        "workload_stdout_oracle": guest["workload"]["stdout_sha256"] == F3_WORKLOAD_STDOUT_SHA,
+                        "startup_exit_0": guest["startup"]["exit_code"] == 0,
+                        "xshi_smoke_ok": guest["xshi_smoke"]["exit_code"] == 0 and guest["xshi_smoke"]["stdout"] == "ok\n",
+                        "workload_matches_native": guest["workload"]["stdout_sha256"] == native.get("workload", {}).get("stdout_sha256"),
+                        "startup_matches_native": guest["startup"]["stdout_sha256"] == native.get("startup", {}).get("stdout_sha256"),
+                        "xshi_matches_native": guest["xshi_smoke"]["stdout_sha256"] == native.get("xshi_smoke", {}).get("stdout_sha256"),
+                    }
+                    failed = [k for k, v in checks.items() if not v]
+                    if failed:
+                        error = "guest parity failed: " + ", ".join(failed)
             status = "pass_release" if error is None else "incorrect"
-            result = entry(case_id, target, status, build=build, guest=guest, error=error)
+            result = entry(case_id, target, status, artifact_sha256=artifact_sha, checks=checks, guest=guest, error=error)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")

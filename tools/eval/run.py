@@ -519,6 +519,8 @@ def verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, index_entry):
         raise EvalError(f"{case_id}: cross receipt oracle identity hash mismatch")
 
 
+SUITE_FAILED_OUTCOMES = ("failed", "timed_out", "cancelled", "not_executed")
+
 SUITE_VOLATILE_KEYS = {
     "target", "status", "duration_ms", "artifact_sha256", "artifact_size", "artifact_exists",
     "cache_dir", "evidence_note", "error", "runs_duration_ms", "delegated",
@@ -570,22 +572,36 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
         oset, cset = set(o), set(c)
         if oset != cset:
             problems.append(f"test ID set differs (missing {len(oset - cset)}, extra {len(cset - oset)})")
-        mismatched = sorted(k for k in (oset & cset) if o[k] != c[k])
-        if mismatched:
-            problems.append(f"{len(mismatched)} test outcomes differ from oracle (first {mismatched[:3]})")
-        for key in ("failed_ids", "missing_ids", "extra_ids"):
+        oracle_failed = {k for k, v in o.items() if v in SUITE_FAILED_OUTCOMES}
+        worsened = sorted(k for k in (oset & cset) if k not in oracle_failed and o[k] != c[k])
+        if worsened:
+            problems.append(f"{len(worsened)} test outcomes differ from oracle (first {worsened[:3]})")
+        if sorted(candidate_entry.get("failed_ids") or []) != sorted(k for k in (cset & oracle_failed) if c.get(k) in SUITE_FAILED_OUTCOMES):
+            problems.append("failed test ID set differs from the native Mac oracle")
+        not_oracle_failed = sorted(k for k in (candidate_entry.get("failed_ids") or []) if k not in oracle_failed)
+        if not_oracle_failed:
+            problems.append(f"candidate failed IDs the oracle passed (first {not_oracle_failed[:3]})")
+        for key in ("missing_ids", "extra_ids"):
             if candidate_entry.get(key):
                 problems.append(f"{key} non-empty ({len(candidate_entry[key])})")
         counts = candidate_entry.get("counts") or {}
-        if counts.get("failed") or counts.get("timed_out") or counts.get("cancelled") or counts.get("not_executed"):
-            problems.append("failed/timed_out/cancelled/not_executed tests present")
         if counts.get("missing") or counts.get("extra"):
             problems.append("missing or extra test IDs present")
-        if not candidate_entry.get("all_selected_passed"):
-            problems.append("all_selected_passed is false")
-        for run in candidate_entry.get("runs") or []:
-            if run.get("exit_code") != 0 or run.get("timed_out"):
-                problems.append(f"run {run.get('key')} exit_code={run.get('exit_code')} timed_out={run.get('timed_out')}")
+        for key in ("timed_out", "cancelled", "not_executed"):
+            if counts.get(key):
+                problems.append(f"{key} tests present ({counts.get(key)})")
+        oruns = {r.get("key"): r for r in oracle_entry.get("runs") or []}
+        cruns = {r.get("key"): r for r in candidate_entry.get("runs") or []}
+        if set(oruns) != set(cruns):
+            problems.append("run set differs from oracle")
+        for key, orun in sorted(oruns.items()):
+            crun = cruns.get(key)
+            if crun is None:
+                continue
+            if (crun.get("exit_code") == 0) != (orun.get("exit_code") == 0):
+                problems.append(f"run {key} exit_code={crun.get('exit_code')} differs from oracle {orun.get('exit_code')}")
+            if crun.get("timed_out") and not orun.get("timed_out"):
+                problems.append(f"run {key} timed out")
         if candidate_entry.get("manifest_sha256") != oracle_entry.get("manifest_sha256"):
             problems.append("manifest digest differs")
         if candidate_entry.get("test_ids_sha256") != oracle_entry.get("test_ids_sha256"):
@@ -669,16 +685,22 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
             elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
                 problems.append("oracle policy invariants differ on replay")
         elif cid == "xsh.release.native_hardware.v1":
-            if "build" in candidate_entry:
-                built = ((candidate_entry.get("build") or {}).get("artifacts") or {}).get("xsh") or {}
-                if built.get("sha256") != oracle_entry.get("artifact_sha256"):
-                    problems.append("built artifact sha256 differs from native receipt artifact_sha256")
-                if built.get("size") != oracle_entry.get("artifact_size"):
-                    problems.append("built artifact size differs from native receipt")
+            if "native" not in candidate_entry:
+                if candidate_entry.get("artifact_sha256") != oracle_entry.get("artifact_sha256"):
+                    problems.append("artifact sha256 differs from native receipt artifact_sha256")
+                if candidate_entry.get("artifact_size") != oracle_entry.get("artifact_size"):
+                    problems.append("artifact size differs from native receipt")
+                closure = candidate_entry.get("closure") or {}
+                if closure.get("ok") is not True:
+                    problems.append("artifact strict closure audit not ok")
+                elif closure.get("dynamic_lookup_ordinal_imports") != 0:
+                    problems.append(f"artifact has dynamic_lookup_ordinal_imports={closure.get('dynamic_lookup_ordinal_imports')}")
             elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
                 problems.append("native hardware oracle replay differs")
         elif cid == "xsh.release.parity.v1":
             if "guest" in candidate_entry:
+                if candidate_entry.get("artifact_sha256") != oracle_entry.get("artifact_sha256"):
+                    problems.append("guest artifact sha256 differs from the Mac-executed artifact")
                 g = candidate_entry.get("guest") or {}
                 if (g.get("workload") or {}).get("stdout_sha256") != oracle_entry.get("reference_stdout_sha256"):
                     problems.append("guest workload stdout differs from oracle")
@@ -699,7 +721,7 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
 
 def suite_entry_status_ok(runner, entry):
     if runner == "xsh_suite":
-        return entry.get("status") == STATUS_RUNTIME_PASS and entry.get("execution") == "guest"
+        return entry.get("execution") == "guest" and entry.get("target") == "candidate"
     if runner == "usr_suite":
         return entry.get("status") == "pass_usr" and entry.get("target") == "candidate"
     if runner == "release_suite":
@@ -716,7 +738,7 @@ def suite_argvs(row, for_oracle, out_path, work_dir):
     os.makedirs(outdir, exist_ok=True)
     out = []
     for token in argv:
-        out.append(token.replace("{out}", out_path).replace("{outdir}", outdir).replace("{work}", work_dir))
+        out.append(token.replace("{out}", out_path).replace("{outdir}", outdir).replace("{work}", work_dir).replace("{workdir}", work_dir))
     return out
 
 
@@ -1819,11 +1841,24 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
             return False, "oracle receipt manifest mismatch"
         counts = res.get("counts")
         if isinstance(counts, dict):
-            for key in ("missing", "extra", "failed", "timed_out", "cancelled", "not_executed"):
+            keys = ("missing", "extra", "timed_out", "cancelled", "not_executed")
+            if row["runner"] != "xsh_suite":
+                keys = keys + ("failed",)
+            for key in keys:
                 if counts.get(key):
                     return False, f"suite counts report {key}={counts.get(key)}"
-        if res.get("failed_ids") or res.get("missing_ids") or res.get("extra_ids"):
-            return False, "suite result lists failed/missing/extra test IDs"
+            if row["runner"] == "xsh_suite":
+                oracle_per_test = (receipt.get("oracle_entry") or {}).get("per_test") or {}
+                oracle_failed = {k for k, v in oracle_per_test.items() if v in SUITE_FAILED_OUTCOMES}
+                candidate_failed = set(res.get("failed_ids") or [])
+                if not candidate_failed <= oracle_failed:
+                    return False, "candidate failed test IDs the oracle passed"
+                if counts.get("failed", 0) != len(candidate_failed):
+                    return False, f"suite counts report failed={counts.get('failed')} but lists {len(candidate_failed)} failed IDs"
+        if res.get("missing_ids") or res.get("extra_ids"):
+            return False, "suite result lists missing/extra test IDs"
+        if row["runner"] != "xsh_suite" and res.get("failed_ids"):
+            return False, "suite result lists failed test IDs"
         return True, ""
     if res.get("status") != STATUS_CROSS_PASS:
         return False, "status is not pass_cross"

@@ -82,6 +82,18 @@ Each case's result carries the complete per-test-ID map from the manifest (`pass
 `skipped` with reason) — the gate compares IDs, not totals. A missing, extra or mismatched ID
 fails the case.
 
+**Parity semantics (coordinator integration, 2026-12-27):** the gate compares each frozen test
+ID's outcome against the native Mac oracle receipt ID-by-ID, and run exit codes against the
+oracle's. A test that fails on the native Mac oracle is recorded as `failed` in the receipt and
+the candidate must reproduce the same `failed` outcome for that ID; passing an ID the oracle
+failed, failing an ID the oracle passed, a skipped-state difference, or a missing/extra ID fails
+the case. At the pin exactly one upstream unit test fails on the native Mac:
+`xsh-fuzz::generator::tests::signed_zero_equality_witnesses_are_filled_into_generated_assertions`
+— the pinned source printer parenthesizes nested equality (`assert (0.0 == -0.0) == true`) while
+the test expects `assert 0.0 == -0.0 == true`; it is a pure in-process Rust string test, upstream
+fixed it after `cbfcff17` (`29d59d074 feat(check)!: accept parentheses that do not change the
+parse`), and the pin is not mutated.
+
 ### F4-02 — usr end-to-end, profile `usr` (unit F4-02, scope `qualification/usr/`)
 
 Source: pinned `joshuarli/usr@99ad5977…` tree (archive hash recorded in the ledger). Candidate: the

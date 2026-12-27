@@ -426,11 +426,16 @@ def main():
 
             missing_ids = suite_pass_entry()
             missing_ids["missing_ids"] = ["x::missing"]
-            ratchet_case("suite_missing_test_id_rejected", base_results([missing_ids]), base_suite, expect_err="failed/missing/extra")
+            ratchet_case("suite_missing_test_id_rejected", base_results([missing_ids]), base_suite, expect_err="missing/extra")
 
             failed_counts = suite_pass_entry()
             failed_counts["counts"] = dict(failed_counts["counts"], failed=1)
             ratchet_case("suite_failed_count_rejected", base_results([failed_counts]), base_suite, expect_err="counts report failed")
+
+            failed_ids = suite_pass_entry()
+            failed_ids["failed_ids"] = ["x::untested"]
+            failed_ids["counts"] = dict(failed_ids["counts"], failed=1)
+            ratchet_case("suite_failed_id_not_in_oracle_rejected", base_results([failed_ids]), base_suite, expect_err="candidate failed test ids the oracle passed")
 
             forged_suite_stdout = suite_pass_entry()
             forged_suite_stdout["oracle_receipt_sha256"] = "0" * 64

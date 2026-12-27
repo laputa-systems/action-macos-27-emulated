@@ -75,10 +75,11 @@
       "packaging.macho_validate_hello.v1",
       "packaging.macho_validate_truncated.v1",
       "packaging.tar_roundtrip.v1"
-    ]
+    ],
+    "suite": []
   },
-  "candidate_sha": "ec5a3ee8bcc5185c332ddeb87a5b1a6c248acdb3",
-  "corpus_sha256": "d83b4b7f7eafca7844e32912ad734937a2ca97078100ba43b25173c117e9a635",
+  "candidate_sha": null,
+  "corpus_sha256": "e975f64df4678bc51c3e42a434a5b05078b85e5206a05f14b21a0eb5f248e46a",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1",
@@ -166,13 +167,47 @@
         "swift.foundation.v1",
         "swift.hello.v1"
       ]
+    },
+    "suite": {
+      "usr": [
+        "usr.suite.hook_notices.v1",
+        "usr.suite.hook_release.v1",
+        "usr.suite.library_bootstrap.v1",
+        "usr.suite.sync_fresh_home.v1"
+      ],
+      "xsh": [
+        "xsh.suite.crate.graviola-cpu.v1",
+        "xsh.suite.crate.oxish-client.v1",
+        "xsh.suite.crate.xsh-allocator.v1",
+        "xsh.suite.crate.xsh-archive.v1",
+        "xsh.suite.crate.xsh-fs.v1",
+        "xsh.suite.crate.xsh-fuzz.v1",
+        "xsh.suite.crate.xsh-net.v1",
+        "xsh.suite.crate.xsh-registry.v1",
+        "xsh.suite.crate.xsh-root.v1",
+        "xsh.suite.crate.xsh.v1",
+        "xsh.suite.crate.xshi.v1",
+        "xsh.suite.crate.xsht.v1",
+        "xsh.suite.rust.ambient_fs_policy.v1",
+        "xsh.suite.rust.core_compat_boundaries.v1",
+        "xsh.suite.rust.core_compat_extra.v1",
+        "xsh.suite.rust.fs_transfer.v1",
+        "xsh.suite.rust.integration.v1",
+        "xsh.suite.rust.linux_priv.v1",
+        "xsh.suite.rust.symbol_plateau.v1",
+        "xsh.suite.rust.xshi_cli.v1",
+        "xsh.suite.rust.xshi_parity.v1",
+        "xsh.suite.scripts.spec.v1",
+        "xsh.suite.scripts.stdlib.v1",
+        "xsh.suite.scripts.top.v1"
+      ]
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "ecf5a0bd750cff479a03aa8c3a962208856d5a43084d71fdeb943a9a780a2e9a",
+  "evaluator_sha256": "e5c964dd1ba14570db6d2df3ecaa406a732143f6de6e9cb1d4733a14ffccd345",
   "fixtures_manifest_sha256": "cb3148ccc94b5acfc6613da603556adf677517647fefa5b68ce0a464a1f2bf54",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
-  "oracle_index_sha256": "2043db5af6523cb9264d3fbd3addeaad84bcd5918761d9dea1a32cd077455f95",
+  "oracle_index_sha256": "a1a018f2f63d15d6fb0200873998c906500e610002d2ad5b4ce4496b3d396e40",
   "schema": "action-macos-27.baseline.v1"
 }
