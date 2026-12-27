@@ -46,6 +46,10 @@
       "cli.macho.stdin_hash_empty.v1",
       "cli.macho.stdio_binary.v1",
       "cli.net.dns_localhost.v1",
+      "cli.net.dns_public.v1",
+      "cli.net.download_pinned.v1",
+      "cli.net.https_badcert.v1",
+      "cli.net.https_cert.v1",
       "cli.net.tcp_loopback.v1",
       "cli.net.unix_socket.v1",
       "cli.pagesize.file_mmap_tail.v1",
@@ -73,7 +77,7 @@
       "packaging.tar_roundtrip.v1"
     ]
   },
-  "candidate_sha": null,
+  "candidate_sha": "6f74c89bd6516e40a8dac423dfcd868aa7425928",
   "corpus_sha256": "d83b4b7f7eafca7844e32912ad734937a2ca97078100ba43b25173c117e9a635",
   "denominator": {
     "cross": [
