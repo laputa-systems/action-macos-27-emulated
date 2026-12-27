@@ -598,10 +598,6 @@ def candidate_host_hook_release(spec, ws, case_work, args, timeout):
         result["artifact_sha256"] = sha256_file(artifact)
         result["artifact_size"] = os.path.getsize(artifact)
         result["artifact_macho_arm64"] = macho_arm64(artifact)
-    result["test_ids"] = ids
-    result["test_id_count"] = len(ids)
-    result["test_summary"] = summaries[-1] if summaries else ""
-    result["test_rc"] = test["rc"]
     result["build_rc"] = build["rc"]
     result["artifact"] = artifact
     result["host_env_note"] = "usr-hook test binary cross-built for aarch64-apple-darwin and executed in the Darling guest; release binary built with toolchain/zigcc"
