@@ -1,0 +1,272 @@
+name: F4 qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Profile passed to the composite action (cli runtime profile)
+        required: false
+        default: cli
+        type: string
+      diag:
+        description: Run the hosted fd diagnostic probe and upload its output
+        required: false
+        default: 'false'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  suite_shard:
+    name: F4 suite (${{ matrix.runner }} / ${{ matrix.shard }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+          - ubuntu-24.04-arm
+        shard:
+          - rust-integration
+          - rust-compat
+          - rust-crates
+          - scripts-spec
+          - scripts-top
+          - scripts-stdlib
+          - usr-hook-release
+          - usr-hook-notices
+          - usr-sync
+          - usr-library
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and recorded nightly runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: ${{ inputs.profile }}
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Record host facts
+        shell: sh
+        run: python3 runtime/manifest/manifest_tool.py facts --out facts.json
+
+      - name: Verify host facts
+        shell: sh
+        run: python3 runtime/manifest/manifest_tool.py doctor --facts facts.json
+
+      - name: Stage pinned usr source archive
+        if: startsWith(matrix.shard, 'usr-')
+        shell: sh
+        run: |
+          set -eu
+          mkdir -p .work/usr-pin .work/tmp
+          git clone -q --filter=blob:none --no-checkout https://github.com/joshuarli/usr .work/tmp/usr-src
+          git -C .work/tmp/usr-src fetch -q --depth 1 origin 99ad59773c5ddd86c25909697e6512c576168c53
+          git -C .work/tmp/usr-src archive 99ad59773c5ddd86c25909697e6512c576168c53 > .work/usr-pin/usr-99ad5977.tar
+          echo "f2dae733f2bf0317975af246105fcacfdddbb15dec183d89b91a4d409d4c8b95  .work/usr-pin/usr-99ad5977.tar" | sha256sum -c -
+          rm -rf .work/tmp/usr-src
+
+      - name: Prepare guest host-root bridge
+        if: startsWith(matrix.shard, 'usr-')
+        shell: sh
+        run: |
+          set -eu
+          sudo mkdir -p /Volumes
+          sudo ln -sfn / /Volumes/SystemRoot
+          ls -ld /Volumes/SystemRoot
+
+      - name: Prebuild XSH verification products
+        if: ${{ !startsWith(matrix.shard, 'usr-') }}
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: sh qualification/xsh/scripts/candidate_run.sh build .work/tmp/prebuild
+
+      - name: Run F4 suite shard
+        id: shard
+        shell: sh
+        env:
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python3 tools/eval/run.py check --target candidate --suite suite \
+            --shard "$SHARD" \
+            --launcher "$LAUNCHER" \
+            --candidate-sha "$CANDIDATE_SHA" \
+            --out "suite-$RUNNER_LABEL-$SHARD.json"
+
+      - name: Run hosted fd diagnostics
+        if: ${{ always() && inputs.diag == 'true' }}
+        shell: sh
+        env:
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          DIAG_DIR=$(mktemp -d /tmp/m27diag.XXXXXX)
+          cp qualification/diag/mactty_probe "$DIAG_DIR/"
+          (cd "$DIAG_DIR" && "$LAUNCHER" run -- ./mactty_probe) > "diag-$RUNNER_LABEL-$SHARD.txt" 2>&1 || true
+          cat "diag-$RUNNER_LABEL-$SHARD.txt"
+
+      - name: Write launcher receipt
+        id: receipt
+        if: always()
+        shell: sh
+        env:
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+          SHARD: ${{ matrix.shard }}
+          MACOS27_ACTION_SHA: ${{ github.sha }}
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: |
+          "$LAUNCHER" receipt > "launcher-receipt-$RUNNER_LABEL-$SHARD.json"
+
+      - name: Upload shard artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-shard-${{ matrix.runner }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            suite-${{ matrix.runner }}-${{ matrix.shard }}.json
+            launcher-receipt-${{ matrix.runner }}-${{ matrix.shard }}.json
+            facts.json
+            diag-${{ matrix.runner }}-${{ matrix.shard }}.txt
+          if-no-files-found: warn
+          retention-days: 30
+
+  baseline_sweep:
+    name: F4 baseline regression sweep (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+          - ubuntu-24.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and recorded nightly runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: ${{ inputs.profile }}
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Record host facts
+        shell: sh
+        run: python3 runtime/manifest/manifest_tool.py facts --out facts.json
+
+      - name: Verify host facts
+        shell: sh
+        run: python3 runtime/manifest/manifest_tool.py doctor --facts facts.json
+
+      - name: Run baseline regression sweep
+        id: sweep
+        continue-on-error: true
+        shell: sh
+        env:
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          CANDIDATE_SHA: ${{ github.sha }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          rc=0
+          python3 tools/eval/run.py check --target candidate --suite runtime --cases 'cli.*,packaging.*,services.*,swift.*' \
+            --launcher "$LAUNCHER" --candidate-sha "$CANDIDATE_SHA" \
+            --out "baseline-runtime-$RUNNER_LABEL.json" || rc=1
+          python3 tools/eval/run.py check --target candidate --suite host --cases 'host.*' \
+            --launcher "$LAUNCHER" --candidate-sha "$CANDIDATE_SHA" \
+            --out "baseline-host-$RUNNER_LABEL.json" || rc=1
+          python3 tools/eval/run.py check --target candidate --suite cross --cases 'build.*' \
+            --launcher "$LAUNCHER" --candidate-sha "$CANDIDATE_SHA" \
+            --out "baseline-cross-$RUNNER_LABEL.json" || rc=1
+          exit $rc
+
+      - name: Upload baseline sweep results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-baseline-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: baseline-*-${{ matrix.runner }}.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  aggregate:
+    name: F4 aggregate gate (${{ matrix.runner }})
+    needs: [suite_shard, baseline_sweep]
+    if: always()
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+          - ubuntu-24.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download shard results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: f4-shard-${{ matrix.runner }}-*
+          path: shards
+          merge-multiple: true
+
+      - name: Download baseline sweep results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: f4-baseline-${{ matrix.runner }}-*
+          path: baseline
+          merge-multiple: true
+
+      - name: Merge shards and gate F4 closing set
+        shell: sh
+        env:
+          CANDIDATE_SHA: ${{ github.sha }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          set -e
+          ls shards baseline
+          python3 tools/eval/run.py merge --out "results-$RUNNER_LABEL.json" \
+            shards/suite-"$RUNNER_LABEL"-*.json baseline/baseline-*-"$RUNNER_LABEL".json
+          python3 tools/eval/run.py gate --phase F4 \
+            --results "results-$RUNNER_LABEL.json" \
+            --candidate-sha "$CANDIDATE_SHA"
+
+      - name: Upload merged results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-results-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: results-${{ matrix.runner }}.json
+          if-no-files-found: warn
+          retention-days: 30

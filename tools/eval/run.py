@@ -38,7 +38,10 @@ LEDGERS = {
     "runtime": os.path.join(CASES_DIR, "runtime.tsv"),
     "host": os.path.join(CASES_DIR, "host.tsv"),
     "cross": os.path.join(CASES_DIR, "cross.tsv"),
+    "suite": os.path.join(CASES_DIR, "suite.tsv"),
 }
+SUITES_DIR = os.path.join(CASES_DIR, "suites")
+SUITES_INDEX = os.path.join(SUITES_DIR, "index.tsv")
 EXCLUSIONS = os.path.join(CASES_DIR, "exclusions.tsv")
 EVALUATOR_FILES = [
     os.path.join(ROOT, "tools", "eval", "run.py"),
@@ -49,10 +52,12 @@ MACHO_MAGIC_64_LE = b"\xcf\xfa\xed\xfe"
 STATUS_RUNTIME_PASS = "pass_native"
 STATUS_HOST_PASS = "pass_host"
 STATUS_CROSS_PASS = "pass_cross"
+STATUS_SUITE_PASS = "pass_suite"
 VALID_STATUSES = {
     "pass_native",
     "pass_host",
     "pass_cross",
+    "pass_suite",
     "incorrect",
     "unsupported",
     "blocked",
@@ -63,6 +68,7 @@ VALID_STATUSES = {
 }
 RUNTIME_PROFILES = ("cli", "build", "services", "swift", "packaging")
 GATES = ("F0", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8")
+KINDS = ("runtime", "host", "cross", "suite")
 ALLOWED_NORMALIZE = {"signal_shell_exit"}
 RUNTIME_COLUMNS = [
     "case_id",
@@ -147,6 +153,22 @@ def artifact_kind(path):
     return "other"
 
 
+SUITE_COLUMNS = [
+    "case_id",
+    "profile",
+    "stratum",
+    "gate",
+    "shard",
+    "runner",
+    "manifest",
+    "manifest_sha256",
+    "oracle_receipt",
+    "required",
+    "notes",
+    "timeout_sec",
+    "oracle_argv_json",
+    "candidate_argv_json",
+]
 EXCLUSION_COLUMNS = [
     "case_id",
     "profile",
@@ -204,11 +226,13 @@ def load_ledger(kind):
         return read_tsv(path, RUNTIME_COLUMNS)
     if kind == "host":
         return read_tsv(path, HOST_COLUMNS)
+    if kind == "suite":
+        return read_tsv(path, SUITE_COLUMNS)
     return read_tsv(path, CROSS_COLUMNS)
 
 
 def load_all_ledgers():
-    return {k: load_ledger(k) for k in ("runtime", "host", "cross")}
+    return {k: load_ledger(k) for k in ("runtime", "host", "cross", "suite")}
 
 
 def oracle_index():
@@ -308,6 +332,8 @@ def corpus_digest():
         LEDGERS["runtime"],
         LEDGERS["host"],
         LEDGERS["cross"],
+        LEDGERS["suite"],
+        SUITES_INDEX,
         EXCLUSIONS,
         FIXTURES_MANIFEST,
         ORACLE_INDEX,
@@ -493,6 +519,194 @@ def verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, index_entry):
         raise EvalError(f"{case_id}: cross receipt oracle identity hash mismatch")
 
 
+SUITE_VOLATILE_KEYS = {
+    "target", "status", "duration_ms", "artifact_sha256", "artifact_size", "artifact_exists",
+    "cache_dir", "evidence_note", "error", "runs_duration_ms", "delegated",
+}
+
+
+def suite_manifest_digest(row):
+    path = os.path.join(ROOT, row["manifest"])
+    if not os.path.exists(path):
+        raise EvalError(f"{row['case_id']}: suite manifest missing: {row['manifest']}")
+    return sha256_file(path)
+
+
+def verify_suite_receipt_matches_ledger(row, receipt, receipt_sha, index_entry):
+    case_id = row["case_id"]
+    if index_entry is None:
+        raise EvalError(f"{case_id}: not present in oracle index")
+    if index_entry["sha256"] != receipt_sha:
+        raise EvalError(f"{case_id}: suite oracle receipt hash differs from index")
+    if receipt.get("case_id") != case_id:
+        raise EvalError(f"{case_id}: suite receipt case_id mismatch")
+    if receipt.get("kind") != "suite_oracle":
+        raise EvalError(f"{case_id}: suite receipt kind mismatch")
+    if receipt.get("runner") != row["runner"]:
+        raise EvalError(f"{case_id}: suite receipt runner differs from ledger")
+    if receipt.get("manifest_sha256") != row["manifest_sha256"]:
+        raise EvalError(f"{case_id}: suite receipt manifest differs from ledger")
+    if receipt.get("oracle_argv_sha256") != sha256_bytes(json.dumps(json.loads(row["oracle_argv_json"]), sort_keys=True).encode()):
+        raise EvalError(f"{case_id}: suite receipt oracle argv differs from ledger")
+    if suite_manifest_digest(row) != row["manifest_sha256"]:
+        raise EvalError(f"{case_id}: suite manifest file hash differs from ledger")
+    ident = identity()
+    if receipt.get("oracle_epoch") != ident["oracle_epoch"]:
+        raise EvalError(f"{case_id}: suite receipt oracle epoch mismatch")
+    if receipt.get("oracle_identity_sha256") != identity_digest():
+        raise EvalError(f"{case_id}: suite receipt oracle identity hash mismatch")
+    if not isinstance(receipt.get("oracle_entry"), dict):
+        raise EvalError(f"{case_id}: suite receipt has no oracle entry")
+
+
+def suite_oracle_compare(runner, oracle_entry, candidate_entry):
+    """Return a list of comparison problems between an oracle entry and a candidate entry."""
+    problems = []
+    if runner == "xsh_suite":
+        o = oracle_entry.get("per_test")
+        c = candidate_entry.get("per_test")
+        if not isinstance(o, dict) or not isinstance(c, dict):
+            return ["per-test map missing"]
+        oset, cset = set(o), set(c)
+        if oset != cset:
+            problems.append(f"test ID set differs (missing {len(oset - cset)}, extra {len(cset - oset)})")
+        mismatched = sorted(k for k in (oset & cset) if o[k] != c[k])
+        if mismatched:
+            problems.append(f"{len(mismatched)} test outcomes differ from oracle (first {mismatched[:3]})")
+        for key in ("failed_ids", "missing_ids", "extra_ids"):
+            if candidate_entry.get(key):
+                problems.append(f"{key} non-empty ({len(candidate_entry[key])})")
+        counts = candidate_entry.get("counts") or {}
+        if counts.get("failed") or counts.get("timed_out") or counts.get("cancelled") or counts.get("not_executed"):
+            problems.append("failed/timed_out/cancelled/not_executed tests present")
+        if counts.get("missing") or counts.get("extra"):
+            problems.append("missing or extra test IDs present")
+        if not candidate_entry.get("all_selected_passed"):
+            problems.append("all_selected_passed is false")
+        for run in candidate_entry.get("runs") or []:
+            if run.get("exit_code") != 0 or run.get("timed_out"):
+                problems.append(f"run {run.get('key')} exit_code={run.get('exit_code')} timed_out={run.get('timed_out')}")
+        if candidate_entry.get("manifest_sha256") != oracle_entry.get("manifest_sha256"):
+            problems.append("manifest digest differs")
+        if candidate_entry.get("test_ids_sha256") != oracle_entry.get("test_ids_sha256"):
+            problems.append("manifest test_id digest differs")
+    elif runner == "usr_suite":
+        cid = oracle_entry.get("case_id")
+        oc = {c.get("step"): c for c in oracle_entry.get("commands") or []}
+        cc = {c.get("step"): c for c in candidate_entry.get("commands") or []}
+        if set(oc) != set(cc):
+            problems.append("command steps differ")
+        for step, ocmd in oc.items():
+            ccmd = cc.get(step)
+            if ccmd is None:
+                continue
+            if ccmd.get("rc") != ocmd.get("rc") or ccmd.get("timed_out"):
+                problems.append(f"step {step} rc={ccmd.get('rc')} timed_out={ccmd.get('timed_out')}")
+        if cid == "usr.suite.hook_release.v1":
+            if candidate_entry.get("test_ids") != oracle_entry.get("test_ids"):
+                problems.append("hook test-ID map differs from oracle")
+            if candidate_entry.get("test_id_count") != oracle_entry.get("test_id_count"):
+                problems.append("hook test-ID count differs")
+            if candidate_entry.get("test_summary") != oracle_entry.get("test_summary"):
+                problems.append("hook test summary differs")
+            if candidate_entry.get("version_stdout_sha256") != oracle_entry.get("version_stdout_sha256"):
+                problems.append("version stdout differs from oracle")
+            if candidate_entry.get("grep_ok") is not True:
+                problems.append("version grep failed")
+            if candidate_entry.get("artifact_macho_arm64") is not True:
+                problems.append("usr-hook artifact is not ARM64 Mach-O")
+            for key in ("cargo_test_exit", "cargo_build_exit", "version_exit"):
+                if key in oracle_entry and candidate_entry.get(key) != oracle_entry.get(key):
+                    problems.append(f"{key} differs from oracle")
+        elif cid == "usr.suite.hook_notices.v1":
+            for key in ("xsh_asset_bytes", "xsh_asset_sha256"):
+                if candidate_entry.get(key) != oracle_entry.get(key):
+                    problems.append(f"{key} differs from oracle")
+        elif cid == "usr.suite.sync_fresh_home.v1":
+            for key in ("metadata_sha256", "metadata_problem"):
+                if candidate_entry.get(key) != oracle_entry.get(key):
+                    problems.append(f"{key} differs from oracle")
+            orep = oracle_entry.get("report") or {}
+            crep = candidate_entry.get("report") or {}
+            for key in ("summary_lines", "task_lines_sha256", "link_count", "links_sha256", "launcher_count", "launchers_sha256", "body_sha256", "progress_count"):
+                if crep.get(key) != orep.get(key):
+                    problems.append(f"report.{key} differs from oracle")
+        elif cid == "usr.suite.library_bootstrap.v1":
+            onorm = oracle_entry.get("stdout_norm") or {}
+            cnorm = candidate_entry.get("stdout_norm") or {}
+            for key in ("sha256", "basenames"):
+                if cnorm.get(key) != onorm.get(key):
+                    problems.append(f"stdout_norm.{key} differs from oracle")
+            if candidate_entry.get("cache") != oracle_entry.get("cache"):
+                problems.append("cache verification differs from oracle")
+        else:
+            problems.append(f"unknown usr suite case {cid}")
+        if candidate_entry.get("source_manifest_sha256") != oracle_entry.get("source_manifest_sha256"):
+            problems.append("source manifest digest differs")
+    else:
+        problems.append(f"unknown suite runner {runner}")
+    return problems
+
+
+def suite_entry_status_ok(runner, entry):
+    if runner == "xsh_suite":
+        return entry.get("status") == STATUS_RUNTIME_PASS and entry.get("execution") == "guest"
+    if runner == "usr_suite":
+        return entry.get("status") == "pass_usr" and entry.get("target") == "candidate"
+    return False
+
+
+def suite_argvs(row, for_oracle, out_path, work_dir):
+    raw = row["oracle_argv_json"] if for_oracle else row["candidate_argv_json"]
+    if not raw:
+        raise EvalError(f"{row['case_id']}: suite row has no {'oracle' if for_oracle else 'candidate'} argv")
+    argv = json.loads(raw)
+    outdir = os.path.join(work_dir, "out")
+    os.makedirs(outdir, exist_ok=True)
+    out = []
+    for token in argv:
+        out.append(token.replace("{out}", out_path).replace("{outdir}", outdir).replace("{work}", work_dir))
+    return out
+
+
+def find_suite_entry(result_path, case_id):
+    if not os.path.exists(result_path) and not os.path.isdir(result_path):
+        outdir_candidate = os.path.join(os.path.dirname(result_path), "out", case_id + ".json")
+        if os.path.exists(outdir_candidate):
+            with open(outdir_candidate, "r", encoding="utf-8") as f:
+                return json.load(f)
+    if os.path.isdir(result_path):
+        candidate = os.path.join(result_path, case_id + ".json")
+        if not os.path.exists(candidate):
+            raise EvalError(f"{case_id}: suite runner wrote no result file in {result_path}")
+        with open(candidate, "r", encoding="utf-8") as f:
+            return json.load(f)
+    if not os.path.exists(result_path):
+        raise EvalError(f"{case_id}: suite runner wrote no result file")
+    with open(result_path, "r", encoding="utf-8") as f:
+        doc = json.load(f)
+    for entry in doc.get("results") or []:
+        if entry.get("case_id") == case_id:
+            return entry
+    raise EvalError(f"{case_id}: suite runner result has no entry for the case")
+
+
+def _suite_strip_volatile(value):
+    if isinstance(value, dict):
+        return {
+            k: _suite_strip_volatile(v)
+            for k, v in value.items()
+            if k not in SUITE_VOLATILE_KEYS and k not in ("duration_ms", "stdout_tail", "stderr_tail")
+        }
+    if isinstance(value, list):
+        return [_suite_strip_volatile(v) for v in value]
+    return value
+
+
+def suite_receipt_compare_snapshot(entry):
+    return _suite_strip_volatile(entry)
+
+
 def tree_digest(directory):
     parts = []
     for base, dirs, files in os.walk(directory):
@@ -599,6 +813,22 @@ def cmd_oracle(args):
             manifest_sha = tree_digest(src_dir)
             if manifest_sha != row["source_manifest_sha256"]:
                 raise EvalError(f"{case_id}: source manifest hash differs from ledger")
+            existing_path = os.path.join(ORACLE_DIR, case_id + ".json")
+            prev_entry = oracle_index().get(case_id)
+            if os.path.exists(existing_path) and prev_entry is not None:
+                with open(existing_path, "rb") as f:
+                    blob = f.read()
+                if sha256_bytes(blob) != prev_entry["sha256"]:
+                    raise EvalError(f"{case_id}: cross oracle receipt hash differs from index")
+                receipt = json.loads(blob.decode("utf-8"))
+                try:
+                    verify_cross_receipt_matches_ledger(row, receipt, sha256_bytes(blob), prev_entry)
+                except EvalError:
+                    if not getattr(args, "force", False):
+                        raise
+                else:
+                    index_rows.append({"case_id": case_id, "receipt": rel_to_root(existing_path), "sha256": sha256_bytes(blob), "oracle_epoch": ident["oracle_epoch"]})
+                    continue
             build_dir = tempfile.mkdtemp(prefix="cross-", dir=work)
             try:
                 shutil.copytree(src_dir, os.path.join(build_dir, "src"))
@@ -647,6 +877,61 @@ def cmd_oracle(args):
                 index_rows.append({"case_id": case_id, "receipt": rel_to_root(path), "sha256": sha256_bytes(blob), "oracle_epoch": ident["oracle_epoch"]})
             finally:
                 shutil.rmtree(build_dir, ignore_errors=True)
+        prev_idx = oracle_index()
+        for row in load_ledger("suite"):
+            if row.get("required", "yes") != "yes":
+                continue
+            case_id = row["case_id"]
+            if suite_manifest_digest(row) != row["manifest_sha256"]:
+                raise EvalError(f"{case_id}: suite manifest file hash differs from ledger")
+            existing_path = os.path.join(ORACLE_DIR, case_id + ".json")
+            if os.path.exists(existing_path) and case_id in prev_idx:
+                with open(existing_path, "rb") as f:
+                    blob = f.read()
+                if sha256_bytes(blob) != prev_idx[case_id]["sha256"]:
+                    raise EvalError(f"{case_id}: suite oracle receipt hash differs from index")
+                receipt = json.loads(blob.decode("utf-8"))
+                try:
+                    verify_suite_receipt_matches_ledger(row, receipt, sha256_bytes(blob), prev_idx[case_id])
+                except EvalError:
+                    if not getattr(args, "force", False):
+                        raise
+                else:
+                    index_rows.append({"case_id": case_id, "receipt": rel_to_root(existing_path), "sha256": sha256_bytes(blob), "oracle_epoch": ident["oracle_epoch"]})
+                    continue
+            work_dir = tempfile.mkdtemp(prefix="suite-oracle-", dir=work)
+            try:
+                out_path = os.path.join(work_dir, "result.json")
+                argv = suite_argvs(row, True, out_path, work_dir)
+                res = run_process(argv, ROOT, dict(os.environ), b"", float(row["timeout_sec"] or 3600) + 60.0)
+                if res["timed_out"] or res["rc"] != 0:
+                    raise EvalError(f"{case_id}: suite oracle runner failed rc={res['rc']} timed_out={res['timed_out']} {res['stderr'][-400:].decode('utf-8', 'replace')}")
+                entry = find_suite_entry(out_path, case_id)
+                if entry.get("error"):
+                    raise EvalError(f"{case_id}: suite oracle entry has error: {entry.get('error')}")
+                receipt = {
+                    "schema": "action-macos-27.suite-oracle-receipt.v1",
+                    "kind": "suite_oracle",
+                    "case_id": case_id,
+                    "runner": row["runner"],
+                    "profile": row["profile"],
+                    "manifest": row["manifest"],
+                    "manifest_sha256": row["manifest_sha256"],
+                    "oracle_epoch": ident["oracle_epoch"],
+                    "oracle_identity_sha256": ident_sha,
+                    "oracle_argv_sha256": sha256_bytes(json.dumps(json.loads(row["oracle_argv_json"]), sort_keys=True).encode()),
+                    "oracle_entry": suite_receipt_compare_snapshot(entry),
+                }
+                path = os.path.join(ORACLE_DIR, case_id + ".json")
+                blob = (json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode("utf-8")
+                existing = open(path, "rb").read() if os.path.exists(path) else None
+                if existing is not None and existing != blob and not getattr(args, "force", False):
+                    raise EvalError(f"{case_id}: suite oracle receipt changed on re-record")
+                with open(path, "wb") as f:
+                    f.write(blob)
+                index_rows.append({"case_id": case_id, "receipt": rel_to_root(path), "sha256": sha256_bytes(blob), "oracle_epoch": ident["oracle_epoch"]})
+            finally:
+                shutil.rmtree(work_dir, ignore_errors=True)
         index_rows.sort(key=lambda r: r["case_id"])
         write_tsv(ORACLE_INDEX, ["case_id", "receipt", "sha256", "oracle_epoch"], index_rows)
         print(f"recorded {len(index_rows)} oracle receipts in {rel_to_root(ORACLE_DIR)}")
@@ -665,8 +950,15 @@ def make_baseline_doc(accepted=None, candidate_sha=None):
         runtime_by_profile[profile].sort()
     host_ids = sorted(row["case_id"] for row in ledgers["host"] if row.get("required", "yes") == "yes")
     cross_ids = sorted(row["case_id"] for row in ledgers["cross"] if row.get("required", "yes") == "yes")
+    suite_by_profile = {}
+    for row in ledgers["suite"]:
+        if row.get("required", "yes") != "yes":
+            continue
+        suite_by_profile.setdefault(row["profile"], []).append(row["case_id"])
+    for profile in suite_by_profile:
+        suite_by_profile[profile].sort()
     if accepted is None:
-        accepted = {"runtime": [], "host": [], "cross": []}
+        accepted = {"runtime": [], "host": [], "cross": [], "suite": []}
     return {
         "schema": "action-macos-27.baseline.v1",
         "generated_by": "tools/eval/run.py",
@@ -681,11 +973,13 @@ def make_baseline_doc(accepted=None, candidate_sha=None):
             "runtime": sorted(accepted.get("runtime", [])),
             "host": sorted(accepted.get("host", [])),
             "cross": sorted(accepted.get("cross", [])),
+            "suite": sorted(accepted.get("suite", [])),
         },
         "denominator": {
             "runtime": runtime_by_profile,
             "host": host_ids,
             "cross": cross_ids,
+            "suite": suite_by_profile,
         },
     }
 
@@ -718,17 +1012,18 @@ def cmd_baseline(args):
     accepted = None
     if prev is not None and getattr(args, "preserve_accepted", False):
         ledgers = load_all_ledgers()
-        accepted = {"runtime": [], "host": [], "cross": []}
-        for kind in ("runtime", "host", "cross"):
+        accepted = {"runtime": [], "host": [], "cross": [], "suite": []}
+        for kind in KINDS:
             valid = {r["case_id"] for r in ledgers[kind] if r.get("required", "yes") == "yes"}
             accepted[kind] = sorted(c for c in prev.get("accepted", {}).get(kind, []) if c in valid)
     doc = make_baseline_doc(accepted)
     write_baseline(doc)
     print(
-        "wrote baseline: runtime={} host={} cross={} accepted={}".format(
+        "wrote baseline: runtime={} host={} cross={} suite={} accepted={}".format(
             sum(len(v) for v in doc["denominator"]["runtime"].values()),
             len(doc["denominator"]["host"]),
             len(doc["denominator"]["cross"]),
+            sum(len(v) for v in doc["denominator"]["suite"].values()),
             {k: len(v) for k, v in doc["accepted"].items()},
         )
     )
@@ -1087,10 +1382,93 @@ def check_runtime_oracle(row, args, oracle_entry, oracle_rec, work, results):
         shutil.rmtree(case_dir, ignore_errors=True)
 
 
+def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
+    case_id = row["case_id"]
+    runner = row["runner"]
+    entry_base = {
+        "case_id": case_id,
+        "kind": "suite",
+        "runner": runner,
+        "shard": row.get("shard", ""),
+        "profile": row["profile"],
+        "manifest_sha256": row["manifest_sha256"],
+        "oracle_receipt_sha256": oracle_entry["sha256"],
+        "contract_sha256": sha256_bytes(row["oracle_receipt"].encode()),
+        "compat_sha256": compat_digest(),
+        "compat_page_size_scope": compat_scope(),
+        "delegated": False,
+    }
+    work_dir = tempfile.mkdtemp(prefix="suite-check-", dir=work)
+    try:
+        out_path = os.path.join(work_dir, "result.json")
+        try:
+            argv = suite_argvs(row, args.target == "oracle", out_path, work_dir)
+        except EvalError as exc:
+            results.append(dict(entry_base, status="reference_failure", error=str(exc)))
+            return
+        timeout = float(row["timeout_sec"] or 3600) + 120.0
+        started = time.monotonic()
+        res = run_process(argv, ROOT, dict(os.environ), b"", timeout)
+        elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
+        if res["timed_out"] or res["rc"] != 0:
+            detail = ""
+            try:
+                partial = find_suite_entry(out_path, case_id)
+                detail = f" runner_entry_status={partial.get('status')} error={str(partial.get('error'))[:200]}"
+            except EvalError:
+                detail = f" stderr={res['stderr'][-300:].decode('utf-8', 'replace')}"
+            results.append(dict(entry_base, status="incorrect", target=args.target, error=f"suite runner failed rc={res['rc']} timed_out={res['timed_out']}{detail}", duration_ms=elapsed_ms))
+            return
+        try:
+            candidate = find_suite_entry(out_path, case_id)
+        except EvalError as exc:
+            results.append(dict(entry_base, status="incorrect", target=args.target, error=str(exc), duration_ms=elapsed_ms))
+            return
+        if args.target == "oracle":
+            problems = []
+            if candidate.get("error"):
+                problems.append(f"oracle entry error: {str(candidate.get('error'))[:200]}")
+            problems.extend(suite_oracle_compare(runner, oracle_rec["oracle_entry"], candidate))
+            results.append(dict(
+                entry_base,
+                status=STATUS_SUITE_PASS if not problems else "reference_failure",
+                target="oracle",
+                error="" if not problems else "; ".join(problems),
+                duration_ms=elapsed_ms,
+                test_ids_sha256=candidate.get("test_ids_sha256"),
+                counts=candidate.get("counts"),
+            ))
+            return
+        problems = []
+        if candidate.get("error"):
+            problems.append(f"runner error: {str(candidate.get('error'))[:200]}")
+        if not suite_entry_status_ok(runner, candidate):
+            problems.append(f"status is not a suite pass (got {candidate.get('status')!r})")
+        if candidate.get("manifest_sha256") != row["manifest_sha256"]:
+            problems.append("manifest digest differs from ledger")
+        problems.extend(suite_oracle_compare(runner, oracle_rec["oracle_entry"], candidate))
+        entry = dict(
+            entry_base,
+            status=STATUS_SUITE_PASS if not problems else "incorrect",
+            target="candidate",
+            execution=candidate.get("execution"),
+            error="; ".join(problems),
+            duration_ms=elapsed_ms,
+            test_ids_sha256=candidate.get("test_ids_sha256"),
+            counts=candidate.get("counts"),
+            failed_ids=(candidate.get("failed_ids") or [])[:50],
+            missing_ids=(candidate.get("missing_ids") or [])[:50],
+            extra_ids=(candidate.get("extra_ids") or [])[:50],
+        )
+        results.append(entry)
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
 def cmd_check(args):
     suite = args.suite
     if suite == "all":
-        kinds = ["runtime", "host", "cross"]
+        kinds = list(KINDS)
     else:
         kinds = [suite]
     results = []
@@ -1105,6 +1483,10 @@ def cmd_check(args):
     with tempfile.TemporaryDirectory(prefix="f0-check-") as work:
         for kind in kinds:
             rows = select_cases(load_ledger(kind), args.cases)
+            if kind == "suite" and getattr(args, "shard", ""):
+                rows = [r for r in rows if r.get("shard") == args.shard]
+                if not rows:
+                    raise EvalError(f"no suite cases in shard {args.shard}")
             for row in rows:
                 case_id = row["case_id"]
                 if kind == "runtime":
@@ -1204,28 +1586,43 @@ def cmd_check(args):
                     payload["driver_sha256"] = sha256_file(host_driver) if os.path.exists(host_driver) else None
                     payload.setdefault("delegated", False)
                     results.append(payload)
-                elif args.target == "oracle":
-                    results.append(check_cross_oracle(row, work))
-                else:
+                elif kind == "cross":
+                    if args.target == "oracle":
+                        results.append(check_cross_oracle(row, work))
+                    else:
+                        if row["required"] != "yes":
+                            continue
+                        entry = oracle_idx.get(case_id)
+                        if entry is None:
+                            results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "missing oracle receipt", "delegated": False})
+                            continue
+                        receipt, receipt_sha = load_oracle_receipt(case_id)
+                        if receipt_sha != entry["sha256"]:
+                            results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": "oracle receipt hash mismatch", "delegated": False})
+                            continue
+                        try:
+                            verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, entry)
+                        except EvalError as exc:
+                            results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": str(exc), "delegated": False})
+                            continue
+                        if not args.launcher:
+                            results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "no_backend", "delegated": False})
+                            continue
+                        check_cross_candidate(row, args, entry, receipt, work, results)
+                elif kind == "suite":
                     if row["required"] != "yes":
                         continue
                     entry = oracle_idx.get(case_id)
                     if entry is None:
-                        results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "missing oracle receipt", "delegated": False})
+                        results.append({"case_id": case_id, "status": "blocked", "target": args.target, "error": "missing oracle receipt", "delegated": False})
                         continue
                     receipt, receipt_sha = load_oracle_receipt(case_id)
-                    if receipt_sha != entry["sha256"]:
-                        results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": "oracle receipt hash mismatch", "delegated": False})
-                        continue
                     try:
-                        verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, entry)
+                        verify_suite_receipt_matches_ledger(row, receipt, receipt_sha, entry)
                     except EvalError as exc:
-                        results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": str(exc), "delegated": False})
+                        results.append({"case_id": case_id, "status": "reference_failure", "target": args.target, "error": str(exc), "delegated": False})
                         continue
-                    if not args.launcher:
-                        results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "no_backend", "delegated": False})
-                        continue
-                    check_cross_candidate(row, args, entry, receipt, work, results)
+                    check_suite_case(row, args, entry, receipt, work, results)
     selected_ids = [r["case_id"] for r in results]
     if len(selected_ids) != len(set(selected_ids)):
         raise EvalError("duplicate case IDs selected")
@@ -1248,10 +1645,48 @@ def cmd_check(args):
         counts[r["status"]] = counts.get(r["status"], 0) + 1
     print(json.dumps({"out": out, "target": doc["target"], "counts": counts}, sort_keys=True))
     if args.target == "oracle":
-        bad = sum(v for k, v in counts.items() if k not in (STATUS_RUNTIME_PASS, STATUS_CROSS_PASS))
+        bad = sum(v for k, v in counts.items() if k not in (STATUS_RUNTIME_PASS, STATUS_CROSS_PASS, STATUS_SUITE_PASS))
         return 0 if bad == 0 else 1
-    bad = sum(v for k, v in counts.items() if k not in (STATUS_RUNTIME_PASS, STATUS_HOST_PASS, STATUS_CROSS_PASS))
+    bad = sum(v for k, v in counts.items() if k not in (STATUS_RUNTIME_PASS, STATUS_HOST_PASS, STATUS_CROSS_PASS, STATUS_SUITE_PASS))
     return 0 if bad == 0 else 1
+
+
+def cmd_merge(args):
+    docs = []
+    for path in args.inputs:
+        with open(path, "r", encoding="utf-8") as f:
+            docs.append((path, json.load(f)))
+    if not docs:
+        raise EvalError("merge needs at least one results file")
+    first = docs[0][1]
+    for key in ("schema", "target", "candidate_sha", "corpus_sha256", "evaluator_sha256"):
+        val = first.get(key)
+        for path, doc in docs[1:]:
+            if doc.get(key) != val:
+                raise EvalError(f"merge: {key} differs between results files ({path})")
+    if first.get("schema") != "action-macos-27.results.v1":
+        raise EvalError("merge: results schema mismatch")
+    merged = []
+    seen = set()
+    for _path, doc in docs:
+        for entry in doc.get("results") or []:
+            cid = entry.get("case_id")
+            if cid in seen:
+                raise EvalError(f"merge: duplicate case_id {cid}")
+            seen.add(cid)
+            merged.append(entry)
+    merged.sort(key=lambda r: r.get("case_id", ""))
+    out_doc = dict(first)
+    out_doc["results"] = merged
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump(out_doc, f, indent=2, sort_keys=True)
+        f.write("\n")
+    counts = {}
+    for r in merged:
+        counts[r.get("status")] = counts.get(r.get("status"), 0) + 1
+    print(json.dumps({"out": args.out, "results": len(merged), "counts": counts}, sort_keys=True))
+    return 0
 
 
 def valid_pass_for_result(kind, row, res, oracle_idx):
@@ -1303,6 +1738,39 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
         checks = res.get("checks")
         if not isinstance(checks, dict) or not checks or not all(checks.values()):
             return False, "host checks missing or failed"
+        return True, ""
+    if kind == "suite":
+        if res.get("status") != STATUS_SUITE_PASS:
+            return False, "status is not pass_suite"
+        if res.get("contract_sha256") != sha256_bytes(row["oracle_receipt"].encode()):
+            return False, "suite contract digest mismatch"
+        if res.get("manifest_sha256") != row["manifest_sha256"]:
+            return False, "suite manifest digest mismatch"
+        if res.get("runner") != row["runner"]:
+            return False, "suite runner mismatch"
+        if res.get("delegated"):
+            return False, "delegated result cannot count as pass"
+        entry = oracle_idx.get(case_id)
+        if not entry or res.get("oracle_receipt_sha256") != entry["sha256"]:
+            return False, "forged receipt: oracle receipt hash mismatch"
+        if res.get("compat_sha256") != compat_digest():
+            return False, "compat library digest mismatch"
+        if res.get("error"):
+            return False, f"result carries error: {res.get('error')}"
+        if row["runner"] == "xsh_suite" and res.get("execution") != "guest":
+            return False, "suite result did not execute in the guest"
+        receipt, receipt_sha = load_oracle_receipt(case_id)
+        if receipt_sha != entry["sha256"]:
+            return False, "oracle receipt tampered"
+        if receipt.get("manifest_sha256") != row["manifest_sha256"]:
+            return False, "oracle receipt manifest mismatch"
+        counts = res.get("counts")
+        if isinstance(counts, dict):
+            for key in ("missing", "extra", "failed", "timed_out", "cancelled", "not_executed"):
+                if counts.get(key):
+                    return False, f"suite counts report {key}={counts.get(key)}"
+        if res.get("failed_ids") or res.get("missing_ids") or res.get("extra_ids"):
+            return False, "suite result lists failed/missing/extra test IDs"
         return True, ""
     if res.get("status") != STATUS_CROSS_PASS:
         return False, "status is not pass_cross"
@@ -1379,6 +1847,7 @@ def cmd_ratchet(args):
         "runtime": {r["case_id"]: r for r in ledgers["runtime"] if r["required"] == "yes"},
         "host": {r["case_id"]: r for r in ledgers["host"] if r["required"] == "yes"},
         "cross": {r["case_id"]: r for r in ledgers["cross"] if r["required"] == "yes"},
+        "suite": {r["case_id"]: r for r in ledgers["suite"] if r["required"] == "yes"},
     }
     oracle_idx = oracle_index()
     seen = set()
@@ -1403,7 +1872,7 @@ def cmd_ratchet(args):
         if res.get("status") not in VALID_STATUSES:
             raise EvalError(f"{cid}: invalid status {res.get('status')}")
         parsed[cid] = (kind, res)
-    accepted_new = {"runtime": [], "host": [], "cross": []}
+    accepted_new = {"runtime": [], "host": [], "cross": [], "suite": []}
     failures = []
     for cid, (kind, res) in sorted(parsed.items()):
         if res.get("status", "").startswith("pass_"):
@@ -1414,7 +1883,7 @@ def cmd_ratchet(args):
                 accepted_new[kind].append(cid)
     if failures:
         raise EvalError("invalid passing results: " + "; ".join(failures))
-    for kind in ("runtime", "host", "cross"):
+    for kind in KINDS:
         for cid in baseline.get("accepted", {}).get(kind, []):
             if cid not in parsed:
                 raise EvalError(f"regression: accepted case missing from results: {cid}")
@@ -1422,7 +1891,7 @@ def cmd_ratchet(args):
             ok, why = valid_pass_for_result(kind, by_kind[kind][cid], res, oracle_idx)
             if not ok:
                 raise EvalError(f"regression: accepted case no longer passes: {cid} ({why})")
-    for kind in ("runtime", "host", "cross"):
+    for kind in KINDS:
         for cid in baseline.get("accepted", {}).get(kind, []):
             if cid not in accepted_new[kind]:
                 accepted_new[kind].append(cid)
@@ -1442,7 +1911,7 @@ def cmd_ratchet(args):
         print(json.dumps({"baseline_updated": True, "accepted": {k: len(v) for k, v in accepted_new.items()}}, sort_keys=True))
     else:
         gains = {}
-        for kind in ("runtime", "host", "cross"):
+        for kind in KINDS:
             old = set(baseline.get("accepted", {}).get(kind, []))
             gains[kind] = sorted(set(accepted_new[kind]) - old)
         print(json.dumps({"ratchet": "ok", "executed": executed, "accepted": {k: len(v) for k, v in accepted_new.items()}, "new_passes": {k: len(v) for k, v in gains.items()}}, sort_keys=True))
@@ -1475,6 +1944,7 @@ def cmd_gate(args):
         "runtime": {r["case_id"]: r for r in ledgers["runtime"] if r["required"] == "yes"},
         "host": {r["case_id"]: r for r in ledgers["host"] if r["required"] == "yes"},
         "cross": {r["case_id"]: r for r in ledgers["cross"] if r["required"] == "yes"},
+        "suite": {r["case_id"]: r for r in ledgers["suite"] if r["required"] == "yes"},
     }
     oracle_idx = oracle_index()
     results = {}
@@ -1486,10 +1956,10 @@ def cmd_gate(args):
             raise EvalError(f"duplicate case_id in results: {cid}")
         results[cid] = res
     expected = {}
-    for kind in ("runtime", "host", "cross"):
+    for kind in KINDS:
         for cid in baseline.get("accepted", {}).get(kind, []):
             expected[cid] = kind
-    for kind in ("runtime", "host", "cross"):
+    for kind in KINDS:
         for cid, row in by_kind[kind].items():
             if row.get("gate") == args.phase:
                 expected[cid] = kind
@@ -1555,11 +2025,14 @@ def cmd_status(args):
     for c in active_claims:
         print(f"  claim {c['unit']}: worker={c['worker']} base={c['base_sha'][:12]} expires={c['expires_at']} scope={c['scope']}")
     if base:
-        for kind in ("runtime", "host", "cross"):
+        for kind in KINDS:
             acc = base["accepted"][kind]
             if kind == "runtime":
                 den = base["denominator"]["runtime"]
                 print("runtime accepted: " + " ".join(f"{p}={len([i for i in ids if i in acc])}/{len(ids)}" for p, ids in sorted(den.items())))
+            elif kind == "suite":
+                den = base["denominator"].get("suite", {})
+                print("suite accepted: " + (" ".join(f"{p}={len([i for i in ids if i in acc])}/{len(ids)}" for p, ids in sorted(den.items())) or "0/0"))
             else:
                 den = base["denominator"][kind]
                 print(f"{kind} accepted: {len([i for i in den if i in acc])}/{len(den)}")
@@ -1617,7 +2090,7 @@ def unlocks_count(unit_id):
         if row["unit"] == unit_id:
             globs = [g for g in row["case_globs"].split(";") if g]
             count = 0
-            for kind in ("runtime", "host", "cross"):
+            for kind in KINDS:
                 for row2 in load_ledger(kind):
                     if row2.get("required") != "yes":
                         continue
@@ -1665,8 +2138,8 @@ def cmd_preflight(args):
     check(len(idx) == len(idx_rows), "duplicate case_id in oracle index")
     ledgers = load_all_ledgers()
     all_ids = {}
-    for kind in ("runtime", "host", "cross"):
-        cols = {"runtime": RUNTIME_COLUMNS, "host": HOST_COLUMNS, "cross": CROSS_COLUMNS}[kind]
+    for kind in KINDS:
+        cols = {"runtime": RUNTIME_COLUMNS, "host": HOST_COLUMNS, "cross": CROSS_COLUMNS, "suite": SUITE_COLUMNS}[kind]
         for row in ledgers[kind]:
             missing_cols = [c for c in cols if c not in row]
             check(not missing_cols, f"{kind} row missing columns: {missing_cols}")
@@ -1784,6 +2257,59 @@ def cmd_preflight(args):
                     check(False, str(exc))
         else:
             check(False, f"{cid}: cross case missing oracle receipt")
+    # suite ledger
+    suite_index_rows = read_tsv(SUITES_INDEX, ["case_id", "manifest", "sha256", "test_id_count", "test_ids_sha256"]) if os.path.exists(SUITES_INDEX) else []
+    check(os.path.exists(SUITES_INDEX), "missing suite manifest index campaign/cases/suites/index.tsv")
+    suite_idx = {}
+    for row2 in suite_index_rows:
+        suite_idx[row2["case_id"]] = row2
+        mpath = os.path.join(ROOT, row2["manifest"])
+        check(os.path.exists(mpath), f"{row2['case_id']}: suite manifest missing {row2['manifest']}")
+        if os.path.exists(mpath):
+            check(sha256_file(mpath) == row2["sha256"], f"{row2['case_id']}: suite manifest hash differs from suites/index.tsv")
+            with open(mpath, "r", encoding="utf-8") as mf:
+                mdoc = json.load(mf)
+            ids = mdoc.get("test_ids")
+            check(isinstance(ids, list) and str(len(ids)) == row2["test_id_count"], f"{row2['case_id']}: suite manifest test_id_count mismatch")
+            if isinstance(ids, list):
+                digest = sha256_bytes(("\n".join(ids) + "\n").encode()) if ids else sha256_bytes(b"")
+                check(digest == row2["test_ids_sha256"], f"{row2['case_id']}: suite manifest test_ids_sha256 mismatch")
+                check(ids == sorted(ids), f"{row2['case_id']}: suite manifest test_ids are not sorted")
+    for row in ledgers["suite"]:
+        cid = row["case_id"]
+        if row["required"] != "yes":
+            continue
+        check(row["profile"] in ("xsh", "usr"), f"{cid}: suite profile must be xsh or usr")
+        check(row["runner"] in ("xsh_suite", "usr_suite"), f"{cid}: unknown suite runner {row['runner']}")
+        idxrow = suite_idx.get(cid)
+        check(idxrow is not None, f"{cid}: missing suites/index.tsv entry")
+        if idxrow is not None:
+            check(idxrow["manifest"] == row["manifest"], f"{cid}: suite manifest path differs from index")
+            check(idxrow["sha256"] == row["manifest_sha256"], f"{cid}: suite manifest_sha256 differs from index")
+        mpath = os.path.join(ROOT, row["manifest"])
+        if os.path.exists(mpath):
+            check(sha256_file(mpath) == row["manifest_sha256"], f"{cid}: suite manifest file hash mismatch")
+        try:
+            oargv = json.loads(row["oracle_argv_json"])
+            cargv = json.loads(row["candidate_argv_json"])
+            check(isinstance(oargv, list) and oargv and isinstance(cargv, list) and cargv, f"{cid}: suite argv_json must be non-empty lists")
+        except ValueError:
+            check(False, f"{cid}: suite argv_json is not valid JSON")
+        entry = idx.get(cid)
+        if entry:
+            rec_path = os.path.join(ROOT, entry["receipt"])
+            check(os.path.exists(rec_path), f"{cid}: suite oracle receipt missing")
+            if os.path.exists(rec_path):
+                rec, rsha = load_oracle_receipt(cid)
+                check(rsha == entry["sha256"], f"{cid}: suite oracle receipt hash mismatch")
+                check(rec.get("oracle_epoch") == ident["oracle_epoch"], f"{cid}: suite oracle epoch mismatch")
+                check(rec.get("oracle_identity_sha256") == ident_sha, f"{cid}: suite oracle identity hash mismatch")
+                try:
+                    verify_suite_receipt_matches_ledger(row, rec, rsha, entry)
+                except EvalError as exc:
+                    check(False, str(exc))
+        else:
+            check(False, f"{cid}: suite case missing oracle receipt")
     # exclusions
     excl_rows = read_tsv(EXCLUSIONS, EXCLUSION_COLUMNS)
     excl_seen = set()
@@ -1808,7 +2334,7 @@ def cmd_preflight(args):
     check(base.get("oracle_index_sha256") == oracle_index_digest(), "baseline oracle index mismatch")
     check(base.get("fixtures_manifest_sha256") == manifest_digest(), "baseline fixtures manifest mismatch")
     check(base.get("evaluator_sha256") == evaluator_digest(), "baseline evaluator digest mismatch")
-    for kind in ("runtime", "host", "cross"):
+    for kind in KINDS:
         acc = base["accepted"][kind]
         check(acc == sorted(acc), f"baseline accepted {kind} not sorted")
         check(len(acc) == len(set(acc)), f"baseline accepted {kind} has duplicates")
@@ -1824,6 +2350,13 @@ def cmd_preflight(args):
     check(runtime_den == expected_den, "baseline runtime denominator differs from frozen runtime ledger")
     check(base["denominator"]["host"] == sorted(r["case_id"] for r in ledgers["host"] if r["required"] == "yes"), "baseline host denominator mismatch")
     check(base["denominator"]["cross"] == sorted(r["case_id"] for r in ledgers["cross"] if r["required"] == "yes"), "baseline cross denominator mismatch")
+    suite_den = {}
+    for row in ledgers["suite"]:
+        if row.get("required", "yes") == "yes":
+            suite_den.setdefault(row["profile"], []).append(row["case_id"])
+    for profile in suite_den:
+        suite_den[profile].sort()
+    check(base["denominator"].get("suite", {}) == suite_den, "baseline suite denominator mismatch")
     # queue, approval, claims
     q = load_queue()
     for row in q:
@@ -1898,6 +2431,9 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd")
     sub.add_parser("manifest")
+    mg = sub.add_parser("merge")
+    mg.add_argument("--out", required=True)
+    mg.add_argument("inputs", nargs="+")
     o = sub.add_parser("oracle")
     o.add_argument("--force", action="store_true")
     b = sub.add_parser("baseline")
@@ -1907,6 +2443,7 @@ def main():
     c.add_argument("--target", choices=("candidate", "oracle"), default="candidate")
     c.add_argument("--suite", choices=("runtime", "host", "cross", "all"), default="runtime")
     c.add_argument("--cases", default="")
+    c.add_argument("--shard", default="")
     c.add_argument("--launcher", default="")
     c.add_argument("--out", default="")
     c.add_argument("--candidate-sha", default=None)
@@ -1953,6 +2490,8 @@ def main():
             return cmd_preflight(args)
         if args.cmd == "info":
             return cmd_info(args)
+        if args.cmd == "merge":
+            return cmd_merge(args)
     except EvalError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

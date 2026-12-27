@@ -1,0 +1,14 @@
+{
+  "case_id": "usr.suite.library_bootstrap.v1",
+  "note": "single upstream command: sh bootstrap/xsh-library-run ...",
+  "runner": "usr_suite",
+  "schema": "action-macos-27.usr-suite-manifest.v1",
+  "source_commit": "99ad59773c5ddd86c25909697e6512c576168c53",
+  "source_repository": "joshuarli/usr",
+  "source_tree_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
+  "test_id_count": 1,
+  "test_ids": [
+    "step:library_bootstrap"
+  ],
+  "test_ids_sha256": "35fdc3d5b192e22a43121974a901e3483c38821843389072a9c545aaab7f6307"
+}

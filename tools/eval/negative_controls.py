@@ -381,6 +381,72 @@ def main():
         ok = probe.returncode == 0 and probe.stdout.strip() == "elf,macho_other,macho_arm64"
         controls.append(("cross_host_elf_and_wrong_arch_rejected", ok, probe.returncode, probe.stdout.strip()[:160]))
 
+        suite_rows_all = read_tsv(os.path.join(cases_dir, "suite.tsv"))
+        suite_id = None
+        for r in suite_rows_all:
+            if r["runner"] == "xsh_suite":
+                suite_id = r["case_id"]
+                break
+        if suite_id is not None:
+            srow = {r["case_id"]: r for r in suite_rows_all}[suite_id]
+            srec = read_json(os.path.join(oracle_dir, suite_id + ".json"))
+            srsha = __import__("hashlib").sha256(open(os.path.join(oracle_dir, suite_id + ".json"), "rb").read()).hexdigest()
+            idx_rows_all = {r["case_id"]: r for r in read_tsv(os.path.join(oracle_dir, "index.tsv"))}
+
+            def suite_pass_entry():
+                return {
+                    "case_id": suite_id,
+                    "kind": "suite",
+                    "runner": "xsh_suite",
+                    "shard": srow["shard"],
+                    "profile": srow["profile"],
+                    "target": "candidate",
+                    "execution": "guest",
+                    "status": "pass_suite",
+                    "manifest_sha256": srow["manifest_sha256"],
+                    "oracle_receipt_sha256": srsha,
+                    "contract_sha256": __import__("hashlib").sha256(srow["oracle_receipt"].encode()).hexdigest(),
+                    "compat_sha256": info["compat_sha256"],
+                    "compat_page_size_scope": info.get("compat_page_size_scope"),
+                    "error": "",
+                    "delegated": False,
+                    "test_ids_sha256": srec["oracle_entry"].get("test_ids_sha256"),
+                    "counts": {"passed": 1, "failed": 0, "skipped": 0, "timed_out": 0, "cancelled": 0, "not_executed": 0, "missing": 0, "extra": 0},
+                    "failed_ids": [],
+                    "missing_ids": [],
+                    "extra_ids": [],
+                }
+
+            base_suite = json.loads(json.dumps(baseline))
+            base_suite["accepted"] = {"runtime": [], "host": [], "cross": [], "suite": [suite_id]}
+
+            hostrun = suite_pass_entry()
+            hostrun["execution"] = "host"
+            ratchet_case("suite_host_run_rejected", base_results([hostrun]), base_suite, expect_err="did not execute in the guest")
+
+            missing_ids = suite_pass_entry()
+            missing_ids["missing_ids"] = ["x::missing"]
+            ratchet_case("suite_missing_test_id_rejected", base_results([missing_ids]), base_suite, expect_err="failed/missing/extra")
+
+            failed_counts = suite_pass_entry()
+            failed_counts["counts"] = dict(failed_counts["counts"], failed=1)
+            ratchet_case("suite_failed_count_rejected", base_results([failed_counts]), base_suite, expect_err="counts report failed")
+
+            forged_suite_stdout = suite_pass_entry()
+            forged_suite_stdout["oracle_receipt_sha256"] = "0" * 64
+            ratchet_case("suite_forged_receipt_rejected", base_results([forged_suite_stdout]), expect_err="forged receipt")
+
+            forged_manifest = suite_pass_entry()
+            forged_manifest["manifest_sha256"] = "0" * 64
+            ratchet_case("suite_forged_manifest_rejected", base_results([forged_manifest]), expect_err="manifest digest mismatch")
+
+            suite_deleg = suite_pass_entry()
+            suite_deleg["delegated"] = True
+            ratchet_case("suite_delegated_rejected", base_results([suite_deleg]), expect_err="delegated")
+
+            suite_blocked = {"case_id": suite_id, "status": "blocked", "target": "candidate", "error": "no_backend", "delegated": False}
+            ratchet_case("suite_blocked_does_not_count", base_results([suite_blocked]), base_suite, expect_err="regression")
+
         badcert_id = "cli.net.https_badcert.v1"
         badcert_path = os.path.join(oracle_dir, badcert_id + ".json")
         badcert_rec = read_json(badcert_path)

@@ -1,0 +1,66 @@
+{
+  "binaries": [
+    {
+      "key": "xsh-registry",
+      "target": "lib:xsh-registry"
+    },
+    {
+      "key": "api_reference",
+      "target": "test:api_reference"
+    },
+    {
+      "key": "standard_module_contracts",
+      "target": "test:standard_module_contracts"
+    }
+  ],
+  "case_id": "xsh.suite.crate.xsh-registry.v1",
+  "group": "crate",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 29,
+  "test_ids": [
+    "api_reference::causes_reference_documents_typed_translation_and_example",
+    "api_reference::map_reference_preserves_scalar_key_domains",
+    "api_reference::syntax_query_is_only_registered_in_tooling_builds",
+    "standard_module_contracts::language_references_keep_standard_api_rules",
+    "standard_module_contracts::standard_module_contracts_do_not_point_at_the_language_reference",
+    "standard_module_contracts::standard_module_contracts_keep_their_rules",
+    "standard_module_contracts::standard_records_keep_their_rules",
+    "xsh-registry::errors::tests::error_family_docs_name_builtin_variants_in_order",
+    "xsh-registry::errors::tests::every_facet_is_implemented_by_a_builtin_source",
+    "xsh-registry::errors::tests::facet_names_round_trip",
+    "xsh-registry::errors::tests::host_io_errors_map_onto_one_facet",
+    "xsh-registry::managed_resource::tests::each_resource_kind_has_one_rule_and_its_own_type",
+    "xsh-registry::managed_resource::tests::with_accepts_only_fallible_capabilities",
+    "xsh-registry::signature::tests::cloned_api_docs_keep_the_original_catalog_after_signature_mutation",
+    "xsh-registry::signature::tests::ed25519_verifier_is_pure_and_accepts_exact_byte_arguments",
+    "xsh-registry::signature::tests::in_place_dispatch_requires_every_receiver_to_be_a_value_operation",
+    "xsh-registry::signature::tests::membership_aliases_are_absent_from_callable_and_documentation_inventory",
+    "xsh-registry::signature::tests::method_families_are_closed_over_canonical_signatures",
+    "xsh-registry::signature::tests::public_api_construction_rejects_missing_or_duplicate_docs_eagerly",
+    "xsh-registry::signature::tests::public_api_items_have_complete_registry_docs",
+    "xsh-registry::signature::tests::record_and_language_registry_docs_are_complete",
+    "xsh-registry::signature::tests::semantic_preparation_rules_follow_canonical_operations",
+    "xsh-registry::symbols::tests::native_codec_metadata_does_not_reserve_ordinary_module_names",
+    "xsh-registry::symbols::tests::preloaded_symbols_are_unique_nonempty_ascii",
+    "xsh-registry::symbols::tests::preloaded_symbols_cover_builtin_type_names",
+    "xsh-registry::symbols::tests::preloaded_symbols_start_with_fixed_core_symbols",
+    "xsh-registry::symbols::tests::semantic_symbols_cover_registry_surfaces",
+    "xsh-registry::types::tests::builtin_type_names_round_trip_through_parser",
+    "xsh-registry::types::tests::core_builtin_symbol_table_matches_builtin_type_names"
+  ],
+  "test_ids_sha256": "f11e9dd924e60d2fd6a6101bedf56c1bee98a5824d007bec5aa43f4a6f38fbe9",
+  "timeout_sec": 1800,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": {},
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh-registry --lib --bins --tests"
+  }
+}

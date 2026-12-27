@@ -1,0 +1,45 @@
+{
+  "binaries": [
+    {
+      "key": "xshi_cli",
+      "target": "test:xshi_cli"
+    }
+  ],
+  "case_id": "xsh.suite.rust.xshi_cli.v1",
+  "group": "rust",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 16,
+  "test_ids": [
+    "xshi_cli::a_script_linked_under_a_name_of_the_shell_still_runs",
+    "xshi_cli::command_mode_exit_builtin_sets_process_status",
+    "xshi_cli::copies_and_moves_reach_a_volume_that_cannot_hold_the_journal",
+    "xshi_cli::explicit_config_replaces_the_default_and_warns_when_missing",
+    "xshi_cli::fdu_runs_from_an_unpacked_core_archive",
+    "xshi_cli::interactive_session_preserves_its_exit_status_on_the_worker",
+    "xshi_cli::missing_option_arguments_are_usage_errors",
+    "xshi_cli::script_mode_is_refused_like_the_reference_shell",
+    "xshi_cli::terminal_storm::an_inherited_ignored_hangup_stays_ignored_in_raw_mode",
+    "xshi_cli::terminal_storm::terminal_storm_oracle_rejects_a_terminal_left_in_raw_mode",
+    "xshi_cli::terminal_storm::terminal_storm_restores_termios_after_seeded_signals",
+    "xshi_cli::test_binary::tests::optimized_product_paths_are_accepted",
+    "xshi_cli::test_binary::tests::other_profiles_are_rejected",
+    "xshi_cli::the_program_is_the_shell_only_under_the_names_of_the_shell",
+    "xshi_cli::version_and_help_need_no_terminal",
+    "xshi_cli::xshi_reports_non_utf8_command_without_panicking"
+  ],
+  "test_ids_sha256": "a8f66807bf59ee841bd792129dc8bd421be7926e119adb541779cc1ee6b5f87e",
+  "timeout_sec": 1800,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": [],
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh --test xshi_cli"
+  }
+}

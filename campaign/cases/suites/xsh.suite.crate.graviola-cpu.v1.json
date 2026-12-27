@@ -1,0 +1,31 @@
+{
+  "binaries": [
+    {
+      "key": "graviola-cpu",
+      "target": "lib:graviola-cpu"
+    }
+  ],
+  "case_id": "xsh.suite.crate.graviola-cpu.v1",
+  "group": "crate",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 2,
+  "test_ids": [
+    "graviola-cpu::tests::lists_match_vendored_ssh_gate",
+    "graviola-cpu::tests::reports_every_missing_feature"
+  ],
+  "test_ids_sha256": "8c148c3a6d4add536702e09f0ebf1dc3c094df46263d83ff8e540716f2743cfd",
+  "timeout_sec": 600,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": {},
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p graviola-cpu --lib --bins --tests"
+  }
+}

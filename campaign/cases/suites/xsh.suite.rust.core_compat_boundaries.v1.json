@@ -1,0 +1,48 @@
+{
+  "binaries": [
+    {
+      "key": "core_compat_boundaries",
+      "target": "test:core_compat_boundaries"
+    }
+  ],
+  "case_id": "xsh.suite.rust.core_compat_boundaries.v1",
+  "group": "rust",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 14,
+  "test_ids": [
+    "core_compat_boundaries::test_binary::tests::optimized_product_paths_are_accepted",
+    "core_compat_boundaries::test_binary::tests::other_profiles_are_rejected",
+    "core_compat_boundaries::test_broken_pipe",
+    "core_compat_boundaries::test_broken_pipe_no_error",
+    "core_compat_boundaries::test_cat_broken_pipe_nonzero_and_message",
+    "core_compat_boundaries::test_cat_rw_self_succeeds",
+    "core_compat_boundaries::test_child_when_pipe_in",
+    "core_compat_boundaries::test_deleted_dir",
+    "core_compat_boundaries::test_dev_random",
+    "core_compat_boundaries::test_stdin_is_socket",
+    "core_compat_boundaries::test_uchild_when_no_capture_reading_from_infinite_source",
+    "core_compat_boundaries::test_uu_mkfifo_create_fifo_with_mode_and_umask",
+    "core_compat_boundaries::test_uu_mkfifo_create_fifo_with_umask",
+    "core_compat_boundaries::test_uu_mkfifo_diagnostics_plain_message_when_stderr_is_a_pipe"
+  ],
+  "test_ids_sha256": "11cb004fb1384a7c37e5500cb04f2a0146b4732682fe284dc461c1a1eda517d9",
+  "timeout_sec": 1800,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": [
+      "--skip",
+      "split::",
+      "--skip",
+      "runtime::coverage::"
+    ],
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh --test core_compat_boundaries"
+  }
+}

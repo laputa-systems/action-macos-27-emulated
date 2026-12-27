@@ -1,0 +1,36 @@
+{
+  "binaries": [
+    {
+      "key": "ambient_fs_policy",
+      "target": "test:ambient_fs_policy"
+    }
+  ],
+  "case_id": "xsh.suite.rust.ambient_fs_policy.v1",
+  "group": "rust",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 2,
+  "test_ids": [
+    "ambient_fs_policy::ambient_filesystem_use_is_allowlisted",
+    "ambient_fs_policy::test_only_external_sources_require_exclusive_test_ownership"
+  ],
+  "test_ids_sha256": "2bedc62afa4ede97ea0534c8a7ee3604aa478274ed0db595881bf43a38247b4e",
+  "timeout_sec": 1200,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": [
+      "--skip",
+      "split::",
+      "--skip",
+      "runtime::coverage::"
+    ],
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh --test ambient_fs_policy"
+  }
+}

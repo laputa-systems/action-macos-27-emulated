@@ -38,6 +38,10 @@ products="$src/target/aarch64-apple-darwin/verification"
 if [ ! -s "$artifacts" ] || [ ! -x "$products/xsht" ] || [ ! -x "$products/xsh" ]; then
     sh "$repo/qualification/xsh/scripts/build_host.sh" "$src" "$root"
 fi
+if [ "$case_id" = "build" ]; then
+    echo "xsh verification products ready: $products"
+    exit 0
+fi
 cd "$repo"
 exec python3 qualification/xsh/scripts/run_suite.py \
     --mode guest \

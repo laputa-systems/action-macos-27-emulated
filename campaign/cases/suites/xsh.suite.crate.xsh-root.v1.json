@@ -1,0 +1,76 @@
+{
+  "binaries": [
+    {
+      "key": "xsh-root",
+      "target": "lib:xsh-root"
+    },
+    {
+      "key": "journal",
+      "target": "test:journal"
+    },
+    {
+      "key": "mutation",
+      "target": "test:mutation"
+    },
+    {
+      "key": "security",
+      "target": "test:security"
+    },
+    {
+      "key": "thread_limit",
+      "target": "test:thread_limit"
+    }
+  ],
+  "case_id": "xsh.suite.crate.xsh-root.v1",
+  "group": "crate",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 31,
+  "test_ids": [
+    "journal::an_interrupted_replacement_across_directories_keeps_both_files_and_does_not_block",
+    "journal::an_interrupted_replacement_in_one_directory_is_undone_or_finished",
+    "journal::an_interrupted_replacement_keeps_a_displaced_file_it_cannot_account_for",
+    "mutation::a_replacement_syncs_its_data_before_the_exchange",
+    "mutation::a_symlinked_directory_is_never_traversed_even_inside_the_root",
+    "mutation::chmod_and_hard_links_do_not_follow_a_final_symlink",
+    "mutation::concurrent_directory_swaps_never_create_outside_the_root",
+    "mutation::creates_directories_links_and_renames_beneath_the_root",
+    "mutation::creating_over_a_final_symlink_is_refused_without_following_it",
+    "mutation::lists_readable_directory_without_search_permission",
+    "mutation::rejects_absolute_dotted_and_empty_mutation_paths",
+    "mutation::rename_without_replace_refuses_an_existing_name",
+    "mutation::sync_gives_an_exact_file_its_destination_name",
+    "mutation::sync_keeps_a_directory_when_its_replacement_cannot_be_read",
+    "mutation::sync_keeps_a_populated_directory_in_the_way_without_delete",
+    "mutation::sync_replaces_a_populated_directory_with_delete",
+    "mutation::sync_replaces_an_empty_directory_without_delete",
+    "security::a_non_blocking_open_of_a_fifo_returns_without_waiting_for_a_writer",
+    "security::concurrent_rename_and_symlink_switch_never_returns_outside_sentinel",
+    "security::embedded_nul_is_an_input_error",
+    "security::escaping_create_and_truncate_cannot_change_outside_file",
+    "security::opens_in_root_paths_and_relative_symlinks",
+    "security::readable_directory_open_rejects_files_fifos_and_escapes",
+    "security::rejects_escapes_and_absolute_paths",
+    "security::root_descriptor_survives_rename",
+    "xsh-root::staging::tests::a_refused_temporary_keeps_the_system_error_number",
+    "xsh-root::staging::tests::the_cut_drops_a_character_it_would_split_and_no_other_byte",
+    "xsh-root::staging::tests::the_staged_name_is_cut_to_fit_255_bytes",
+    "xsh-root::transfer::native::journal::tests::a_session_interrupted_around_its_header_does_not_block_the_next",
+    "xsh-root::transfer::native::journal::tests::a_session_without_a_header_that_holds_an_entry_is_refused",
+    "xsh-root::transfer::native::tests::a_refused_worker_ends_the_transfer_only_when_no_other_started"
+  ],
+  "test_ids_sha256": "21afc93b78f69b65be2cb85d436832780b26d187fccf266d15021b897e77c357",
+  "timeout_sec": 1200,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": {},
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh-root --lib --bins --tests"
+  }
+}

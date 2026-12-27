@@ -1,0 +1,74 @@
+{
+  "binaries": [
+    {
+      "key": "xsh-fuzz",
+      "target": "lib:xsh-fuzz"
+    },
+    {
+      "key": "soundness",
+      "target": "test:soundness"
+    },
+    {
+      "key": "effect_oracle",
+      "target": "test:effect_oracle"
+    }
+  ],
+  "case_id": "xsh.suite.crate.xsh-fuzz.v1",
+  "group": "crate",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 37,
+  "test_ids": [
+    "effect_oracle::effect_oracle::tests::alpha_normalization_rejects_four_bound_variables",
+    "effect_oracle::effect_oracle::tests::contract_differences_outside_relation_are_ignored_but_allowed_differences_are_not",
+    "effect_oracle::effect_oracle::tests::explicit_upper_bound_preserves_every_satisfying_callback_assignment",
+    "effect_oracle::effect_oracle::tests::free_substitution_preserves_binders_and_upper_bound_relationships",
+    "effect_oracle::effect_oracle::tests::quantified_binders_are_alpha_renamed_but_free_environment_ids_are_anchored",
+    "effect_oracle::effect_oracle::tests::relation_enumeration_covers_all_assignments_for_three_variables",
+    "effect_oracle::effect_oracle::tests::union_and_error_subtraction_match_the_finite_set_model",
+    "effect_oracle::effect_oracle::tests::unknown_contract_stays_distinct_from_empty_through_union_and_capture",
+    "soundness::accepted_registry_probes_run_without_internal_or_type_errors",
+    "soundness::cleanly_parsed_mutants_are_recognized_despite_check_or_import_errors",
+    "soundness::domain_failures_run_defers_and_report_expected_error",
+    "soundness::generated_programs_are_grammar_sentences",
+    "soundness::lazy_stream_producer_stops_early_and_runs_defers",
+    "soundness::metamorphic::a_generic_rewrite_that_changes_meaning_is_detected",
+    "soundness::metamorphic::a_transformation_that_changes_meaning_is_detected",
+    "soundness::metamorphic::generated_programs_keep_their_output_when_reordered_renamed_and_made_explicit",
+    "soundness::metamorphic::generic_programs_keep_their_output_under_equivalent_rewrites",
+    "soundness::mutants_get_ordinary_diagnostics",
+    "soundness::mutants_preserve_acceptance_and_ordinary_parse_diagnostics",
+    "soundness::oracle_methods_match_the_registry",
+    "soundness::pipeline_stage_blocks_observe_loop_body_mutations",
+    "soundness::sandbox_kills_a_child_over_the_memory_limit",
+    "soundness::sandbox_preserves_explicit_llvm_profile_destination_only",
+    "soundness::sandbox_without_profile_destination_clears_caller_environment",
+    "soundness::str_replace_prints_the_required_with_label",
+    "soundness::test_binary::tests::optimized_product_paths_are_accepted",
+    "soundness::test_binary::tests::other_profiles_are_rejected",
+    "soundness::well_typed_programs_run_and_match_the_reference_evaluator",
+    "xsh-fuzz::eval::tests::float_equality_matches_ieee_values_recursively",
+    "xsh-fuzz::generator::tests::bool_equality_operand_types_include_float_and_nested_float_lists",
+    "xsh-fuzz::generator::tests::signed_zero_equality_operands_preserve_float_shape",
+    "xsh-fuzz::generator::tests::signed_zero_equality_witnesses_are_filled_into_generated_assertions",
+    "xsh-fuzz::harness::tests::unreachable_implementation_panics_are_still_defects",
+    "xsh-fuzz::harness::tests::unresolved_unreachable_is_an_ordinary_program_error",
+    "xsh-fuzz::mutate::tests::corpus_files_skip_directory_symlinks_and_include_nested_sources",
+    "xsh-fuzz::mutate::tests::corpus_files_skip_generated_and_working_directories",
+    "xsh-fuzz::probes::tests::scalar_receiver_contracts_preserve_probe_calls"
+  ],
+  "test_ids_sha256": "d1f4fe425e1f3f1af83a29ff41013fc5d896c41dee04856f8534442dad5affdc",
+  "timeout_sec": 1800,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": {},
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh-fuzz --lib --bins --tests"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "binaries": [
+    {
+      "key": "core_compat_extra",
+      "target": "test:core_compat_extra"
+    }
+  ],
+  "case_id": "xsh.suite.rust.core_compat_extra.v1",
+  "group": "rust",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 42,
+  "test_ids": [
+    "core_compat_extra::cp::test_cp_absolute_paths_from_deleted_cwd_existing_target",
+    "core_compat_extra::cp::test_cp_absolute_paths_from_deleted_cwd_new_target",
+    "core_compat_extra::descriptor::exact_descriptor_creation_mode_ignores_umask_and_preserves_existing_files",
+    "core_compat_extra::fd::test_bytes_oseek_bytes_trunc_oflag",
+    "core_compat_extra::fd::test_multiple_processes_reading_stdin",
+    "core_compat_extra::fd::test_read_bytes",
+    "core_compat_extra::fd::test_stdin_stdout_not_rewound_even_when_connected_to_seekable_file",
+    "core_compat_extra::lifecycle::test_kill_out_of_range_signal_is_rejected_not_sent",
+    "core_compat_extra::lifecycle::test_sigchld_ignored_by_parent",
+    "core_compat_extra::lifecycle::test_uchild_when_run_no_wait_with_a_non_blocking_util",
+    "core_compat_extra::pty::btop_input_to_present_latency_is_separate_from_replay_sample_interval",
+    "core_compat_extra::pty::btop_replay_ctrl_c_byte_exits_and_restores_terminal",
+    "core_compat_extra::pty::btop_replay_filter_sort_selection_and_resize_use_the_decoded_input",
+    "core_compat_extra::pty::btop_replay_finite_completion_restores_terminal_attributes",
+    "core_compat_extra::pty::btop_replay_initial_view_waits_for_frame_completion",
+    "core_compat_extra::pty::btop_replay_network_and_cpu_view_keys_change_rendered_cells",
+    "core_compat_extra::pty::btop_replay_stdin_eof_restores_terminal_attributes",
+    "core_compat_extra::pty::btop_replay_updates_after_resize_and_quits_with_restored_terminal",
+    "core_compat_extra::pty::btop_replay_write_failure_restores_input_terminal_attributes",
+    "core_compat_extra::pty::btop_surface_delta_reconstructs_the_same_cells_as_a_fresh_full_frame",
+    "core_compat_extra::pty::btop_terminal_cleanup_runs_after_runtime_error_during_presentation",
+    "core_compat_extra::pty::btop_terminal_partial_start_failure_restores_input_terminal_attributes",
+    "core_compat_extra::pty::cp_update_older_prompt_no",
+    "core_compat_extra::pty::cp_update_older_prompt_yes",
+    "core_compat_extra::pty::dd_plain_terminal_diagnostic",
+    "core_compat_extra::pty::env_sigpipe_after_reader_closes",
+    "core_compat_extra::pty::env_terminal_all_streams",
+    "core_compat_extra::pty::env_terminal_dimensions",
+    "core_compat_extra::pty::env_terminal_eot",
+    "core_compat_extra::pty::env_terminal_forwarded_input_eot",
+    "core_compat_extra::pty::env_terminal_stderr_only",
+    "core_compat_extra::pty::env_terminal_stdin_only",
+    "core_compat_extra::pty::env_terminal_stdout_only",
+    "core_compat_extra::pty::env_terminal_written_input_eot",
+    "core_compat_extra::pty::expr_terminal_computed_operand",
+    "core_compat_extra::pty::expr_terminal_errors_without_position",
+    "core_compat_extra::pty::native_terminal_redirection_does_not_hang_up_its_session_leader",
+    "core_compat_extra::pty::tui_terminal_signal_hook_restores_attributes_without_a_deferred_cleanup",
+    "core_compat_extra::split::test_dev_zero",
+    "core_compat_extra::split::test_number_by_bytes_dev_zero",
+    "core_compat_extra::test_binary::tests::optimized_product_paths_are_accepted",
+    "core_compat_extra::test_binary::tests::other_profiles_are_rejected"
+  ],
+  "test_ids_sha256": "1013158f707addb6bc7495dedcef68377306ac5a7d37f570fb972e1b9e11cd96",
+  "timeout_sec": 1800,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": [
+      "--skip",
+      "split::",
+      "--skip",
+      "runtime::coverage::"
+    ],
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh --test core_compat_extra"
+  }
+}

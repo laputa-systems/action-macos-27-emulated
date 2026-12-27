@@ -1,0 +1,15 @@
+{
+  "case_id": "usr.suite.sync_fresh_home.v1",
+  "note": "two upstream steps of the usr ci.yml macOS job",
+  "runner": "usr_suite",
+  "schema": "action-macos-27.usr-suite-manifest.v1",
+  "source_commit": "99ad59773c5ddd86c25909697e6512c576168c53",
+  "source_repository": "joshuarli/usr",
+  "source_tree_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
+  "test_id_count": 2,
+  "test_ids": [
+    "step:pnpm_metadata",
+    "step:sync_apply"
+  ],
+  "test_ids_sha256": "e7923d9da3aa634e9224da16485214f3df04883c052a6822ff901f2e954d9de2"
+}
