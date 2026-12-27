@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cases  # noqa: E402
 
 RESULT_SCHEMA = "action-macos-27.xsh-suite-result.v1"
+UPSTREAM_TEST_ENV = {"XSH_CODEGEN": "llvm", "XSH_DEV_LINKER": "system"}
 LIBTEST_LINE = re.compile(r"^test (.+?) \.\.\. (ok|FAILED|ignored.*)$")
 XSHT_LINE = re.compile(r"^(.+) \.\.\. (ok|FAILED|TIMEOUT|CANCELLED|skipped.*?) (?:\d+(?:\.\d+)?(?:ms|s|m\d+s|h\d+m))\s*$")
 
@@ -172,6 +173,11 @@ def read_manifest(path):
     return doc, sha256_file(path)
 
 
+GUEST_SOURCE_ROOT = "/tmp/f4-01/xsh-src"
+GUEST_VISIBLE_HOST_ROOT = "/Volumes/SystemRoot"
+PRODUCTS = ["xsh", "xsht", "xsh-test-helper"]
+
+
 def stage_binary(case_dir, key, source_path):
     bin_dir = os.path.join(case_dir, "bin")
     os.makedirs(bin_dir, exist_ok=True)
@@ -181,15 +187,89 @@ def stage_binary(case_dir, key, source_path):
     return dest
 
 
-def run_loader(loader, runtime_root, case_dir, guest_path, argv, timeout):
+def host_path_env():
+    path = os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")
+    if shutil.which("cargo"):
+        return path
+    home = os.environ.get("HOME", "")
+    for candidate in sorted(glob.glob(os.path.join(home, ".rustup", "toolchains", "*", "bin"))):
+        if os.path.isfile(os.path.join(candidate, "cargo")):
+            return candidate + os.pathsep + path
+    return path
+
+
+def ensure_checkout_marker(root, spec_source=None):
+    marker = os.path.join(root, ".git")
+    if not os.path.exists(marker):
+        os.makedirs(marker, exist_ok=True)
+    if spec_source:
+        docs = os.path.join(root, "docs")
+        os.makedirs(docs, exist_ok=True)
+        spec = os.path.join(docs, "SPEC.md")
+        if not os.path.exists(spec) and os.path.isfile(spec_source):
+            shutil.copyfile(spec_source, spec)
+
+
+def guest_visible(path):
+    return GUEST_VISIBLE_HOST_ROOT + os.path.abspath(path)
+
+
+def link_tree(source, dest, skip_names=("target", ".work")):
+    os.makedirs(dest, exist_ok=True)
+    for root, dirs, files in os.walk(source):
+        rel = os.path.relpath(root, source)
+        if rel == ".":
+            dirs[:] = [d for d in dirs if d not in skip_names]
+        target_dir = dest if rel == "." else os.path.join(dest, rel)
+        os.makedirs(target_dir, exist_ok=True)
+        for name in files:
+            src = os.path.join(root, name)
+            dst = os.path.join(target_dir, name)
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copyfile(src, dst)
+                shutil.copymode(src, dst)
+
+
+def prepare_guest_prefix(case_dir, runtime_root, source, products_dir, extra_env=()):
+    home = os.path.join(case_dir, ".home")
+    tmp = os.path.join(case_dir, ".tmp")
+    env = dict(os.environ)
+    env.update({"HOME": home, "TMPDIR": tmp, "LANG": "C.UTF-8", "DARLING_NONROOT": "1"})
+    for name, value in extra_env:
+        env[name] = value
+    prefix = os.path.join(home, ".darling")
+    if not os.path.isdir(prefix):
+        subprocess.run([os.path.join(runtime_root, "bin", "darling"), "prefix", "create"], cwd=case_dir, env=env,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    tree = os.path.join(prefix, "private", GUEST_SOURCE_ROOT.lstrip("/"))
+    if not os.path.isdir(os.path.join(tree, "tests")):
+        link_tree(source, tree)
+        os.makedirs(os.path.join(tree, ".work", "tmp"), exist_ok=True)
+    if products_dir:
+        product_dest = os.path.join(tree, "target", "aarch64-apple-darwin", "verification")
+        os.makedirs(product_dest, exist_ok=True)
+        for name in PRODUCTS:
+            src = os.path.join(products_dir, name)
+            dst = os.path.join(product_dest, name)
+            if os.path.isfile(src) and not os.path.exists(dst):
+                shutil.copyfile(src, dst)
+                os.chmod(dst, 0o755)
+    return tree
+
+
+def run_loader(loader, runtime_root, case_dir, guest_path, argv, timeout, env_extra=()):
     cmd = [
         sys.executable, loader,
         "--runtime-root", runtime_root,
         "--case-dir", case_dir,
         "--timeout", str(timeout),
         "--mode", "nonroot",
-        "--", guest_path, *argv,
     ]
+    for name, value in env_extra:
+        cmd += ["--env", "%s=%s" % (name, value)]
+    cmd += ["--", guest_path, *argv]
     env = dict(os.environ)
     env.update({"HOME": os.path.join(case_dir, ".home"), "TMPDIR": os.path.join(case_dir, ".tmp"), "LANG": "C.UTF-8"})
     started = time.monotonic()
@@ -252,9 +332,12 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
     skipped_reasons = {}
     error = ""
     case_dir = None
+    env_extra = list(UPSTREAM_TEST_ENV.items())
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
-    environment = {}
+        prepare_guest_prefix(case_dir, args.runtime_root, args.source, args.products_dir, env_extra)
+        ensure_checkout_marker(args.case_dir_root, os.path.join(args.source, "docs", "SPEC.md"))
+    environment = dict(env_extra)
     for target_kind, target_name in case["targets"]:
         key = cases.test_binary_key(target_kind, target_name, case["package"])
         artifact = artifacts.get((case["package"], target_kind, key))
@@ -264,12 +347,16 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
         binary_args = case["binary_args"].get(key, []) if target_kind == "test" else []
         if args.mode == "guest":
             staged = stage_binary(case_dir, key, exe)
-            res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/" + key, binary_args, case["timeout_sec"])
+            res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/" + key, binary_args, case["timeout_sec"], env_extra)
             guest_sha = sha256_file(staged)
         else:
             cwd = artifact["package_dir"] or args.source
-            host_env = {"TMPDIR": args.tmpdir} if args.tmpdir else None
-            environment = {"TMPDIR": args.tmpdir or os.environ.get("TMPDIR", "")}
+            if args.cwd_root:
+                cwd = os.path.join(args.cwd_root, os.path.relpath(cwd, args.source))
+            host_env = {"TMPDIR": args.tmpdir} if args.tmpdir else {}
+            host_env.update(UPSTREAM_TEST_ENV)
+            host_env["PATH"] = host_path_env()
+            environment["TMPDIR"] = args.tmpdir or os.environ.get("TMPDIR", "")
             res = run_host([exe, *binary_args], cwd, case["timeout_sec"], host_env)
             guest_sha = sha256_file(exe)
         text = res["stdout"].decode("utf-8", "replace")
@@ -302,28 +389,36 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     files = sorted(glob.glob(os.path.join(args.source, case["glob"])))
     rel_files = [os.path.relpath(p, args.source).replace(os.sep, "/") for p in files]
     if args.mode == "guest":
-        rel_files = [os.path.join(args.source, rel).replace(os.sep, "/") for rel in rel_files]
+        rel_files = [guest_visible(os.path.join(args.source, rel)) for rel in rel_files]
     events_path = os.path.join(tempfile.mkdtemp(prefix="xsht-events-"), "events.jsonl")
     per_test = {}
     skipped_reasons = {}
     runs = []
     error = ""
     case_dir = None
-    environment = {}
+    env_extra = list(UPSTREAM_TEST_ENV.items())
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
+        prepare_guest_prefix(case_dir, args.runtime_root, args.source, args.products_dir, env_extra)
+        ensure_checkout_marker(args.case_dir_root, os.path.join(args.source, "docs", "SPEC.md"))
         stage_binary(case_dir, "xsht", args.xsht)
         if args.xsh:
             stage_binary(case_dir, "xsh", args.xsh)
         events_path = os.path.join(case_dir, ".tmp", "events.jsonl")
         if os.path.exists(events_path):
             os.remove(events_path)
-        res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/xsht", ["test", "--events-jsonl", events_path, *rel_files], case["timeout_sec"])
+        res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/xsht",
+                         ["test", "--events-jsonl", guest_visible(events_path), *rel_files],
+                         case["timeout_sec"], env_extra)
         guest_sha = sha256_file(os.path.join(case_dir, "bin", "xsht"))
     else:
-        host_env = {"TMPDIR": args.tmpdir} if args.tmpdir else None
-        environment = {"TMPDIR": args.tmpdir or os.environ.get("TMPDIR", "")}
-        res = run_host([args.xsht, "test", "--events-jsonl", events_path, *rel_files], args.source, case["timeout_sec"], host_env)
+        host_env = {"TMPDIR": args.tmpdir} if args.tmpdir else {}
+        host_env.update(UPSTREAM_TEST_ENV)
+        host_env["PATH"] = host_path_env()
+        environment = dict(UPSTREAM_TEST_ENV)
+        environment["TMPDIR"] = args.tmpdir or os.environ.get("TMPDIR", "")
+        host_cwd = args.cwd_root or args.source
+        res = run_host([args.xsht, "test", "--events-jsonl", events_path, *rel_files], host_cwd, case["timeout_sec"], host_env)
         guest_sha = sha256_file(args.xsht)
     text = res["stdout"].decode("utf-8", "replace")
     parsed, reasons, summary = parse_events_file(events_path)
@@ -411,9 +506,16 @@ def main():
     parser.add_argument("--only", default="")
     parser.add_argument("--case-dir-root", default="/tmp/f401")
     parser.add_argument("--tmpdir", default="")
+    parser.add_argument("--cwd-root", default="", help="short-path clone of the source tree used as the host-run working directory")
     parser.add_argument("--loader", default="/work/runtime/loader/loader.py")
+    parser.add_argument("--products-dir", default="/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification")
+    parser.add_argument("--guest-source-root", default="")
     parser.add_argument("--runtime-root", default="/opt/darling-user")
     args = parser.parse_args()
+
+    if args.guest_source_root:
+        global GUEST_SOURCE_ROOT
+        GUEST_SOURCE_ROOT = args.guest_source_root
 
     artifacts = load_artifacts(args.artifacts)
     os.makedirs(args.out, exist_ok=True)

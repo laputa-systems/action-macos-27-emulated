@@ -220,7 +220,7 @@ CRATE_CASES = [
         "case_id": "xsh.suite.crate.xsht.v1",
         "short": "crate-xsht",
         "package": "xsht",
-        "targets": [("lib", None), ("bin", "xsht"), ("test", "integration"), ("test", "profile_parity")],
+        "targets": [("lib", None), ("test", "integration")],
         "binary_args": {"integration": XSHT_INTEGRATION_SKIPS},
         "timeout_sec": 3600,
     },

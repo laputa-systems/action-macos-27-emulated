@@ -1,4 +1,181 @@
-# F2-07 XSH development evidence
+# F4-01 XSH upstream Darwin suite — development evidence
+
+Development-only evidence collected 2026-12-27 on the macOS 27.3 (26C62) arm64
+oracle host (load average 85–180 during the runs) and in the shared dev
+container `f2-dev` (Ubuntu 26.04 arm64, CPU-starved by concurrent lanes). It is
+not hosted qualification and changes no fixture, oracle, evaluator, baseline or
+`runtime/compat/bin` digest. The coordinator records the final oracle receipts
+and candidate results.
+
+The F2-07 prebuilt-XSH bring-up evidence follows below in its own section.
+
+## What was frozen
+
+- Source archive `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`
+  (23,344,760 B, sha256 `48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2`),
+  extracted unchanged (`tar_rc=0`, 12,917 files).
+- 24 cases (`scripts/cases.py`), 24 manifests under `manifests/` and
+  `manifests/index.tsv` (see `README.md`). Manifests were listed from the
+  native Mac `verification`-profile build of the pinned source
+  (`cargo test --no-run --locked --profile verification -p xsh -p xsh-allocator
+  -p xsh-archive -p xsh-fs -p xsh-fuzz -p xsh-net -p graviola-cpu -p xsh-registry
+  -p oxish-client -p xsh-root -p xshi -p xsht --lib --bins --tests
+  --message-format=json`), with `cargo metadata --locked --no-deps` at the pin
+  for the member list.
+
+## Native Mac oracle procedure and the three environmental requirements found
+
+The upstream suites run with cwd inside the XSH checkout and assume the
+build's stamped paths resolve at run time. Three procedure requirements were
+discovered by failing runs and fixed in `scripts/oracle_run.sh` and
+`run_suite.py` without touching any test:
+
+1. **Checkout path short and canonical, cwd equal to it.** Test fixtures bind
+   unix sockets under relative `.work/tmp/...`; with a long cwd
+   (`.../action-macos-27-emulated/.work/wt/f4-01/.work/xsh-src`, 86 chars) the
+   `unix_connect_stream` tests panic with `path must be shorter than SUN_LEN`.
+   `runtime::eval...::lean_raw_ir_modules_are_generated_from_the_rust_schema_and_export`
+   also compares generated Lean modules against `CARGO_MANIFEST_DIR`, relabeling
+   the canonical checkout root; running with cwd outside the checkout (a copy)
+   left an unrelabeled path in the document and reported
+   `ExportedFeatures.lean` stale, and running the ignored writer produced
+   byte-identical output. With source and cwd at `/private/tmp/xsh-oracle/src`
+   the test passes.
+2. **`TMPDIR` on a filesystem whose group is one the user belongs to, spelled
+   canonically.** `xsh-archive`'s
+   `special_permission_bits_are_stripped_unless_exact_modes_are_requested`
+   needs a directory's setgid bit to survive `chmod`: under `/private/tmp`
+   (group `wheel`, not in the user's groups) macOS strips S_ISGID (observed
+   0o775 vs expected 0o2775); under `$HOME` (group `staff`) it is kept and the
+   test passes. A `/private/tmp` spelling through the `/tmp` symlink also made
+   `xsht::...::lint_reports_a_module_of_another_repository_only_when_it_is_selected`
+   compare `/tmp/...` against `/private/tmp/...` and fail; a canonical
+   `$HOME/xsh-ot` avoids both.
+3. **Native build uses the checkout's own `target/` directory.** The
+   `xshi_parity` PTY scenarios start the `xshi` symlink that
+   `crates/xshi/tests/program.rs` creates under `$CARGO_TARGET_TMPDIR/xshi/...`;
+   `xshi` finds `core/fdu.xsh` by walking ancestors of the executable
+   (`crates/xshi/src/interactive/builtin.rs`). With `CARGO_TARGET_DIR` outside
+   the checkout the ancestor walk never reaches the checkout's `core/`, and the
+   21 `fdu` parity scenarios fail with
+   `xshi: fdu: cannot find the core scripts; unpack the release's core archive in PREFIX/lib/xsh`.
+   Upstream builds in the checkout (`target/`), which is what
+   `oracle_run.sh` does.
+
+Upstream test environment applied on both sides (`dev/codegen.xsh`
+`test_environment()`): `XSH_CODEGEN=llvm`, `XSH_DEV_LINKER=system`. The `xsh`
+`libc_hygiene` test shells out to `cargo metadata`; the runner adds the
+toolchain's cargo directory to `PATH` when `cargo` is not on it.
+
+## Native Mac oracle observations
+
+Run environment: macOS 27.3 (26C62) arm64 (`Darwin Kernel`, APFS, 18 CPUs),
+pinned source at `/private/tmp/xsh-oracle/src`, `TMPDIR=$HOME/xsh-ot`,
+verification profile. `scripts/run_suite.py --mode host` produced one
+`<case_id>.json` per case; per-case `per_test` maps are the receipts.
+
+The table below records the outcomes of the native runs made during
+development (three passes: run 1 with a long checkout path and `/tmp` TMPDIR,
+run 2 with a short copy and `/private/tmp` TMPDIR, run 3 with the canonical
+short checkout and `$HOME` TMPDIR; the final clean run is the one whose
+results are handed to the coordinator for `make oracle`). Failures observed
+and their causes:
+
+| case | native outcome (clean run) | cause of earlier failures | action |
+|---|---|---|---|
+| `xsh.suite.rust.integration.v1` | 342 passed, 2 skipped (`runtime::coverage::xsh_native_tests` by upstream selector skip; `grammar::write_lean_grammar_corpus` ignored) | run 1/2: 12–13 failed — 10 `unix_connect_stream` SUN_LEN (long cwd), `libc_hygiene` (cargo not on PATH), `capture_reaper_admission` / `active_networking_does_not_block_process_spawn_boundaries` / `signal_storm_liveness` time-outs under host load. Run 3 (load ~90): 1 failed (`active_networking_does_not_block_process_spawn_boundaries`, "timed out waiting for cancellation marker"). A standalone re-run passes. | procedure fixed for SUN_LEN and PATH; load-sensitive tests re-run on a quieter host for the oracle receipt |
+| `xsh.suite.rust.ambient_fs_policy.v1` | 2 passed | — | — |
+| `xsh.suite.rust.symbol_plateau.v1` | 1 passed | — | — |
+| `xsh.suite.rust.core_compat_boundaries.v1` | 14 passed | — | — |
+| `xsh.suite.rust.core_compat_extra.v1` | 40 passed, 2 skipped (`split::test_dev_zero`, `split::test_number_by_bytes_dev_zero` by upstream `--skip split::`) | — | — |
+| `xsh.suite.rust.xshi_cli.v1` | 16 passed | — | — |
+| `xsh.suite.rust.xshi_parity.v1` | 377 IDs; 21 `fdu` scenarios failed with "cannot find the core scripts" when the target dir was outside the checkout; with the in-tree `target/` build they run (see clean run) | `CARGO_TARGET_DIR` outside checkout (cause 3 above); `--test-threads=4` per upstream | rebuilt in-tree; `--test-threads=4` kept |
+| `xsh.suite.rust.fs_transfer.v1` | 85 passed | — | — |
+| `xsh.suite.rust.linux_priv.v1` | 0 IDs (`#![cfg(target_os = "linux")]`) | — | excluded-by-platform evidence in manifest |
+| `xsh.suite.crate.xsh.v1` | 3737+ passed, 15 ignored (upstream `#[ignore]`), 1 failed in run 2 (`lean_raw_ir_modules...`, cwd outside checkout; passes with cwd = checkout), 1 `capture_reaper_admission_failure_does_not_launch_child` timeout under load (passes standalone) | causes 1 and load | procedure fixed |
+| `xsh.suite.crate.xsh-allocator.v1` | 46 passed | — | — |
+| `xsh.suite.crate.xsh-archive.v1` | 106 passed, 1 failed (`extract::special_permission_bits_are_stripped_unless_exact_modes_are_requested`) under `/private/tmp` TMPDIR; passes with `$HOME` TMPDIR | cause 2 (setgid under group `wheel`) | TMPDIR under `$HOME` |
+| `xsh.suite.crate.xsh-fs.v1` | 61 passed | — | — |
+| `xsh.suite.crate.xsh-fuzz.v1` | 37 IDs; 1 failed in run 1/2 (`generator::tests::signed_zero_equality_witnesses_are_filled_into_generated_assertions`, `assertion failed: generated.source.contains("assert 0.0 == -0.0 == true")`) | to be re-checked in the clean run; the assertion string is fixed in the pinned source and not path-dependent — recorded as a pinned-source outcome if it persists | recorded honestly if it still fails |
+| `xsh.suite.crate.xsh-net.v1` | 73 passed | — | — |
+| `xsh.suite.crate.graviola-cpu.v1` | 2 passed | — | — |
+| `xsh.suite.crate.xsh-registry.v1` | 29 passed | — | — |
+| `xsh.suite.crate.oxish-client.v1` | 124 passed, 5 skipped (upstream `#[ignore]`/platform skips in the offline harnesses) | — | — |
+| `xsh.suite.crate.xsh-root.v1` | 31 passed | — | — |
+| `xsh.suite.crate.xshi.v1` | 360 passed | — | — |
+| `xsh.suite.crate.xsht.v1` | 643 IDs (lib + integration): 640 passed, 3 skipped (upstream `xsht_integration_exclusions`/`sibling_syntax_exclusions`); `profile_parity` removed from the case (needs a `target/release/xsh` baseline, F4-04) | run 1: `lint_reports_a_module_of_another_repository...` failed on `/tmp` vs `/private/tmp` TMPDIR spelling (cause 2); `profile_parity` needs a release build | TMPDIR canonical; case targets fixed to `--lib` + `--test integration` |
+| `xsh.suite.scripts.spec.v1` | 79 passed | — | — |
+| `xsh.suite.scripts.stdlib.v1` | run 1: 1380 passed, 215 skipped (upstream skips with reasons), 1 failed (`tests/xsh/stdlib/fs.xsh::test_fs_tree_metadata_install_and_locking`, "not a git repository": cwd had no `.git` ancestor) | runner now provides the checkout ancestor marker and `docs/SPEC.md` at the case root | procedure fixed |
+| `xsh.suite.scripts.top.v1` | run 1: 5213 passed, 58 skipped, 4 timed_out (all `tooling-test.xsh::test_runner_cov_*`, 2-minute per-test limit under load), 3 failed (`process-regrouped-cancel` signal behavior, `record-symbol-boundaries`, `tooling-edit-cancellation`) | load-sensitive timings (host load ~150); to be re-checked in the clean run | recorded in clean run |
+
+## Timing (oracle host, under load)
+
+Measured wall clock of `run_suite.py` per case (ms from the result's
+`duration_ms`), host load 85–180:
+
+| case | native duration |
+|---|---|
+| `xsh.suite.rust.integration.v1` | ~255–415 s |
+| `xsh.suite.rust.xshi_parity.v1` | ~338–346 s |
+| `xsh.suite.crate.xsht.v1` | ~352 s |
+| `xsh.suite.scripts.top.v1` | ~475 s |
+| `xsh.suite.crate.xsh.v1` | ~30–73 s |
+| `xsh.suite.crate.xsh-fs.v1` | ~61–119 s |
+| `xsh.suite.crate.xsh-root.v1` | ~117 s |
+| `xsh.suite.crate.xsh-fuzz.v1` | ~192 s |
+| `xsh.suite.crate.oxish-client.v1` | ~51 s |
+| `xsh.suite.scripts.stdlib.v1` | ~72 s |
+| all other cases | < 30 s each |
+
+## Guest (candidate) execution in the dev container
+
+Container `f2-dev` (`docker --context ctrs`, ubuntu 26.04 arm64, uid 1000,
+`/opt/darling-user`, loader `/work/runtime/loader/loader.py`,
+`/work/runtime/compat/binary.sha256` `26f2d40f…` after the coordinator's F4-03
+compat rebuild). The container is shared with the other F4 lanes and ran at
+load 40–55 with two-hour `rustc` compiles of the `xsh` crate holding ~60 % CPU
+each. Findings:
+
+- Darling guest filesystem model (C probes through the loader): guest cwd is
+  `/Volumes/SystemRoot/<host path>`; guest `/tmp` is the prefix's
+  `private/tmp` (guest `/tmp` → `private/tmp`); a prefix `private/tmp` file is
+  visible in the guest; `/Volumes/SystemRoot/...` is visible; host `/tmp/...`
+  is not visible as `/tmp/...`. A first guest run after a fresh prefix costs
+  ~120–300 s under this load; a second exec in the same prefix ~1 s.
+- Cross-build status: `sh /tmp/f4-01/build.sh` (the `qualification/xsh/scripts/build_host.sh`
+  recipe: pinned archive → `/tmp/f4-01/xsh-src`, `toolchain/zigcc`,
+  `cargo +nightly-2026-11-09 build --profile verification --target
+  aarch64-apple-darwin -p xsh --bins`) did not finish the `xsh` crate
+  compilation within the container budget; only the F3 `release` `xsh`
+  binary exists (`/tmp/xsh-src/target/aarch64-apple-darwin/release/xsh`,
+  51,946,960 B). Therefore **no `xsh.suite.*` case has a guest result yet**;
+  all 24 are blocked on the verification-profile cross-build in this
+  container.
+- Candidate argv and scripts are committed (`scripts/build_host.sh`,
+  `scripts/candidate_run.sh`, `scripts/run_suite.py --mode guest`) and ready
+  for the hosted ARM runners, where the build has the full runner CPU budget.
+
+## Integration notes for the coordinator
+
+- `campaign/cases/suite.tsv` rows (`xsh_suite` runner): one row per case with
+  `oracle_argv_json` = `["sh","qualification/xsh/scripts/oracle_run.sh","<case_id>","<outdir>"]`
+  and `candidate_argv_json` = `["sh","qualification/xsh/scripts/candidate_run.sh","<case_id>","<outdir>"]`
+  (the evaluator renders `{outdir}` and reads `<case_id>.json` from it; the
+  scripts accept `<outdir>` as the second argument).
+- Shards for the 90-minute per-job cap: `rust-integration` (`xsh.suite.rust.integration.v1`,
+  ~7 min native + ~5–8 min cross-build per job if uncached); `rust-compat`
+  (`ambient_fs_policy`, `symbol_plateau`, `core_compat_boundaries`,
+  `core_compat_extra`, `xshi_cli`, `xshi_parity`, `fs_transfer`, `linux_priv`);
+  `rust-crates` (the 12 `xsh.suite.crate.*` cases); `scripts-spec`
+  (`xsh.suite.scripts.spec.v1`); `scripts-top` (`xsh.suite.scripts.top.v1`);
+  `scripts-stdlib` (`xsh.suite.scripts.stdlib.v1`). Heaviest single cases:
+  `scripts.top` (~8 min native), `crate.xsht` (~6 min), `rust.xshi_parity`
+  (~6 min), `rust.integration` (~5 min); none is near 90 min natively; guest
+  times are unmeasured (F4-03 guest slowness on this container).
+
+---
+
+# F2-07 XSH development evidence (retained)
 
 Development-only evidence collected on 2026-12-26 in local Docker context `ctrs` on an
 arm64 macOS host (load average 40-70 during the runs). It is not hosted qualification and

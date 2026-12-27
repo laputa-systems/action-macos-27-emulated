@@ -5,16 +5,8 @@
       "target": "lib:xsht"
     },
     {
-      "key": "xsht",
-      "target": "bin:xsht"
-    },
-    {
       "key": "integration",
       "target": "test:integration"
-    },
-    {
-      "key": "profile_parity",
-      "target": "test:profile_parity"
     }
   ],
   "case_id": "xsh.suite.crate.xsht.v1",
@@ -28,7 +20,7 @@
     "repo": "laputa-systems/xsh"
   },
   "target": "aarch64-apple-darwin",
-  "test_id_count": 645,
+  "test_id_count": 644,
   "test_ids": [
     "integration::api::api_inventory_is_standalone_and_documented",
     "integration::api::api_summary_reports_the_complete_queryable_surface",
@@ -164,7 +156,6 @@
     "integration::syntax::standalone_dollar_command_interpolation_is_accepted",
     "integration::test_binary::tests::optimized_product_paths_are_accepted",
     "integration::test_binary::tests::other_profiles_are_rejected",
-    "profile_parity::one_case_set_behaves_identically_across_supported_builds",
     "xsht::xsht::app::tests::every_declared_command_is_dispatched_to_its_own_parser",
     "xsht::xsht::app::tests::force_frames_test_switch_stays_hidden_from_the_command_surface",
     "xsht::xsht::app::tests::lint_list_preserves_the_rule_catalog_and_fixable_alias_order",
@@ -676,7 +667,7 @@
     "xsht::xsht::trace::tests::renders_traceback_with_failing_span_and_call_path",
     "xsht::xsht::trace::tests::wraps_trace_summary_cells_without_ellipsis"
   ],
-  "test_ids_sha256": "7946508cf35b67ea50d59a26eb8db23fba28b1d8ee053e7e502f9a38af32f14d",
+  "test_ids_sha256": "6964596a6523ea4ad7fd5be06bfc10c7c01bc00423130f5c217bd5899481a4d8",
   "timeout_sec": 3600,
   "toolchain": "nightly-2026-11-09",
   "upstream": {

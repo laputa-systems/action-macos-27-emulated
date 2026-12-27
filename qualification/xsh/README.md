@@ -1,4 +1,197 @@
-# qualification/xsh — prebuilt XSH workloads on the Darling candidate (F2-07)
+# qualification/xsh — XSH upstream Darwin suite (F4-01)
+
+Status: F4-01 deliverables. Freezes the XSH upstream Darwin suite at
+`laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549` as 24 ledger cases
+(`xsh.suite.rust.*`, `xsh.suite.crate.*`, `xsh.suite.scripts.*`), with complete
+per-test-ID manifests, the case table, the manifest collector, the host/guest
+suite runner and the oracle/candidate wrapper scripts. It is rationale and
+record; the coordinator owns `campaign/cases/*.tsv`, oracle receipts, baseline
+and evaluator integration. Dev-container evidence is in `dev-evidence.md`; the
+existing prebuilt-XSH bring-up notes for the `cli.xsh.*` cases remain in
+`dev-evidence.md` below the F4-01 section.
+
+## Source and candidate
+
+- Source archive: `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`
+  (23,344,760 bytes, sha256 `48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2`),
+  extracted unchanged at `cbfcff17`. No source or test is edited.
+- Toolchain: the source's `rust-toolchain.toml` channel `nightly-2026-11-09`,
+  target `aarch64-apple-darwin`, Cargo profile `verification` (upstream's test
+  profile: inherits `release`, `opt-level = 2`, `lto = false`, `codegen-units = 64`).
+- Candidate build: Linux arm64 host, `toolchain/zigcc` as linker/CC
+  (`qualification/xsh/scripts/build_host.sh`), the same recipe as F3's
+  `toolchain/xsh-cross-build.sh` but for the profile and test binaries.
+- Environment for every run (upstream `dev/codegen.xsh` `test_environment()`):
+  `XSH_CODEGEN=llvm`, `XSH_DEV_LINKER=system`.
+
+## Upstream selectors at the pin
+
+`dev/test_workflows.xsh` defines the Darwin test contract. `macos_ci` runs
+`full(ctx, profile)`: `rust_plan` (process/library Rust units) followed by
+`native(ctx, profile, [])`, which runs the `.xsh` corpus with
+`xsht test [FILTER...]` (the `xsht` product binary; `--list-json`, `--exact-id`,
+`--exact-ids-file`, `--events-jsonl` are its selection/event options).
+
+Rust test targets (`xsh_test_targets` on Darwin: `integration`,
+`ambient_fs_policy`, `symbol_plateau`, `core_compat_boundaries`,
+`core_compat_extra`; `xshi_cli`, `xshi_parity`, `linux_priv` and `fs_transfer`
+are separate `-p xsh --test` units in `rust_plan`; `fs_transfer` is added to
+`xsh_test_targets` only on Linux, and `linux_priv` runs only in the privileged
+Linux plan). `-p xsh --test` units get `--skip split:: --skip runtime::coverage::`
+on the test binary; `xshi_parity` gets `--test-threads=4`; the `xsht`
+integration binary gets the upstream `sibling_syntax_exclusions` and
+`xsht_integration_exclusions` skips. Library crates run `--lib` plus the
+harnesses under `crates/<member>/tests/` listed in `library_crates` and
+`ssh_offline_harnesses`.
+
+`.xsh` script suites: `xsht test --list-json <files>` lists the test IDs
+(`<path>::<test_name>`); the runner executes them with `xsht test
+--events-jsonl FILE <files>` (one terminal outcome per selected ID: `passed`,
+`failed`, `skipped`, `timed_out`, `cancelled`, `not_executed`).
+
+## Cases
+
+One ledger case per upstream Rust test binary target (`xsh.suite.rust.*`), per
+workspace crate (`xsh.suite.crate.*`) and per `tests/xsh` directory group
+(`xsh.suite.scripts.*`). The exact table is `scripts/cases.py`; the frozen
+manifests are `manifests/<case_id>.json` with `manifests/index.tsv`:
+
+| case id | upstream unit | IDs |
+|---|---|---|
+| `xsh.suite.rust.integration.v1` | `cargo test -p xsh --test integration -- --skip split:: --skip runtime::coverage::` | 344 |
+| `xsh.suite.rust.ambient_fs_policy.v1` | `--test ambient_fs_policy` (+ skips) | 2 |
+| `xsh.suite.rust.symbol_plateau.v1` | `--test symbol_plateau` (+ skips) | 1 |
+| `xsh.suite.rust.core_compat_boundaries.v1` | `--test core_compat_boundaries` (+ skips) | 14 |
+| `xsh.suite.rust.core_compat_extra.v1` | `--test core_compat_extra` (+ skips) | 42 (2 skipped by `split::`) |
+| `xsh.suite.rust.xshi_cli.v1` | `--test xshi_cli` | 16 |
+| `xsh.suite.rust.xshi_parity.v1` | `--test xshi_parity -- --test-threads=4` | 377 |
+| `xsh.suite.rust.fs_transfer.v1` | `--test fs_transfer` | 85 |
+| `xsh.suite.rust.linux_priv.v1` | `--test linux_priv` (`#![cfg(target_os = "linux")]`; empty on Darwin) | 0 |
+| `xsh.suite.crate.xsh.v1` | `-p xsh --lib` | 3753 |
+| `xsh.suite.crate.xsh-allocator.v1` | `-p xsh-allocator --lib --tests` (allocator, first_allocation, fork, global) | 46 |
+| `xsh.suite.crate.xsh-archive.v1` | `-p xsh-archive --lib --tests` (9 harnesses) | 107 |
+| `xsh.suite.crate.xsh-fs.v1` | `-p xsh-fs --lib --tests` (6) | 61 |
+| `xsh.suite.crate.xsh-fuzz.v1` | `-p xsh-fuzz --lib --tests` (soundness, effect_oracle) | 37 |
+| `xsh.suite.crate.xsh-net.v1` | `-p xsh-net --lib --tests` (explicit_dns) | 73 |
+| `xsh.suite.crate.graviola-cpu.v1` | `-p graviola-cpu --lib` | 2 |
+| `xsh.suite.crate.xsh-registry.v1` | `-p xsh-registry --lib --tests` (api_reference, standard_module_contracts) | 29 |
+| `xsh.suite.crate.oxish-client.v1` | `-p oxish-client --lib` + the 10 `ssh_offline_harnesses` tests | 129 |
+| `xsh.suite.crate.xsh-root.v1` | `-p xsh-root --lib --tests` (journal, mutation, security, thread_limit) | 31 |
+| `xsh.suite.crate.xshi.v1` | `-p xshi --lib --tests` (stdlib_preparation) | 360 |
+| `xsh.suite.crate.xsht.v1` | `-p xsht --lib --test integration` (+ upstream skips) | 644 |
+| `xsh.suite.scripts.top.v1` | `xsht test tests/xsh/*.xsh` (503 files) | 5278 |
+| `xsh.suite.scripts.spec.v1` | `xsht test tests/xsh/spec/*.xsh` (5 files) | 79 |
+| `xsh.suite.scripts.stdlib.v1` | `xsht test tests/xsh/stdlib/*.xsh` (147 files) | 1596 |
+
+Deliberate exclusions, recorded in the manifests (`excluded`) or notes:
+
+- `oxish-client` harnesses `agent`, `connect`, `exec`, `known_hosts`, `stream`
+  need the Docker OpenSSH fixture or `ssh-keygen`; upstream's offline run uses
+  `ssh_offline_harnesses` only. They are not in the case's ID map.
+- `xsht` bin unit tests (`--bin xsht`) and `tests/profile_parity.rs` are not
+  separate cases: `profile_parity` requires a `target/release/xsh` baseline
+  (`cargo build --release -p xsh --bin xsh`), which is the F4-04 release lane,
+  not the `verification` profile, and the `xsht` bin tests are not part of
+  upstream's `rust_plan` (`test-xsht-unit` is `--lib` only).
+- `xsh.suite.rust.linux_priv.v1` is frozen with an empty Darwin ID map (its
+  test file is `#![cfg(target_os = "linux")]`); the case passes only if the
+  manifest is empty, so it can never be counted as a Darwin pass. The F4
+  closing set allows recording it as excluded on Darwin only with oracle
+  evidence; the native oracle manifest is the evidence (0 IDs).
+- The vendored crates under `crates/oxish-client/vendor/` (`laputa-graviola`,
+  `oxish-graviola`, `oxish-proto`) are in `cargo metadata` but are not
+  workspace members of upstream's `library_crates` list and are not separate
+  cases.
+- `xsh.suite.rust.ambient_fs_policy.v1`, `symbol_plateau`, `xshi_cli` and
+  `fs_transfer` IDs are every name `--list` prints on the native build.
+
+## Manifest layout
+
+`manifests/<case_id>.json`:
+`schema` (`action-macos-27.xsh-suite-manifest.v1`), `case_id`, `group`
+(`rust` | `crate` | `scripts`), `source` (repo, commit, archive, archive sha256),
+`toolchain`, `target`, `profile`, `upstream` (selector/command, `binary_args`,
+script `files_glob` and `file_list_sha256` for script groups), `binaries`
+(binary keys and target kinds), `test_ids` (sorted), `test_id_count`,
+`test_ids_sha256` = sha256 of `"\n".join(test_ids) + "\n"`, `timeout_sec`, and
+`excluded` where a harness is excluded. `manifests/index.tsv` lists
+`case_id`, `manifest`, `sha256` (file digest), `test_id_count`,
+`test_ids_sha256`.
+
+Test ID forms: Rust/crate `<binary-key>::<libtest name>` where binary-key is the
+crate name for `--lib`, the bin name for `--bin`, and the target name for
+`--test`; script IDs are the upstream `xsht` IDs `tests/xsh/...xsh::test_name`.
+
+## Result schema (`run_suite.py`)
+
+`schema`: `action-macos-27.xsh-suite-result.v1`; fields: `case_id`, `group`,
+`target` (`oracle` | `candidate`), `execution` (`host` | `guest`), `manifest`,
+`manifest_sha256`, `test_ids_sha256`, `manifest_test_id_count`, `status`
+(`pass_native` only for an all-passed guest run; `oracle_recorded` for host;
+`incorrect` otherwise), `all_selected_passed`, `counts` (passed/failed/skipped/
+timed_out/cancelled/not_executed/missing/extra), `per_test` (map ID →
+outcome), `skipped_reasons`, `failed_ids`, `missing_ids`, `extra_ids`, `runs`
+(per binary: `executable_sha256`, `argv`, `exit_code`, `timed_out`,
+`duration_ms`, `stdout_sha256`, `stderr_sha256`, byte counts, failure tails),
+`environment`, `duration_ms`, `error`, `delegated: false`. A missing or extra
+ID against the manifest fails the case.
+
+## Running
+
+Host (native macOS oracle):
+
+```sh
+sh qualification/xsh/scripts/oracle_run.sh <case_id> <outdir>
+```
+
+It verifies the archive hash, extracts and builds the pinned source at
+`/private/tmp/xsh-oracle/src` (short canonical checkout path; in-tree
+`target/`), and runs `run_suite.py --mode host --only <case_id>`. See
+`dev-evidence.md` for why the checkout path and `TMPDIR` matter.
+
+Linux runner (candidate):
+
+```sh
+sh qualification/xsh/scripts/candidate_run.sh <case_id> <outdir>
+```
+
+It verifies the archive hash, extracts to `/tmp/f4-01/xsh-src`, runs
+`build_host.sh` (cached `target/` and `artifacts.jsonl`), then
+`run_suite.py --mode guest` through `runtime/loader/loader.py` with
+`--runtime-root "${MACOS27_RUNTIME_ROOT:-/opt/darling}"`. The runner stages the
+source tree and product binaries into the guest prefix's `private/tmp` (the
+guest's `/tmp`), because Cargo bakes `/tmp/f4-01/xsh-src` into the test
+executables (`CARGO_MANIFEST_DIR`, `CARGO_BIN_EXE_*`), and the guest reaches
+the case directory as `/Volumes/SystemRoot/...`.
+
+`run_suite.py` options: `--mode host|guest --source DIR --artifacts JSONL
+--xsht PATH [--xsh PATH] --manifests DIR --out DIR [--only IDS] [--tmpdir DIR]
+[--products-dir DIR] [--case-dir-root DIR] [--loader PATH] [--runtime-root DIR]
+[--guest-source-root DIR]`.
+
+## Known limits
+
+- Guest execution in the dev container (`f2-dev`, shared and CPU-starved) did
+  not complete the cross-build of the verification-profile products and test
+  binaries; see `dev-evidence.md` for what was run and what stayed blocked.
+- `xshi_parity` needs a kernel PTY and is sensitive to a loaded host; it also
+  requires the built `xshi` symlink's ancestor chain to reach the checkout's
+  `core/` directory, which only holds when the native build uses the checkout's
+  own `target/` directory.
+- `tests/xsh/stdlib/fs.xsh::test_fs_tree_metadata_install_and_locking` reads
+  `fs.gitroot()` and `docs/SPEC.md` from a cwd ancestor; the runner provides an
+  ancestor checkout marker and `docs/SPEC.md` at the case root, as upstream's
+  cwd is inside the checkout.
+- `xsh.suite.crate.xsh.v1` and the rust suites build `xsh` test binaries that
+  stamp `env!("CARGO_MANIFEST_DIR")`; the build path must be the run path.
+
+## Prebuilt XSH workloads on the Darling candidate (F2-07, retained)
+
+The F2-07 record below kept the five `cli.xsh.*` prebuilt-release cases and the
+two Darling divergences `runtime/compat/src/xsh.c` interposes. It is retained
+unchanged as the bring-up record for the prebuilt release; the F4-01 suite
+above runs the pinned XSH built from source and does not depend on it.
+
 
 Status: F2-07 component. This directory records how the pinned prebuilt Darwin XSH release
 (`bin/xsh_prebuilt`, MIT, `laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549`)
