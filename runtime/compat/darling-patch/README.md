@@ -68,7 +68,11 @@ row (consumers: `tool:agent-desktop`, `swift.hello.v1` `swift_os_major=27`).
 Target: Darling's Mach-O loader / dyld (`src/external/dyld`, mldr's `dlopen` path) that handles
 `DYLD_FORCE_FLAT_NAMESPACE=1`.
 
-Observed on the recorded runtime (Bun 1.5.0 as used by the Claude Code native installer):
+Observed on the recorded runtime (Bun 1.5.0 as used by the Claude Code native installer). A compat
+`dlopen` interposer that preloaded CoreFoundation before Security/CoreServices/ColorSync was tried
+in F4-08 and hung the guest (hosted run 52130056022 canceled after ~20 minutes; a `dlopen` hook
+fires during loader/runtime initialization in Darling where resolving the real `dlopen` and opening
+CoreFoundation deadlocks), so it was removed and this stays a runtime-loader fix:
 
 ```
 Failed to load Security framework: dlopen(/System/Library/Frameworks/Security.framework/Security, 5):
