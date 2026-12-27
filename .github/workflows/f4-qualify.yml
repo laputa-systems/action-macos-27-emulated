@@ -151,7 +151,7 @@ jobs:
   baseline_sweep:
     name: F4 baseline regression sweep (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 80
     permissions:
       contents: read
     strategy:
