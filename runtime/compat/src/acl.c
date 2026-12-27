@@ -197,6 +197,13 @@ static int compat_acl_write_fd(int fildes, acl_t acl) {
     if (compat_acl_resolve() != 0)
         return -1;
     if (!compat_acl_has_entries(acl)) {
+        if (compat_real_fgetxattr(fildes, COMPAT_ACL_XATTR, NULL, 0, 0, 0) < 0) {
+            int probe = errno;
+            if (compat_acl_missing(probe) || probe == EACCES || probe == EPERM || probe == EBADF) {
+                errno = 0;
+                return 0;
+            }
+        }
         if (compat_real_fremovexattr(fildes, COMPAT_ACL_XATTR, 0) == 0) {
             errno = 0;
             return 0;
@@ -240,6 +247,13 @@ static int compat_acl_write_path(const char *path, int options, acl_t acl) {
     if (compat_acl_resolve() != 0)
         return -1;
     if (!compat_acl_has_entries(acl)) {
+        if (compat_real_getxattr(path, COMPAT_ACL_XATTR, NULL, 0, 0, options) < 0) {
+            int probe = errno;
+            if (compat_acl_missing(probe) || probe == EACCES || probe == EPERM) {
+                errno = 0;
+                return 0;
+            }
+        }
         if (compat_real_removexattr(path, COMPAT_ACL_XATTR, options) == 0 ||
             compat_acl_missing(errno)) {
             errno = 0;

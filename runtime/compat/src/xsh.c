@@ -10,6 +10,8 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include "linuxsys.h"
+
 extern void compat_pty_note_open(const char *path);
 
 #define COMPAT_NAMEDFORK "/..namedfork/rsrc"
@@ -181,7 +183,40 @@ int openat(int dirfd, const char *path, int flags, ...) {
     compat_pty_note_open(path);
     if (compat_is_dev_fd_directory(path))
         flags &= ~O_NOFOLLOW;
-    if (has_mode)
-        return real_openat(dirfd, path, flags, mode);
-    return real_openat(dirfd, path, flags);
+    int result = has_mode ? real_openat(dirfd, path, flags, mode)
+                          : real_openat(dirfd, path, flags);
+    if (result < 0 && dirfd >= 0 && path != NULL && path[0] != '/' &&
+        (errno == ENOENT || errno == ENAMETOOLONG)) {
+        int saved = errno;
+#if defined(__aarch64__) || defined(__arm64__)
+        int fallback = compat_linux_openat(dirfd, path, flags, has_mode ? (int)mode : 0);
+        if (fallback >= 0)
+            return fallback;
+#endif
+        errno = saved;
+    }
+    return result;
+}
+
+int mkdirat(int dirfd, const char *path, mode_t mode) {
+    static int (*real_mkdirat)(int, const char *, mode_t) = NULL;
+    if (real_mkdirat == NULL) {
+        real_mkdirat = (int (*)(int, const char *, mode_t))dlsym(RTLD_NEXT, "mkdirat");
+        if (real_mkdirat == NULL) {
+            errno = ENOSYS;
+            return -1;
+        }
+    }
+    int result = real_mkdirat(dirfd, path, mode);
+    if (result < 0 && dirfd >= 0 && path != NULL && path[0] != '/' &&
+        (errno == ENOENT || errno == ENAMETOOLONG)) {
+        int saved = errno;
+#if defined(__aarch64__) || defined(__arm64__)
+        int fallback = compat_linux_mkdirat(dirfd, path, (int)mode);
+        if (fallback == 0)
+            return 0;
+#endif
+        errno = saved;
+    }
+    return result;
 }

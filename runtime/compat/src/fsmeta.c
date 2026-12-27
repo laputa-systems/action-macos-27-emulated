@@ -13,6 +13,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "linuxsys.h"
+
 /* Two Darwin metadata behaviors Darling does not emulate on a Linux host:
    1. st_birthtime follows an mtime set earlier than the current creation
       time, and fsetattrlist(ATTR_CMN_CRTIME) stores the creation time.
@@ -406,6 +408,28 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
         return -1;
     }
     int result = real_fstatat(dirfd, path, buffer, flags);
+    if (result != 0 && dirfd >= 0 && path != NULL && path[0] != '/' &&
+        (errno == ENOENT || errno == ENAMETOOLONG)) {
+        int saved = errno;
+#if defined(__aarch64__) || defined(__arm64__)
+        long linux_flags = COMPAT_LINUX_O_PATH | COMPAT_LINUX_O_CLOEXEC;
+        if ((flags & AT_SYMLINK_NOFOLLOW) != 0)
+            linux_flags |= COMPAT_LINUX_O_NOFOLLOW;
+        long raw = compat_linux_syscall4(COMPAT_LINUX_NR_OPENAT, dirfd, (long)path,
+                                         linux_flags, 0);
+        if (raw >= 0) {
+            int opened = (int)raw;
+            int rc = real_fstat(opened, buffer);
+            if (rc == 0) {
+                compat_birthtime_apply_fd(opened, buffer);
+                close(opened);
+                return 0;
+            }
+            close(opened);
+        }
+#endif
+        errno = saved;
+    }
     if (result != 0)
         return result;
     char full[COMPAT_PATH_MAX * 2];

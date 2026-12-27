@@ -2,6 +2,9 @@
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -29,6 +32,7 @@ static mprotect_fn real_mprotect_fn;
 static munmap_fn real_munmap_fn;
 static sigaction_fn real_sigaction_fn;
 static signal_fn real_signal_fn;
+static int compat_sigaction_install(int signo, const struct sigaction *act, struct sigaction *oact);
 
 static mmap_fn get_real_mmap(void) {
     mmap_fn fn = __atomic_load_n(&real_mmap_fn, __ATOMIC_ACQUIRE);
@@ -253,6 +257,40 @@ struct compat_disposition {
 
 static struct compat_disposition guest_segv;
 static struct compat_disposition guest_bus;
+#define COMPAT_IGNORED_ENV "DARLING_COMPAT_IGNORED_SIGNALS"
+static uint64_t compat_ignored_mask;
+
+static void compat_note_ignored(int signo, int ignored) {
+    if (signo <= 0 || signo >= 64 || signo == SIGKILL || signo == SIGSTOP)
+        return;
+    uint64_t bit = 1ULL << (unsigned)signo;
+    uint64_t old = __atomic_load_n(&compat_ignored_mask, __ATOMIC_RELAXED);
+    uint64_t next = ignored ? (old | bit) : (old & ~bit);
+    if (next == old)
+        return;
+    __atomic_store_n(&compat_ignored_mask, next, __ATOMIC_RELAXED);
+}
+
+unsigned long compat_ignored_signals(void) {
+    return (unsigned long)__atomic_load_n(&compat_ignored_mask, __ATOMIC_RELAXED);
+}
+
+static void compat_restore_ignored_from_env(void) {
+    const char *text = getenv(COMPAT_IGNORED_ENV);
+    if (text == NULL || *text == '\0')
+        return;
+    uint64_t mask = strtoull(text, NULL, 16);
+    for (int signo = 1; signo < 32; signo++) {
+        if ((mask & (1ULL << (unsigned)signo)) == 0)
+            continue;
+        struct sigaction action;
+        memset(&action, 0, sizeof action);
+        action.sa_handler = SIG_IGN;
+        sigemptyset(&action.sa_mask);
+        (void)compat_sigaction_install(signo, &action, NULL);
+    }
+    __atomic_store_n(&compat_ignored_mask, mask, __ATOMIC_RELAXED);
+}
 
 static struct compat_disposition *disposition_for(int signo) {
     return (signo == SIGBUS) ? &guest_bus : &guest_segv;
@@ -330,8 +368,12 @@ static int compat_sigaction_install(int signo, const struct sigaction *act, stru
         errno = ENOSYS;
         return -1;
     }
-    if (signo != SIGSEGV && signo != SIGBUS)
-        return real(signo, act, oact);
+    if (signo != SIGSEGV && signo != SIGBUS) {
+        int rc = real(signo, act, oact);
+        if (rc == 0 && act != NULL)
+            compat_note_ignored(signo, act->sa_handler == SIG_IGN);
+        return rc;
+    }
     struct compat_disposition *slot = disposition_for(signo);
     if (oact != NULL) {
         memset(oact, 0, sizeof(*oact));
@@ -341,6 +383,7 @@ static int compat_sigaction_install(int signo, const struct sigaction *act, stru
     }
     if (act == NULL)
         return 0;
+    compat_note_ignored(signo, act->sa_handler == SIG_IGN);
     unsigned int flags = (unsigned int)act->sa_flags;
     sigset_t mask = act->sa_mask;
     __atomic_store_n(&slot->flags, flags, __ATOMIC_RELEASE);
@@ -381,7 +424,10 @@ sig_handler signal(int signo, sig_handler handler) {
         errno = ENOSYS;
         return SIG_ERR;
     }
-    return real(signo, handler);
+    sig_handler previous = real(signo, handler);
+    if (previous != SIG_ERR)
+        compat_note_ignored(signo, handler == SIG_IGN);
+    return previous;
 }
 
 static void install_translation_handlers(void) {
@@ -418,6 +464,7 @@ static void compat_init(void) {
     __atomic_store_n(&real_sigaction_fn, (sigaction_fn)dlsym(RTLD_NEXT, "sigaction"), __ATOMIC_RELEASE);
     __atomic_store_n(&real_signal_fn, (signal_fn)dlsym(RTLD_NEXT, "signal"), __ATOMIC_RELEASE);
     install_translation_handlers();
+    compat_restore_ignored_from_env();
     pthread_atfork(tracked_fork_prepare, tracked_fork_parent, tracked_fork_child);
 }
 

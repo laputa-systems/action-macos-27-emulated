@@ -30,6 +30,7 @@ typedef int (*spawn_fn)(pid_t *, const char *, const posix_spawn_file_actions_t 
                         const posix_spawnattr_t *, char *const[], char *const[]);
 typedef int (*execv_fn)(const char *, char *const[]);
 typedef int (*execvp_fn)(const char *, char *const[]);
+typedef int (*execve_fn)(const char *, char *const[], char *const[]);
 typedef ssize_t (*fgetxattr_fn)(int, const char *, void *, size_t, uint32_t, int);
 typedef int (*setxattr_fn)(const char *, const char *, const void *, size_t, uint32_t, int);
 typedef int (*removexattr_fn)(const char *, const char *, int);
@@ -40,6 +41,31 @@ static spawn_fn real_posix_spawn;
 static spawn_fn real_posix_spawnp;
 static execv_fn real_execv;
 static execvp_fn real_execvp;
+static execve_fn real_execve;
+
+extern unsigned long compat_ignored_signals(void);
+extern char **environ;
+
+static char *const *compat_env_with_ignored(char *const envp[], char *storage[], int capacity,
+                                            char entry[], size_t entry_size) {
+    unsigned long mask = compat_ignored_signals();
+    if (mask == 0 || envp == NULL)
+        return envp;
+    int count = 0;
+    while (envp[count] != NULL) {
+        if (strncmp(envp[count], "DARLING_COMPAT_IGNORED_SIGNALS=", 31) == 0)
+            return envp;
+        if (count >= capacity - 2)
+            return envp;
+        count++;
+    }
+    for (int i = 0; i < count; i++)
+        storage[i] = (char *)envp[i];
+    snprintf(entry, entry_size, "DARLING_COMPAT_IGNORED_SIGNALS=%lx", mask);
+    storage[count] = entry;
+    storage[count + 1] = NULL;
+    return (char *const *)storage;
+}
 static fgetxattr_fn real_fgetxattr;
 static setxattr_fn real_setxattr;
 static removexattr_fn real_removexattr;
@@ -53,13 +79,15 @@ static int compat_exfat_resolve(void) {
     real_posix_spawnp = (spawn_fn)dlsym(RTLD_NEXT, "posix_spawnp");
     real_execv = (execv_fn)dlsym(RTLD_NEXT, "execv");
     real_execvp = (execvp_fn)dlsym(RTLD_NEXT, "execvp");
+    real_execve = (execve_fn)dlsym(RTLD_NEXT, "execve");
     real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
     real_setxattr = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
     real_removexattr = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
     real_openat = (openat_fn)dlsym(RTLD_NEXT, "openat");
     if (real_renameatx_np == NULL || real_posix_spawn == NULL || real_posix_spawnp == NULL ||
-        real_execv == NULL || real_execvp == NULL || real_fgetxattr == NULL ||
-        real_setxattr == NULL || real_removexattr == NULL || real_openat == NULL) {
+        real_execv == NULL || real_execvp == NULL || real_execve == NULL ||
+        real_fgetxattr == NULL || real_setxattr == NULL || real_removexattr == NULL ||
+        real_openat == NULL) {
         errno = ENOSYS;
         return -1;
     }
@@ -272,7 +300,10 @@ int posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *
         return ENOSYS;
     if (compat_is_hdiutil(path))
         return compat_spawn_emulated(pid, argv);
-    return real_posix_spawn(pid, path, file_actions, attrp, argv, envp);
+    char *storage[256];
+    char entry[64];
+    char *const *env = compat_env_with_ignored(envp, storage, 256, entry, sizeof entry);
+    return real_posix_spawn(pid, path, file_actions, attrp, argv, (char *const *)env);
 }
 
 int posix_spawnp(pid_t *pid, const char *file, const posix_spawn_file_actions_t *file_actions,
@@ -281,7 +312,10 @@ int posix_spawnp(pid_t *pid, const char *file, const posix_spawn_file_actions_t 
         return ENOSYS;
     if (compat_is_hdiutil(file))
         return compat_spawn_emulated(pid, argv);
-    return real_posix_spawnp(pid, file, file_actions, attrp, argv, envp);
+    char *storage[256];
+    char entry[64];
+    char *const *env = compat_env_with_ignored(envp, storage, 256, entry, sizeof entry);
+    return real_posix_spawnp(pid, file, file_actions, attrp, argv, (char *const *)env);
 }
 
 int execv(const char *path, char *const argv[]) {
@@ -293,6 +327,12 @@ int execv(const char *path, char *const argv[]) {
             argc++;
         _exit(compat_hdiutil_run(argc, argv));
     }
+    char *storage[256];
+    char entry[64];
+    char *const *env = compat_env_with_ignored((char *const *)environ, storage, 256, entry,
+                                                sizeof entry);
+    if (env != (char *const *)environ)
+        return real_execve(path, argv, env);
     return real_execv(path, argv);
 }
 
@@ -305,5 +345,55 @@ int execvp(const char *file, char *const argv[]) {
             argc++;
         _exit(compat_hdiutil_run(argc, argv));
     }
-    return real_execvp(file, argv);
+    char *storage[256];
+    char entry[64];
+    char *const *env = compat_env_with_ignored((char *const *)environ, storage, 256, entry,
+                                                sizeof entry);
+    if (env == (char *const *)environ)
+        return real_execvp(file, argv);
+    if (strchr(file, '/') != NULL)
+        return real_execve(file, argv, env);
+    const char *path = getenv("PATH");
+    if (path == NULL)
+        path = "/usr/bin:/bin";
+    int saved = ENOENT;
+    const char *segment = path;
+    while (1) {
+        const char *colon = strchr(segment, ':');
+        size_t length = colon != NULL ? (size_t)(colon - segment) : strlen(segment);
+        char candidate[1024];
+        if (length == 0) {
+            if (strlen(file) < sizeof candidate) {
+                strcpy(candidate, file);
+                real_execve(candidate, argv, env);
+                saved = errno;
+            }
+        } else if (length + 1 + strlen(file) < sizeof candidate) {
+            memcpy(candidate, segment, length);
+            candidate[length] = '/';
+            strcpy(candidate + length + 1, file);
+            real_execve(candidate, argv, env);
+            saved = errno;
+        }
+        if (colon == NULL)
+            break;
+        segment = colon + 1;
+    }
+    errno = saved;
+    return -1;
+}
+
+int execve(const char *path, char *const argv[], char *const envp[]) {
+    if (compat_exfat_resolve() != 0)
+        return -1;
+    if (compat_is_hdiutil(path)) {
+        int argc = 0;
+        while (argv != NULL && argv[argc] != NULL && argc < 128)
+            argc++;
+        _exit(compat_hdiutil_run(argc, argv));
+    }
+    char *storage[256];
+    char entry[64];
+    char *const *env = compat_env_with_ignored(envp, storage, 256, entry, sizeof entry);
+    return real_execve(path, argv, (char *const *)env);
 }
