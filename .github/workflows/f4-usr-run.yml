@@ -1,7 +1,13 @@
 name: F4 usr case diagnostics
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Comma-separated case IDs, or all
+        required: false
+        default: all
+        type: string
 
 permissions:
   contents: read
@@ -65,7 +71,14 @@ jobs:
           MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
           CASE_ID: ${{ matrix.case }}
           RUNNER_LABEL: ${{ matrix.runner }}
+          CASES_INPUT: ${{ inputs.cases }}
         run: |
+          if [ "$CASES_INPUT" != "all" ]; then
+            case ",$CASES_INPUT," in
+              *,"$CASE_ID",*) ;;
+              *) echo "skipping $CASE_ID"; exit 0 ;;
+            esac
+          fi
           python3 qualification/usr/run_cases.py --target candidate \
             --usr-archive .work/usr-pin/usr-99ad5977.tar \
             --cases "$CASE_ID" \
