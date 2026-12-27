@@ -189,3 +189,40 @@ Unblocks the `pty::*` scenarios in `xsh.suite.rust.core_compat_extra.v1`
 (`terminal_storm::an_inherited_ignored_hangup_stays_ignored_in_raw_mode`).
 Compat stand-in: `src/exfat.c` exec/spawn env preservation plus
 `src/pagesize.c` ignored-signal replay.
+
+## 10. `locale -a` omits `C.UTF-8`
+
+Files: Darling `locale` tool (shipped in the runtime image's
+`/usr/bin/locale`) and the runtime image's `/usr/share/locale/C.UTF-8`
+directory.
+
+Darling's Apple `locale` binary lists only directories in `/usr/share/locale`
+that contain every category entry (`LC_COLLATE`, `LC_CTYPE`, `LC_MESSAGES`,
+`LC_MONETARY`, `LC_NUMERIC`, `LC_TIME`); the image's `C.UTF-8` directory only
+carries a symlink to `../UTF-8/LC_CTYPE`, so `locale -a` omits `C.UTF-8` even
+though `setlocale("C.UTF-8")` works and native macOS 27 lists `C.UTF-8` and
+`C`/`POSIX`. `laputa-ptytest`'s `TestEnv::hermetic_utf8("C.UTF-8")` runs
+`/usr/bin/locale -a` and fails every parity/PTY scenario with
+`Utf8LocaleUnavailable { locale: "C.UTF-8" }`. Proposal: make the runtime
+image's `C.UTF-8` directory complete (or teach the locale tool to accept
+`C.UTF-8` as macOS does).
+
+Unblocks all `xsh.suite.rust.xshi_parity.v1` scenarios and the
+`core_compat_extra::pty::*` scenarios that request a UTF-8 hermetic locale.
+Compat stand-in: `src/locale.c` `readdir` synthesis for
+`/usr/share/locale/C.UTF-8`.
+
+## 11. Darwin userland tools missing from the runtime image (`/usr/bin/bg`, `/usr/bin/fg`, …)
+
+Files: Darling `file_cmds`/`shell_cmds`/image packaging.
+
+The runtime image's `/usr/bin` lacks macOS tools that parity scenarios invoke
+by PATH lookup (observed: `bg` and `fg`, which on macOS are shell scripts
+reporting `no job control` outside job control). `xshi_parity` scenario
+`builtins::bg_is_not_a_builtin` therefore reports `bg: not found` instead of
+`/usr/bin/bg: line 4: bg: no job control`. This is a runtime-image gap, not a
+compat-layer behavior; proposal: ship the missing Darwin shell command
+scripts/tools in the runtime image.
+
+Affects `xsh.suite.rust.xshi_parity.v1` scenarios whose golden transcripts
+invoke macOS `/usr/bin` tools absent from the image.
