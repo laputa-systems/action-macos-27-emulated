@@ -560,9 +560,31 @@ def candidate_host_hook_release(spec, ws, case_work, args, timeout):
     tools = os.path.join(ws, "tools", "usr-hook")
     target = os.path.join(ws, "target")
     result = {"commands": []}
-    test = run(["cargo", "test", "--locked", "--release", "--target-dir", target], cwd=tools, env=env, timeout=timeout)
-    ids, summaries = parse_test_output(test["stdout"])
-    result["commands"].append(dict(command_record(test), step="cargo_test", test_ids=ids, test_summary=summaries[-1] if summaries else ""))
+    test_build = run(
+        ["cargo", "test", "--locked", "--release", "--target", "aarch64-apple-darwin", "--no-run",
+         "--target-dir", target, "--message-format=json"],
+        cwd=tools,
+        env=env,
+        timeout=timeout,
+    )
+    test_binary = ""
+    for line in test_build["stdout"].decode("utf-8", "replace").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if msg.get("reason") != "compiler-artifact":
+            continue
+        prof = msg.get("profile") or {}
+        tgt = msg.get("target") or {}
+        if prof.get("test") and msg.get("executable") and tgt.get("name") == "usr-hook":
+            test_binary = msg["executable"]
+    result["test_binary"] = test_binary
+    result["test_build_rc"] = test_build["rc"]
+    result["commands"].append(dict(command_record(test_build), step="cargo_test"))
     build = run(
         ["cargo", "build", "--locked", "--release", "--bin", "usr-hook", "--target-dir", target, "--target", "aarch64-apple-darwin"],
         cwd=tools,
@@ -582,7 +604,7 @@ def candidate_host_hook_release(spec, ws, case_work, args, timeout):
     result["test_rc"] = test["rc"]
     result["build_rc"] = build["rc"]
     result["artifact"] = artifact
-    result["host_env_note"] = "cargo test host target aarch64-unknown-linux-gnu; cargo build --target aarch64-apple-darwin via toolchain/zigcc"
+    result["host_env_note"] = "usr-hook test binary cross-built for aarch64-apple-darwin and executed in the Darling guest; release binary built with toolchain/zigcc"
     return result
 
 
@@ -624,18 +646,43 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
         shutil.copyfile(artifact, staged)
         os.chmod(staged, 0o755)
         write_guest_out(case_dir)
+        test_binary = host.get("test_binary") or ""
+        if test_binary and os.path.isfile(test_binary):
+            staged_tests = os.path.join(case_dir, ".home", "bin", "usr-hook-tests")
+            shutil.copyfile(test_binary, staged_tests)
+            os.chmod(staged_tests, 0o755)
         script = guest_out_script(
-            "set -e\n"
-            "./.home/bin/usr-hook --version > \"$PWD/.home/out/version.out\" 2> \"$PWD/.home/out/version.err\"\n"
-            "echo $? > \"$PWD/.home/out/version.rc\"\n"
-            "grep -q '^usr-hook [0-9]' \"$PWD/.home/out/version.out\"\n"
-            "echo $? > \"$PWD/.home/out/grep.rc\"\n"
+            "R=\"$PWD\"\n"
+            "./.home/bin/usr-hook --version > \"$R/.home/out/version.out\" 2> \"$R/.home/out/version.err\"\n"
+            "echo $? > \"$R/.home/out/version.rc\"\n"
+            "grep -q '^usr-hook [0-9]' \"$R/.home/out/version.out\"\n"
+            "echo $? > \"$R/.home/out/grep.rc\"\n"
+            "if [ -x \"$R/.home/bin/usr-hook-tests\" ]; then\n"
+            "  \"$R/.home/bin/usr-hook-tests\" --test-threads=1 > \"$R/.home/out/tests.out\" 2> \"$R/.home/out/tests.err\"\n"
+            "  echo $? > \"$R/.home/out/tests.rc\"\n"
+            "fi\n"
         )
         guest = guest_run(args, case_dir, script, timeout, args.guest_backend)
         version_out = guest_read(case_dir, "version.out")
         version_err = guest_read(case_dir, "version.err")
         version_rc = guest_read(case_dir, "version.rc")
         grep_rc = guest_read(case_dir, "grep.rc")
+        tests_out = guest_read(case_dir, "tests.out") or b""
+        tests_err = guest_read(case_dir, "tests.err") or b""
+        tests_rc_raw = guest_read(case_dir, "tests.rc")
+        tests_rc = int(tests_rc_raw.decode().strip()) if tests_rc_raw else None
+        ids, summaries = parse_test_output(tests_out + b"\n" + tests_err)
+        result["tests_guest_rc"] = tests_rc
+        result["tests_guest_stderr_preview"] = read_text(tests_err)[-600:]
+        result["test_ids"] = ids
+        result["test_id_count"] = len(ids)
+        result["test_summary"] = summaries[-1] if summaries else ""
+        result["test_rc"] = 0 if (tests_rc == 0 and host.get("test_build_rc") == 0) else (tests_rc or 101)
+        for cmd in result["commands"]:
+            if cmd.get("step") == "cargo_test":
+                cmd["rc"] = result["test_rc"]
+                cmd["test_ids"] = ids
+                cmd["test_summary"] = result["test_summary"]
         result["guest"] = {
             "rc": guest["rc"],
             "timed_out": guest["timed_out"],

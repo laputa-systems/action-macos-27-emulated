@@ -522,6 +522,11 @@ def verify_cross_receipt_matches_ledger(row, receipt, receipt_sha, index_entry):
 
 SUITE_FAILED_OUTCOMES = ("failed", "timed_out", "cancelled", "not_executed")
 
+
+def suite_normalize_summary(summary):
+    text = str(summary or "")
+    return re.sub(r"finished in [0-9.]+s", "finished in <T>", text)
+
 SUITE_VOLATILE_KEYS = {
     "target", "status", "duration_ms", "artifact_sha256", "artifact_size", "artifact_exists",
     "cache_dir", "evidence_note", "error", "runs_duration_ms", "delegated",
@@ -624,7 +629,7 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
                 problems.append("hook test-ID map differs from oracle")
             if candidate_entry.get("test_id_count") != oracle_entry.get("test_id_count"):
                 problems.append("hook test-ID count differs")
-            if candidate_entry.get("test_summary") != oracle_entry.get("test_summary"):
+            if suite_normalize_summary(candidate_entry.get("test_summary")) != suite_normalize_summary(oracle_entry.get("test_summary")):
                 problems.append("hook test summary differs")
             if candidate_entry.get("version_stdout_sha256") != oracle_entry.get("version_stdout_sha256"):
                 problems.append("version stdout differs from oracle")
