@@ -1,0 +1,6 @@
+# Mach-O imports from usr/lib/libiconv.2.dylib for the XSH release link at
+# laputa-systems/xsh@cbfcff17 (aarch64-apple-darwin, dist profile).
+# The permissive reference link (toolchain/zigcc, release profile) had no
+# unresolved libiconv imports: libc's #[link(name = "iconv")] links the dylib, but
+# no iconv entry point survives the release build. Any future import must be
+# added here explicitly or the strict link fails.

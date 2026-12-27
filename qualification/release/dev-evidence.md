@@ -1,0 +1,165 @@
+# F4-04 dev evidence — XSH release pipeline qualification
+
+Status at this commit: upstream release pipeline, strict symbol closure, negative controls and
+the baseline (F3) closure audit are **run and recorded** below. The full strict-closure
+`--profile dist` cross-build (`qualification/release/build-release.sh` on the Linux arm64 dev
+container `f2-dev`), native Mac execution of that artifact and guest parity are **in progress**
+under heavy shared-host load and are updated in the follow-up commit; the exact command, its
+observed progress and the remaining blockage are recorded in "In progress" below.
+
+All commands were run verbatim; outputs are excerpts of the real logs.
+
+## 1. Upstream pipeline read at the pin
+
+Source: `laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549`
+(`campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`, sha256
+`48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2`, 23,344,760 bytes).
+
+Files read from the archive: `.github/workflows/release.yml`, `Makefile`, `dev/main.xsh`,
+`dev/dist.xsh`, `dev/targets.xsh`, `dev/context.xsh`, `dev/release.xsh`, `dev/release_ci.xsh`,
+`dev/verify.xsh`, `dev/install.xsh`, `dev/stage.xsh`, `dev/cargo_steps.xsh`, `dev/codegen.xsh`,
+`dev/macos_linker.xsh`, `dev/libc.xsh`, `Cargo.toml`, `.cargo/config.toml`,
+`rust-toolchain.toml`, `crates/xsh-codec/src/compression.rs`,
+`crates/xsh-archive/src/create.rs`. The exact commands, profile, env and packaging semantics
+are summarized in `README.md` ("Upstream production release commands", "Deltas table").
+
+Key facts (evidence in the files above):
+
+- Darwin release job runs on native macOS arm64 with Apple `ld`:
+  `cargo dev dist --target aarch64-apple-darwin --docker never --ci`,
+  `cargo dev release test-runner darwin`, `cargo dev release smoke`,
+  `cargo dev release package`.
+- `DIST_PROFILE` default `dist`; `Cargo.toml` `[profile.dist]` inherits `release`
+  (`lto="thin"`, `opt-level=2`) and sets `lto="fat"`, `codegen-units=1`, `strip=true`.
+- `-Z build-std=std -Z build-std-features=optimize_for_size`;
+  `--no-default-features --features "xsh/net xsh/ssh xsh/tools xsh/allocator-bun"` for `xsh`;
+  separate `xsht` build with `xsht/native-tests,xsht/allocator-bun`;
+  `xsh-test-helper` built into `dist/` (not published).
+- `MACOSX_DEPLOYMENT_TARGET=27.0`, `CFLAGS_aarch64_apple_darwin=-mcpu=apple-m1` (workflow env +
+  policy appends `-mcpu=apple-m1`), `CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS=-C target-cpu=apple-m1`
+  + `-Zlocation-detail=none -Zunstable-options -Cpanic=immediate-abort -C target-cpu=apple-m1`.
+- `XSH_CODEGEN=llvm`, `CARGO_INCREMENTAL=0` (workflow env); `links_with_mold` excludes `dist*`
+  stages so release links use the system linker.
+- Artifacts: `dist/{xsh,xsht}-<tag>-aarch64-apple-darwin` (0755) + `.sha256`;
+  `dist/core-<tag>.tar.xz` + `.sha256`; `dist/xsh-<tag>-aarch64-apple-darwin.tar.xz` with
+  `xsh`, `xshi -> xsh`, `xsht` (tar uid/gid 0, mtime 0, mode 0755, xz level 6); `dist/SHA256SUMS`.
+  Tag = `release-<sha>`.
+- Published sample confirming the naming/profile: `usr`'s pinned
+  `xsh-release-52c07face589edfd1638557c3671e714f11185bc-aarch64-apple-darwin`
+  23,550,208 B, sha256 `96d5cc12...` vs F3's 51,946,960 B unstripped `--release` build.
+
+## 2. Deltas: upstream release vs F3 `buildxsh` / `toolchain/zigcc`
+
+Recorded in `README.md` §"Deltas". In short, F3 `campaign/cases/fixtures/buildxsh/build.sh` runs:
+
+```sh
+RUSTC_WRAPPER= RUSTC="$rustc_bin" \
+CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER="$cc" \
+CC_aarch64_apple_darwin="$cc" \
+    "$cargo_bin" build --release --locked --target aarch64-apple-darwin -p xsh --bin xsh
+```
+
+with `toolchain/zigcc` (`-Wl,-undefined,dynamic_lookup`), producing one 51,946,960 B
+unstripped thin-LTO binary with default features (`native-tests` included), no `build-std`
+optimize_for_size, no `-Zlocation-detail=none`/`-Cpanic=immediate-abort`, no target-cpu, no
+`xsht`/`xshi`/core archive/checksums. The upstream release differs on every one of those
+axes (`qualification/release/build-release.sh` reproduces the upstream cargo steps).
+
+## 3. Strict symbol closure
+
+Files: `toolchain/relink/` (see its README). Built from the permissive F3 binary's imports:
+
+```sh
+python3 toolchain/relink/check-closure.py <f3-xsh> --json f3_closure.json
+```
+
+Observed on the F3 `--release` binary (51,946,960 B, sha256
+`00274423b7077ddf15de8d6ce0149bed9709e377385325dbf633042729ada59d`, in the dev container):
+
+```
+dylibs: ['/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation',
+         '/System/Library/Frameworks/Security.framework/Versions/A/Security',
+         '/usr/lib/libSystem.B.dylib', '/usr/lib/libiconv.2.dylib']
+imports total 380: libSystem 343, dynamic-lookup/unresolved 37 (Security 14, CoreFoundation 23)
+dynamic_lookup_ordinal_imports: 37
+closure-fail: 37 imports use the dynamic-lookup/unresolved ordinal (0xfe or 0)
+audit_rc=1
+```
+
+So the F3 bring-up build fails the strict audit: its 37 unresolved imports are resolved by dyld
+at run time instead of at link time. Full report: `evidence/f3_closure.txt` and
+`evidence/f3_closure.json`.
+
+Allowlists (`toolchain/relink/symbols/`): Security 14 symbols, CoreFoundation 23 symbols,
+libiconv 0 (linked by libc's `#[link(name = "iconv")]` but no entry point imported).
+`gen-stubs.py` renders the TBD v4 stubs with exactly these exports:
+
+```
+Security.tbd      exports: - targets: [ arm64-macos ] / symbols: [ _SecCertificateCopyData, ... 14 ]
+CoreFoundation.tbd exports: - targets: [ arm64-macos ] / symbols: [ _CFArrayCreate, ... 23 ]
+libiconv.tbd      exports: []
+```
+
+`strictcc` replaces `-Wl,-undefined,dynamic_lookup` with `-Wl,-undefined,error`, passes the stub
+`-F`/`-L` paths, rewrites Apple clang target spellings, maps `-mcpu=apple-m1` to Zig's
+`-mcpu=apple_m1`, and refuses any command-line `-undefined,dynamic_lookup`.
+
+Zig 0.17.1 TBD parser finding (tested in f2-dev): `exports: []` accepts nothing, so the symbols
+had to be declared; the accepted v4 form is `exports: - targets: [arm64-macos] / symbols: [...]`
+(`exports: - symbol: _X` and `symbols: [...]` without the targets item fail with
+`failed to parse TBD file: NotLibStub`). `-Wl,-U,_sym` is rejected by Zig's linker
+(`unsupported linker arg: -U`).
+
+### Negative controls
+
+`sh toolchain/relink/test-negative.sh` (Zig 0.17.1) on the Mac host and in `f2-dev`:
+
+Mac host (`evidence/negative-mac.log`):
+
+```
+[relink] allowlisted symbol _SecCertificateCopyData links with -undefined,error
+/tmp/.../allowlisted: Mach-O 64-bit executable arm64
+[relink] non-allowlisted symbol fails to link
+error: undefined symbol: _strict_missing_probe
+    note: referenced by .../missing.o:_main
+[relink] removing _SecCertificateCopyData from the stub makes the allowlisted program fail
+error: undefined symbol: _SecCertificateCopyData
+    note: referenced by .../allowlisted.o:_main
+[relink] permissive -Wl,-undefined,dynamic_lookup is refused
+strictcc: refusing permissive undefined-symbol option: -Wl,-undefined,dynamic_lookup
+[relink] all controls passed
+```
+
+Container log identical in substance: `evidence/negative-container.log`.
+
+## 4. In progress: exact production release pipeline build
+
+Command (Linux arm64 dev container `f2-dev`, Ubuntu 26.04 arm64):
+
+```sh
+# /tmp/xsh-rel/src = pinned archive extracted (sha256 48f54813...)
+# /tmp/xsh-rel/relink = toolchain/relink (strictcc, symbols, stubs)
+export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:/usr/local/bin:/usr/bin:/bin
+sh /tmp/xsh-rel/build-release.sh /tmp/xsh-rel/src /tmp/xsh-rel/relink
+```
+
+Toolchain: cargo/rustc `nightly-2026-11-09` (cargo 1.102.0-nightly (c07ac2c4d 2026-11-06),
+rustc 1.102.0-nightly (5b7b37aef 2026-11-08), host aarch64-unknown-linux-gnu) from
+`/opt/rustup` with target `aarch64-apple-darwin`; Zig 0.17.1 (`/opt/zig/zig-aarch64-linux-0.17.1`,
+on PATH as `/usr/local/bin/zig`); crates from the pinned mirror.
+
+Observed as of 2026-12-27T06:45Z (build started 05:06Z): the first cargo step
+(`--profile dist -Z build-std=std -Z build-std-features=optimize_for_size ... -p xsh --bin xsh`)
+compiled with the upstream flags (`-C opt-level=2 -C linker-plugin-lto -C codegen-units=1
+-C strip=symbols ... -Zlocation-detail=none -Zunstable-options -Cpanic=immediate-abort
+-C target-cpu=apple-m1 --cfg feature="allocator-bun" --cfg feature="net" --cfg feature="ssh"
+--cfg feature="tools" -C linker=/tmp/xsh-rel/relink/strictcc`), and is still in the final
+`xsh` lib/bin units (fat LTO + build-std under shared-host load; the container is also running
+other lanes' F4-01/F4-04 verification builds and Darling guest loops, load average 40-50 on
+38 GiB with ~1 GiB free at times). Log:
+`/tmp/xsh-rel/logs/dist-discovery.log` (inside the container).
+
+Remaining once the build finishes: `payload-from-dist.py` (strict closure audit of dist
+`xsh`/`xsht`), `package-release.py package|validate|core|archive`, `verify-artifacts.py`, copy
+of `xsh-<tag>-aarch64-apple-darwin` to this Mac host and `sh run-native.sh ...` (workload +
+smoke), guest parity through the launcher, artifact sha256/size table and oracle receipts.

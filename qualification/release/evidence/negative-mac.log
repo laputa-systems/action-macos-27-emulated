@@ -1,0 +1,11 @@
+[relink] allowlisted symbol _SecCertificateCopyData links with -undefined,error
+/tmp/river-pilot-b76e1403/c0718243-7ed9/relink-test.psMFiu/allowlisted: Mach-O 64-bit executable arm64
+[relink] non-allowlisted symbol fails to link
+error: undefined symbol: _strict_missing_probe
+    note: referenced by /Users/josh/.cache/zig/a191c6ba7efee7640d6b8c0364ebf4a751a1865a49aaed57da495c02f462d478/o/044ce1c6647dfd74434af5347b12aee3/missing.o:_main
+[relink] removing _SecCertificateCopyData from the stub makes the allowlisted program fail
+error: undefined symbol: _SecCertificateCopyData
+    note: referenced by /Users/josh/.cache/zig/a191c6ba7efee7640d6b8c0364ebf4a751a1865a49aaed57da495c02f462d478/o/89ff15f20eb6bb54e5b16f0153dfe78a/allowlisted.o:_main
+[relink] permissive -Wl,-undefined,dynamic_lookup is refused
+strictcc: refusing permissive undefined-symbol option: -Wl,-undefined,dynamic_lookup
+[relink] all controls passed
