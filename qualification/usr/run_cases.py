@@ -708,7 +708,15 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
         result["version_stderr_sha256"] = sha256_bytes(version_err) if version_err is not None else ""
         result["version_rc"] = int(version_rc.decode().strip()) if version_rc else None
         result["grep_rc"] = int(grep_rc.decode().strip()) if grep_rc else None
-        version_ok = result.get("version_stdout") == "usr-hook 0.1.0\n" and result.get("grep_rc") == 0 and not guest["timed_out"]
+        result["grep_ok"] = result.get("grep_rc") == 0 and re.search(r"^usr-hook [0-9]", result.get("version_stdout") or "", re.M) is not None
+        result["commands"].append({
+            "step": "version",
+            "rc": result["version_rc"],
+            "timed_out": False,
+            "stdout_sha256": result["version_stdout_sha256"],
+            "stderr_sha256": result["version_stderr_sha256"],
+        })
+        version_ok = result.get("version_stdout") == "usr-hook 0.1.0\n" and result.get("grep_ok") is True and not guest["timed_out"]
         result["status"] = STATUS_PASS if (
             result.get("test_rc") == 0
             and host["build_rc"] == 0

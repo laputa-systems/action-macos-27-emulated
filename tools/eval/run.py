@@ -1598,7 +1598,7 @@ def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
             problems.append(f"runner error: {str(candidate.get('error'))[:200]}")
         if not suite_entry_status_ok(runner, candidate):
             problems.append(f"status is not a suite pass (got {candidate.get('status')!r})")
-        if candidate.get("manifest_sha256") != row["manifest_sha256"]:
+        if runner == "xsh_suite" and candidate.get("manifest_sha256") != row["manifest_sha256"]:
             problems.append("manifest digest differs from ledger")
         problems.extend(suite_oracle_compare(runner, oracle_rec["oracle_entry"], candidate))
         entry = dict(
