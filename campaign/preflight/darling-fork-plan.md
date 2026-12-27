@@ -75,3 +75,19 @@ References row: `open-runtime-fork` in `campaign/references.tsv`.
 ## Fork integration started
 
 Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet tool lock (CMake, Git, Kache and engine), pinned Buildlib setup, manual ARM64 compiler smoke/native core build workflow, fork-local roadmap and patch ledger. See [fork roadmap](https://github.com/laputa-systems/darling/blob/c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21/docs/laputa-roadmap.md). The source-level launchd fix is already present at upstream base 20a5aba (bootstrap port check), so do not transplant the old patch. Verify with the interposer disabled; other patches require current submodule-level reproductions. No fork runtime build or hosted proof yet. The current candidate source pin is `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21`; the historical upstream base and nightly trial artifact identities remain unchanged. F4-09/F4-10 remain open; update the actual runtime manifest, artifact hashes and provenance only after source-built artifacts are independently qualified. F4-11 remains patch convergence, not a separate runtime producer. The new workflow is manual and untested; upstream workflows are retained. No runtime redistribution authorization or scope/exclusion change.
+
+## D0 bring-up log (2026-12-27, after owner integration message)
+
+- Fork bring-up run 52133631177 (`laputa-qualify.yml`, `build_native=true`, fork `c4772cfc`) failed at
+  buildlib's `tools receipt` step: `buildlib: kache: PATH selects
+  …/kache-engine/<sha>/kache-engine, not the locked …/kache/<sha>/kache-engine`. Requesting both
+  `kache` and `kache-engine` in the workflow `tools:` list shadows the `kache-engine` binary that the
+  `kache` tool spec pairs (`buildlib/tools.py`: `ToolSpec("kache", …, programs=('kache','kache-engine'))`).
+- Fix on fork master `ce278e160f0fe9cca0f700f915b834e41e3d214b` (`ci: request kache without an
+  explicit kache-engine tool`): `tools: cmake git kache` (the lock still pins kache-engine; buildlib
+  pairs it). Re-dispatched run 52134769955 (`build_native=true`, `ce278e16`). `open-runtime-fork` in
+  `campaign/references.tsv` now points at `ce278e16`.
+- The candidate runtime artifact pin is still not set; the nightly artifact remains in use.
+- Action-side lane integration done the same day: main `820d5c792cd2` merges F4-08 identity/CF
+  version, F4-07a proc/page-size reclaim and F4-07b execenv/sockets/fileio/ownership/priority/vol
+  into one compat dylib (`sha256 b7dc3c64…`); `f4-qualify.yml` run 52134380954 validates the matrix.
