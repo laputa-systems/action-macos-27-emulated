@@ -259,9 +259,13 @@ static int compat_spawn_emulated(pid_t *pid, char *const argv[]) {
 int compat_exfat_is_volume_tool(const char *path) { return compat_is_hdiutil(path); }
 
 int compat_exfat_run_volume_tool(int argc, char *const argv[]) {
+    if (compat_exfat_resolve() != 0)
+        return 1;
     return compat_hdiutil_run(argc, argv);
 }
 
 int compat_exfat_spawn_volume_tool(pid_t *pid, char *const argv[]) {
+    if (compat_exfat_resolve() != 0)
+        return ENOSYS;
     return compat_spawn_emulated(pid, argv);
 }
