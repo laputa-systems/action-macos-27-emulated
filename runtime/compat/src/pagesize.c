@@ -261,7 +261,10 @@ static struct compat_disposition guest_bus;
 static uint64_t compat_ignored_mask;
 
 static void compat_note_ignored(int signo, int ignored) {
-    if (signo <= 0 || signo >= 64 || signo == SIGKILL || signo == SIGSTOP)
+    /* Darwin's exec resets SIGPIPE to its default disposition; carrying an
+       ignored SIGPIPE across exec would make children see EPIPE where
+       macOS terminates them with the signal. */
+    if (signo <= 0 || signo >= 64 || signo == SIGKILL || signo == SIGSTOP || signo == SIGPIPE)
         return;
     uint64_t bit = 1ULL << (unsigned)signo;
     uint64_t old = __atomic_load_n(&compat_ignored_mask, __ATOMIC_RELAXED);
@@ -281,7 +284,7 @@ static void compat_restore_ignored_from_env(void) {
         return;
     uint64_t mask = strtoull(text, NULL, 16);
     for (int signo = 1; signo < 32; signo++) {
-        if ((mask & (1ULL << (unsigned)signo)) == 0)
+        if (signo == SIGPIPE || (mask & (1ULL << (unsigned)signo)) == 0)
             continue;
         struct sigaction action;
         memset(&action, 0, sizeof action);

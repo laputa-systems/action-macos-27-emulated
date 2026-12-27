@@ -225,4 +225,34 @@ compat-layer behavior; proposal: ship the missing Darwin shell command
 scripts/tools in the runtime image.
 
 Affects `xsh.suite.rust.xshi_parity.v1` scenarios whose golden transcripts
-invoke macOS `/usr/bin` tools absent from the image.
+invoke macOS `/usr/bin` tools absent from the image (observed:
+`builtins::bg_is_not_a_builtin`).
+
+## 12. `waitid` masks the exit status in `si_status`
+
+Files: `darling-xnu` `.../impl/process/waitid.c` (or the Darwin libc waitid
+wrapper) and `libsystem_c`.
+
+Darwin's `waitid(..., WEXITED|WNOWAIT)` reports the unmasked exit code in
+`si_status` (`_exit(300)` -> `si_status == 300`), while `waitpid` masks it to
+8 bits (`WEXITSTATUS == 44`); Linux's `waitid` reports 44 in both. Darling
+passes the Linux `si_status` through, so ptytest-based harnesses record
+`Code(44)` where the native macOS oracle records `Code(300)`.
+
+Unblocks `xsh.suite.rust.xshi_parity.v1`:
+`scenarios::exit_code_wraps_modulo_256`.
+
+## 13. PTY names are `/dev/pts/N` instead of Darwin `/dev/ttysNNN`
+
+Files: `darling-xnu` `.../helper/ioctl/termios.c`, `.../impl/unix/grantpt.c`
+(or `libsystem_c` `ttyname`/`ptsname`).
+
+Darwin arm64 names PTY slaves `/dev/ttys000`, `/dev/ttys001`, …; Darling
+exposes Linux `/dev/pts/N`, so `tty <&0` prints `/dev/pts/0` where the oracle's
+normalized transcript expects `/dev/ttys<N>`. Proposal: present Darwin tty
+names from `TIOCPTYGNAME`/`ptsname`/`ttyname` and map them to the host
+pseudo-terminal.
+
+Unblocks `xsh.suite.rust.xshi_parity.v1`:
+`catchup::single_command_sees_one_terminal_for_all_standard_streams`, and
+other scenarios whose transcript includes `tty`/`ttyname` output.
