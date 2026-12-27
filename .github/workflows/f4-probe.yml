@@ -63,3 +63,11 @@ jobs:
           ls -la /tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src 2>&1 || true
           echo "=== run 2"
           HOME=/tmp/probe/.home TMPDIR=/tmp/probe/.tmp python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" --runtime-root "$RUNTIME_ROOT" --case-dir /tmp/probe --timeout 60 --mode nonroot -- ./bin/probe 2>&1 || true
+          echo "=== stage after run 2 then run 3"
+          mkdir -p /tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src && echo hi > /tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src/lib.rs
+          ls -la /tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src 2>&1 || true
+          HOME=/tmp/probe/.home TMPDIR=/tmp/probe/.tmp python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" --runtime-root "$RUNTIME_ROOT" --case-dir /tmp/probe --timeout 60 --mode nonroot -- ./bin/probe 2>&1 || true
+          echo "=== staged file after run 3?"
+          ls -la /tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src 2>&1 || true
+          echo "=== prefix listing"
+          ls -la /tmp/probe/.home/.darling | head -20
