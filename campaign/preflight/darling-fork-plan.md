@@ -113,3 +113,15 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   `darling-host-arm64-<sha>` artifact (development artifact, retention 30 days; compiled install
   prefix is `/usr` from the DEBIAN_PACKAGING layout — `/opt/darling` relocation remains open).
   Re-dispatched run 52139987378 (`build_native=true`); the pin is advanced to `fea4fef5`.
+- Run 52139987378 (`fea4fef5`, `build_native=true`) **succeeded** and uploaded the first
+  fork-built host artifact `darling-host-arm64-fea4fef5d7bad387d27dc0aedc04e3e6bccfcd31`:
+  `darling-host-arm64.tar.xz` sha256 `ff113c54eee169d7a6e4e7540e6172423f46076fa44151c69b6dfd9b83e96996`,
+  size 9,877,736 B, 18 files with preserved modes (`usr/bin/darling` 4755,
+  `usr/bin/darlingserver`, `usr/libexec/darling/bin/mldr` and its `usr/libexec/darling/usr/...`
+  twin, `libdarling-{svg,sane,pwclient}.so`, `DarlingCLT/usr/bin/ld`), plus the sorted
+  mode/size/path manifest and sha256 file. Downloaded and verified locally
+  (`.work/tmp/forkart`, digest matches). Development artifact only, not a public release; it
+  is the `core_native` component with compiled prefix `/usr` (DEBIAN_PACKAGING layout) — the
+  loader's `/opt/darling` runtime root needs either a `-DCMAKE_INSTALL_PREFIX=/opt/darling`
+  rebuild or a relocation step, and a matching Mach-O side image from the same fork commit is
+  still required before any runtime qualification (D1b/D4).
