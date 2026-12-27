@@ -240,3 +240,37 @@ Remaining once the build finishes: `payload-from-dist.py` (strict closure audit 
 `xsh`/`xsht`), `package-release.py package|validate|core|archive`, `verify-artifacts.py`, copy
 of `xsh-<tag>-aarch64-apple-darwin` to this Mac host and `sh run-native.sh ...` (workload +
 smoke), guest parity through the launcher, artifact sha256/size table and oracle receipts.
+
+### Guest parity try (blocked in this dev container)
+
+Running the strict release xsh in the Darling guest in `f2-dev` through the launcher
+(`launcher/macos27 run --timeout 120 --runtime-root /opt/darling -- ./xsh ./workload.xsh` as
+`ubuntu`, and a direct `DARLING_NONROOT=1 /opt/darling-user/bin/darling exec ./xsh ./workload.xsh`
+with `timeout 240`) returned `macos27: error=timeout detail=guest timed out after 120.0s` /
+`direct_rc=124` with empty stdout/stderr. A trivial 50 KB Zig Mach-O `hello` and the F2
+`identity_alias_probe` also timed out non-root in this container, and root mode fails
+`Cannot unshare the UTS namespace to create darling-init: Operation not permitted`, so the
+blocker is the non-root Darling bootstrap hang (principal steering lane F4-03), not this
+artifact. The equivalent F3 cross case (`build.xsh_release.v1`) already passed in the guest on
+both hosted ARM runners at `ec5a3ee` (run 52057069605). Guest parity for the strict dist
+artifact remains to be run once F4-03 fixes the non-root hang or on the hosted runners.
+
+### Reproducibility (not yet proven)
+
+Only one strict build has completed (the `--release` probe); the `dist` build is still running,
+and a second build at a different source directory was not feasible under the host load. The
+byte-identical claim for two Linux rebuilds is therefore unproven at this commit; the probe log
+is `/tmp/xsh-rel/logs/strict-release.log` (container) and the artifact sha256
+`622b4b65…`. The oracle policy invariants (`run-case.py --target oracle`) carry the pinned
+configuration; a reproducibility check needs two builds of the same recipe once the host is idle.
+
+### Hosted-runner time estimate
+
+On a 4 vCPU ARM runner: `build-std` optimize_for_size (std rebuild) plus the xsh `--profile dist`
+compile (fat LTO, codegen-units=1) and the second xsh compile for `xsht` (`native-tests`
+features) plus xsht link; the `--release` probe took 108 min on this contended 17-core container
+with 1-2 CPU shares, which does not translate directly. A clean 4 vCPU estimate is ~40-70 min
+for the three cargo steps; it fits the 90-minute cap but leaves little margin, so the release
+build should run in its own job and pass the `dist` artifact/sha to other shards by artifact
+transfer (the guest/parity and native_hardware candidate steps accept `--work-dir` and reuse a
+cached build if the shards share a workspace; otherwise they need the transferred artifact).

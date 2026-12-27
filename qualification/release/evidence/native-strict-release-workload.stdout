@@ -1,0 +1,8 @@
+write_read=true
+alpha_size=16
+binary_len=4 binary_matches=true
+symlink_read=true
+rename_old_absent=true rename_new_present=true
+children=alpha.txt,link.txt,moved.bin,nested
+alpha_removed=true dangling_read_fails=true
+children_after=link.txt,moved.bin,nested
