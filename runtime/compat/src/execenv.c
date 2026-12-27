@@ -31,6 +31,12 @@ typedef int (*compat_posix_spawn_fn)(pid_t *, const char *, const posix_spawn_fi
 
 extern char **environ;
 
+/* The emulated hdiutil volume lives in src/exfat.c; every exec/spawn path
+   routes a volume-tool request there through these helpers. */
+extern int compat_exfat_is_volume_tool(const char *path);
+extern int compat_exfat_run_volume_tool(int argc, char *const argv[]);
+extern int compat_exfat_spawn_volume_tool(pid_t *pid, char *const argv[]);
+
 static char compat_library_path[1024];
 
 static compat_sigaction_fn compat_real_sigaction(void) {
@@ -280,7 +286,18 @@ static int compat_environment_loads_compat(char *const envp[]) {
     return 1;
 }
 
+static void compat_exec_volume_tool(char *const argv[]) {
+    int argc = 0;
+    if (argv != NULL) {
+        while (argv[argc] != NULL && argc < 128)
+            argc++;
+    }
+    _exit(compat_exfat_run_volume_tool(argc, argv));
+}
+
 static int compat_exec_path(const char *path, char *const argv[], char *const envp[]) {
+    if (compat_exfat_is_volume_tool(path))
+        compat_exec_volume_tool(argv);
     compat_execve_fn real = compat_real_execve();
     if (real == NULL) {
         errno = ENOSYS;
@@ -290,6 +307,8 @@ static int compat_exec_path(const char *path, char *const argv[], char *const en
 }
 
 int execve(const char *path, char *const argv[], char *const envp[]) {
+    if (compat_exfat_is_volume_tool(path))
+        compat_exec_volume_tool(argv);
     struct compat_environment buffer;
     char *const *environment = compat_build_environment(envp, &buffer, compat_ignored_dispositions(),
                                                         compat_blocked_mask(), 1, -1);
@@ -297,6 +316,8 @@ int execve(const char *path, char *const argv[], char *const envp[]) {
 }
 
 int execv(const char *path, char *const argv[]) {
+    if (compat_exfat_is_volume_tool(path))
+        compat_exec_volume_tool(argv);
     struct compat_environment buffer;
     char *const *environment = compat_build_environment((char *const *)environ, &buffer,
                                                         compat_ignored_dispositions(),
@@ -344,6 +365,8 @@ static int compat_colon_exec(const char *file, char *const argv[], char *const e
 }
 
 int execvp(const char *file, char *const argv[]) {
+    if (compat_exfat_is_volume_tool(file))
+        compat_exec_volume_tool(argv);
     struct compat_environment buffer;
     char *const *environment = compat_build_environment((char *const *)environ, &buffer,
                                                         compat_ignored_dispositions(),
@@ -522,6 +545,8 @@ static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const cha
 
 int posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *file_actions,
                 const posix_spawnattr_t *attr, char *const argv[], char *const envp[]) {
+    if (compat_exfat_is_volume_tool(path))
+        return compat_exfat_spawn_volume_tool(pid, argv);
     compat_posix_spawn_fn real = compat_real_posix_spawn();
     if (real == NULL)
         return ENOSYS;
@@ -530,6 +555,8 @@ int posix_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *
 
 int posix_spawnp(pid_t *pid, const char *file, const posix_spawn_file_actions_t *file_actions,
                  const posix_spawnattr_t *attr, char *const argv[], char *const envp[]) {
+    if (compat_exfat_is_volume_tool(file))
+        return compat_exfat_spawn_volume_tool(pid, argv);
     compat_posix_spawn_fn real = compat_real_posix_spawnp();
     if (real == NULL)
         return ENOSYS;

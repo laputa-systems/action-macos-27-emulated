@@ -35,6 +35,7 @@ static compat_lseek_fn compat_real_lseek(void) {
    with EINVAL. fs.sync_path opens a FIFO and synchronizes it, so without this
    the Darwin-mode call returns an error that the platform contract rejects. */
 int fsync(int fd) {
+    int saved = errno;
     struct stat status;
     if (fstat(fd, &status) == 0 && S_ISFIFO(status.st_mode))
         return 0;
@@ -43,6 +44,7 @@ int fsync(int fd) {
         errno = ENOSYS;
         return -1;
     }
+    errno = saved;
     return real(fd);
 }
 
@@ -57,6 +59,7 @@ ssize_t write(int fd, const void *buffer, size_t count) {
         errno = ENOSYS;
         return -1;
     }
+    int saved = errno;
     struct stat status;
     compat_lseek_fn seek = compat_real_lseek();
     if (seek != NULL && fstat(fd, &status) == 0 && S_ISREG(status.st_mode) &&
@@ -85,6 +88,7 @@ ssize_t write(int fd, const void *buffer, size_t count) {
                 return -1;
         }
     }
+    errno = saved;
     return real(fd, buffer, count);
 }
 
@@ -99,6 +103,7 @@ off_t lseek(int fd, off_t offset, int whence) {
     }
     off_t result = real(fd, offset, whence);
     if (whence == SEEK_DATA && result == (off_t)-1 && errno == ENXIO && offset >= 0) {
+        int saved = errno;
         struct stat status;
         if (fstat(fd, &status) == 0 && S_ISREG(status.st_mode) && status.st_size > 0 &&
             offset < status.st_size && status.st_size % 4096 != 0) {
@@ -109,6 +114,7 @@ off_t lseek(int fd, off_t offset, int whence) {
                 return candidate;
             }
         }
+        errno = saved;
     }
     return result;
 }
