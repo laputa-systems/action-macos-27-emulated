@@ -3,8 +3,121 @@
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/xattr.h>
 #include <unistd.h>
+
+extern void compat_pty_note_open(const char *path);
+
+#define COMPAT_NAMEDFORK "/..namedfork/rsrc"
+#define COMPAT_RESOURCE_FORK "com.apple.ResourceFork"
+#define COMPAT_RSRC_CHUNK 262144
+
+typedef int (*compat_openat_fn)(int, const char *, int, ...);
+typedef ssize_t (*compat_fgetxattr_fn)(int, const char *, void *, size_t, uint32_t, int);
+
+static int compat_open_resource_fork(int dirfd, const char *prefix) {
+    static compat_openat_fn real_openat_for_rsrc;
+    static compat_fgetxattr_fn real_fgetxattr_for_rsrc;
+    if (real_openat_for_rsrc == NULL) {
+        real_openat_for_rsrc = (compat_openat_fn)dlsym(RTLD_NEXT, "openat");
+        real_fgetxattr_for_rsrc = (compat_fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+        if (real_openat_for_rsrc == NULL || real_fgetxattr_for_rsrc == NULL) {
+            errno = ENOSYS;
+            return -1;
+        }
+    }
+    int source = real_openat_for_rsrc(dirfd, prefix, O_RDONLY | O_CLOEXEC, 0);
+    if (source < 0)
+        return -1;
+    ssize_t length = real_fgetxattr_for_rsrc(source, COMPAT_RESOURCE_FORK, NULL, 0, 0, 0);
+    if (length < 0) {
+        int saved = errno;
+        close(source);
+        errno = saved;
+        return -1;
+    }
+    char scratch[] = "/tmp/.compat-rsrc-XXXXXX";
+    int out = mkstemp(scratch);
+    if (out < 0) {
+        int saved = errno;
+        close(source);
+        errno = saved;
+        return -1;
+    }
+    unlink(scratch);
+    char *buffer = malloc(COMPAT_RSRC_CHUNK);
+    if (buffer == NULL) {
+        close(source);
+        close(out);
+        errno = ENOMEM;
+        return -1;
+    }
+    ssize_t offset = 0;
+    int ok = 1;
+    while (offset < length) {
+        size_t wanted = (size_t)(length - offset);
+        if (wanted > COMPAT_RSRC_CHUNK)
+            wanted = COMPAT_RSRC_CHUNK;
+        ssize_t got = real_fgetxattr_for_rsrc(source, COMPAT_RESOURCE_FORK, buffer, wanted,
+                                              (uint32_t)offset, 0);
+        if (got <= 0) {
+            if (got == 0)
+                errno = EIO;
+            ok = 0;
+            break;
+        }
+        ssize_t written = 0;
+        while (written < got) {
+            ssize_t put = write(out, buffer + written, (size_t)(got - written));
+            if (put < 0) {
+                if (errno == EINTR)
+                    continue;
+                ok = 0;
+                break;
+            }
+            written += put;
+        }
+        if (!ok)
+            break;
+        offset += got;
+    }
+    int saved = errno;
+    free(buffer);
+    close(source);
+    if (!ok) {
+        close(out);
+        errno = saved;
+        return -1;
+    }
+    if (lseek(out, 0, SEEK_SET) < 0) {
+        saved = errno;
+        close(out);
+        errno = saved;
+        return -1;
+    }
+    return out;
+}
+
+static int compat_namedfork_split(const char *path, size_t suffix_length, char *prefix,
+                                  size_t size) {
+    if (path == NULL)
+        return 0;
+    size_t length = strlen(path);
+    if (length <= suffix_length)
+        return 0;
+    if (memcmp(path + length - suffix_length, COMPAT_NAMEDFORK, suffix_length) != 0)
+        return 0;
+    size_t prefix_length = length - suffix_length;
+    if (prefix_length == 0 || prefix_length >= size)
+        return 0;
+    memcpy(prefix, path, prefix_length);
+    prefix[prefix_length] = '\0';
+    return 1;
+}
 
 /* Darwin exposes /dev/fd as a directory of the process's open descriptors;
    Darling maps /dev and leaves /dev/fd as a symlink, so opening that directory
@@ -32,6 +145,11 @@ int open(const char *path, int flags, ...) {
         mode = (mode_t)va_arg(args, int);
         va_end(args);
     }
+    char rsrc_prefix[1024];
+    if (compat_namedfork_split(path, sizeof COMPAT_NAMEDFORK - 1, rsrc_prefix,
+                               sizeof rsrc_prefix))
+        return compat_open_resource_fork(AT_FDCWD, rsrc_prefix);
+    compat_pty_note_open(path);
     if (compat_is_dev_fd_directory(path))
         flags &= ~O_NOFOLLOW;
     if (has_mode)
@@ -56,6 +174,11 @@ int openat(int dirfd, const char *path, int flags, ...) {
         mode = (mode_t)va_arg(args, int);
         va_end(args);
     }
+    char rsrc_prefix[1024];
+    if (compat_namedfork_split(path, sizeof COMPAT_NAMEDFORK - 1, rsrc_prefix,
+                               sizeof rsrc_prefix))
+        return compat_open_resource_fork(dirfd, rsrc_prefix);
+    compat_pty_note_open(path);
     if (compat_is_dev_fd_directory(path))
         flags &= ~O_NOFOLLOW;
     if (has_mode)
