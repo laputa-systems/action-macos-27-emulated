@@ -369,14 +369,26 @@ int fsetattrlist(int fildes, void *attrlist, void *attributebuf, size_t attrsize
     return result;
 }
 
+extern int compat_vol_hidden(const char *path);
+extern const char *compat_vol_wrap(const char *path, char *scratch, size_t capacity, int *resolved);
+extern void compat_vol_note(const char *path, uint64_t device, uint64_t inode);
+
 int stat(const char *path, struct stat *buffer) {
     if (compat_meta_resolve() != 0) {
         errno = ENOSYS;
         return -1;
     }
-    int result = real_stat(path, buffer);
-    if (result == 0)
-        compat_birthtime_apply_path(path, 0, buffer);
+    char vol_scratch[1024];
+    int vol_resolved = 0;
+    const char *target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
+    if (target == NULL)
+        return -1;
+    int result = real_stat(target, buffer);
+    if (result == 0) {
+        compat_birthtime_apply_path(target, 0, buffer);
+        if (!vol_resolved)
+            compat_vol_note(path, (uint64_t)buffer->st_dev, (uint64_t)buffer->st_ino);
+    }
     return result;
 }
 
@@ -385,9 +397,17 @@ int lstat(const char *path, struct stat *buffer) {
         errno = ENOSYS;
         return -1;
     }
-    int result = real_lstat(path, buffer);
-    if (result == 0)
-        compat_birthtime_apply_path(path, 1, buffer);
+    char vol_scratch[1024];
+    int vol_resolved = 0;
+    const char *target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
+    if (target == NULL)
+        return -1;
+    int result = real_lstat(target, buffer);
+    if (result == 0) {
+        compat_birthtime_apply_path(target, 1, buffer);
+        if (!vol_resolved)
+            compat_vol_note(path, (uint64_t)buffer->st_dev, (uint64_t)buffer->st_ino);
+    }
     return result;
 }
 
@@ -407,7 +427,21 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
         errno = ENOSYS;
         return -1;
     }
+    char vol_scratch[1024];
+    int vol_resolved = 0;
+    const char *vol_target = path;
+    if (path != NULL && (path[0] == '/' || dirfd == AT_FDCWD || dirfd == -2)) {
+        vol_target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
+        if (vol_target == NULL)
+            return -1;
+        path = vol_target;
+    } else if (path != NULL && compat_vol_hidden(path)) {
+        errno = ENOENT;
+        return -1;
+    }
     int result = real_fstatat(dirfd, path, buffer, flags);
+    if (result == 0 && !vol_resolved && (path[0] == '/' || dirfd == AT_FDCWD || dirfd == -2))
+        compat_vol_note(path, (uint64_t)buffer->st_dev, (uint64_t)buffer->st_ino);
     if (result != 0 && dirfd >= 0 && path != NULL && path[0] != '/' &&
         (errno == ENOENT || errno == ENAMETOOLONG)) {
         int saved = errno;
