@@ -66,8 +66,9 @@ work (upstream proposals in `runtime/fs/darling-patch/README.md` #11–#14; no c
 - `xsh.suite.scripts.stdlib.v1` 24.04 1361 passed / 20 failed / 1 timed_out; failing clusters:
   git 9 (`xcrun: cannot find tool 'git'`), `fs_durability`, `fs_watch`, `process_command_env`,
   `unix_listen`, compression timeout, etc.
-- 26.04-only `rc141` (SIGPIPE) abort of xsht in `xsh-net` and `scripts.stdlib` (reproduced in
-  52153237097): 24.04 passes `xsh-net` 73/73; diagnose 26.04 vs 24.04 kernel/compat signal path.
+- 26.04 `rc141` (SIGPIPE) aborts of xsht in the matrix `rust-crates-xsh` / `scripts-stdlib` jobs:
+  flaky — targeted retry 52153237097 at `6fb6914` (26.04) gives `xsh-net` pass_native 73/73 and
+  `stdlib` 1092/20/278 not executed (rc1); load/concurrency-sensitive, diagnose separately.
 - `usr.suite.hook_release.v1` 58/59: `matches_ps_for_every_readable_process` needs a per-user
   process population (see F4-qualification.md); root fix is the per-user launchd in the newer
   upstream runtime (D2/D4).

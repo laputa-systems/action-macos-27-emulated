@@ -34,14 +34,14 @@ oracle receipts unchanged (frozen).
 | xsh.suite.crate.xshi.v1 | pass_suite (360) | pass_suite (360) | F4-07a proc.c EPERM |
 | xsh.suite.crate.xsh-allocator.v1 | pass_suite (46) | pass_suite (46) | |
 | xsh.suite.crate.xsh-archive.v1 | pass_suite (107) | pass_suite (107) | |
-| xsh.suite.crate.xsh-fuzz.v1 | incorrect (33 / 4 failed) | incorrect (34 / 3 failed) | generator/soundness IDs |
-| xsh.suite.crate.xsh-net.v1 | incorrect (40 passed, 33 missing; rc141 SIGPIPE abort) | pass_suite (73) | 26.04-only abort, reproduced in retry run 52153237097 |
+| xsh.suite.crate.xsh-fuzz.v1 | incorrect (33 / 4 failed; retry 34/3) | incorrect (34 / 3 failed) | generator/soundness IDs |
+| xsh.suite.crate.xsh-net.v1 | incorrect (40 passed, 33 missing; rc141 SIGPIPE abort) | pass_suite (73) | 26.04 abort flaky: targeted retry 52153237097 at 6fb6914 gives pass_native 73/73 |
 | xsh.suite.crate.xsh-registry.v1 | pass_suite (29) | pass_suite (29) | |
 | xsh.suite.crate.graviola-cpu.v1 | pass_suite (2) | pass_suite (2) | |
 | xsh.suite.crate.xsh.v1 | incorrect (3736 / 2 failed) | incorrect (3732 / 5 failed / 1 missing) | guest-image/semantics IDs; 24.04 extra flaky |
 | xsh.suite.crate.xsht.v1 | incorrect (638 / 3 failed) | incorrect (639 / 2 failed) | `isolated_files` ×2 (+1 on 26.04) |
 | xsh.suite.scripts.spec.v1 | pass_suite (79) | pass_suite (79) | |
-| xsh.suite.scripts.stdlib.v1 | incorrect (645 passed, 10 failed, 824 missing; rc141 SIGPIPE abort) | incorrect (1361 passed / 20 failed / 1 timed_out) | 26.04 aborts early (reproduced in retry 52153237097: 645/10/824); 24.04 full |
+| xsh.suite.scripts.stdlib.v1 | incorrect (645 passed, 10 failed, 824 missing; rc141 SIGPIPE abort) | incorrect (1361 passed / 20 failed / 1 timed_out) | 26.04 matrix run aborted (flaky: targeted retry 52153237097 gives 1092 passed / 20 failed / 278 not executed, rc1); 24.04 full |
 | xsh.suite.scripts.top.v1 | incorrect (760 passed / 2 failed / 4505 not executed) | incorrect (666 passed / 1 failed / 4599 not executed) | xsht early abort after cancellation hang |
 | usr.suite.hook_release.v1 | incorrect (58/59) | incorrect (58/59) | `matches_ps_for_every_readable_process` — population (below) |
 | usr.suite.hook_notices.v1 | pass_suite | pass_suite | |
@@ -69,10 +69,11 @@ si_status masking, continuation), `/dev/pts` vs `/dev/ttysNNN`, no `/usr/bin/bg`
 - `scripts.top` early abort after the xsht cancellation hang (`native test thread remains running
   after 6s of cancellation`); `scripts.stdlib` git tests (`xcrun: cannot find tool 'git'`), pty/process/
   fs ids as recorded in F4-07-runtime-gaps.md.
-- `xsh-net`/`scripts.stdlib` 26.04 rc141 (SIGPIPE) aborts: 24.04 completes both (xsh-net 73/73,
-  stdlib 1361 passed), 26.04 dies at 40/645 passed; a second targeted run at `6fb6914` (52153237097)
-  reproduced the abort on 26.04. 26.04-only xsht SIGPIPE behaviour (kernel image or compat
-  signal/exec interaction) to be diagnosed next; noted in F4-07-runtime-gaps.md.
+- `xsh-net`/`scripts.stdlib` 26.04 rc141 (SIGPIPE) aborts in the matrix run: not stable — a targeted
+  retry at `6fb6914` (run 52153237097, 26.04, only these three cases) gives `xsh-net` pass_native
+  73/73 and `stdlib` 1092 passed / 20 failed / 278 not executed (rc 1, no SIGPIPE abort).
+  Load-/concurrency-sensitive xsht SIGPIPE death (128+13) when many cases share a job under heavy
+  runner load; to be diagnosed (re-run `stdlib` alone and with cancellation tracing).
 
 ### usr.suite.hook_release.v1 — Darling process population with Darwin-faithful proc_pidinfo
 `mail::session::platform::tests::matches_ps_for_every_readable_process` needs ≥6 processes whose
