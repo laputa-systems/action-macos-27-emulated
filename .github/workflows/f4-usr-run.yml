@@ -65,6 +65,11 @@ jobs:
           sudo ln -sfn / /Volumes/SystemRoot
           ls -ld /Volumes/SystemRoot
 
+      - name: Fetch pinned Darwin cargo for usr-hook notices
+        if: matrix.case == 'usr.suite.hook_notices.v1'
+        shell: sh
+        run: sh qualification/usr/fetch-darwin-cargo.sh .work/tmp/darwin-cargo
+
       - name: Run candidate usr case
         shell: sh
         env:

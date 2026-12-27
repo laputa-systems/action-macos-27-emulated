@@ -717,11 +717,23 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
     os.makedirs(tools_dir, exist_ok=True)
     cargo_wrapper = ""
     if args.darwin_toolchain:
+        cargo_home = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
+        rustup_home = os.environ.get("RUSTUP_HOME", "")
         for name in ("cargo", "rustc"):
             source = os.path.join(args.darwin_toolchain, name)
             if os.path.isfile(source):
-                shutil.copyfile(source, os.path.join(tools_dir, name))
-                os.chmod(os.path.join(tools_dir, name), 0o755)
+                real = os.path.join(tools_dir, name + ".real")
+                shutil.copyfile(source, real)
+                os.chmod(real, 0o755)
+                wrapper = "#!/bin/sh\n"
+                wrapper += "export CARGO_HOME=/Volumes/SystemRoot{}\n".format(cargo_home)
+                if rustup_home:
+                    wrapper += "export RUSTUP_HOME=/Volumes/SystemRoot{}\n".format(rustup_home)
+                wrapper += 'exec "$PWD/.work/tools-bin/{}.real" "$@"\n'.format(name)
+                wrapper_path = os.path.join(tools_dir, name)
+                with open(wrapper_path, "w", encoding="utf-8") as handle:
+                    handle.write(wrapper)
+                os.chmod(wrapper_path, 0o755)
         cargo_wrapper = "staged Darwin toolchain from " + args.darwin_toolchain
     else:
         cargo_real = shutil.which("cargo", path=os.environ.get("PATH", DEFAULT_PATH))

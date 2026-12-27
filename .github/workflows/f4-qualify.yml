@@ -94,6 +94,11 @@ jobs:
           RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
         run: sh qualification/xsh/scripts/candidate_run.sh build .work/tmp/prebuild
 
+      - name: Fetch pinned Darwin cargo for usr-hook notices
+        if: matrix.shard == 'usr-hook-notices'
+        shell: sh
+        run: sh qualification/usr/fetch-darwin-cargo.sh .work/tmp/darwin-cargo
+
       - name: Run F4 suite shard
         id: shard
         shell: sh
