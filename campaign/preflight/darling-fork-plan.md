@@ -154,3 +154,13 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   Kache store to the runtime build`): 12 GB swap file before Configure, `actions/cache` for the
   Kache store (`$RUNNER_TEMP/darling-kache`, save even on failure), job timeout 340 min; pin
   advanced to `eaef3b3`. Attempt 3 re-dispatched.
+- D1b attempt 3 (run 52169774680 at `eaef3b3`, swap + persistent Kache store): same swift failure
+  (depfile missing for `swiftDarwin_objects` and `OpenSwiftUIiOSAliasLists`) — not memory. Root
+  cause: the runner's Swift 6.4.3 driver fails the **batch-mode** (`-enable-batch-mode
+  -output-file-map`) Swift compiles that `DARLING_SWIFT_JOBS > 1` selects by default; upstream's
+  packaging/CI path passes `-DDARLING_SWIFT_WMO=ON` (whole-module) and uses Ninja (see
+  `.github/workflows/swiftui.yaml`: "The runner image's Swift (/usr/local/bin/swiftc) is the
+  toolchain the overlays need", `-G Ninja -DDARLING_SWIFT_WMO=ON`).
+- Fix on fork master `37e8f8deb75aee580259496b137a369000671d34` (`ci: use ninja and whole-module
+  swift builds like upstream CI`): install `ninja-build`, configure with `-G Ninja
+  -DDARLING_SWIFT_WMO=ON`; pin advanced to `37e8f8d`. Attempt 4 re-dispatched.
