@@ -33,7 +33,9 @@ jobs:
         shard:
           - rust-integration
           - rust-compat
-          - rust-crates
+          - rust-crates-xsh
+          - rust-crates-rest
+          - rust-crates-xsht
           - scripts-spec
           - scripts-top
           - scripts-stdlib
