@@ -32,7 +32,7 @@ if [ ! -f "$src/Cargo.toml" ]; then
     mkdir -p "$src"
     tar -xzf "$archive" -C "$src"
 fi
-mkdir -p "$src/.work/tmp"
+mkdir -p "$src/.work/tmp" "$src/.git"
 artifacts="$root/artifacts.jsonl"
 products="$src/target/aarch64-apple-darwin/verification"
 if [ ! -s "$artifacts" ] || [ ! -x "$products/xsht" ] || [ ! -x "$products/xsh" ]; then

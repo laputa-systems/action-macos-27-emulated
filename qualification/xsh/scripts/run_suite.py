@@ -198,65 +198,45 @@ def host_path_env():
     return path
 
 
-def ensure_checkout_marker(root, spec_source=None):
-    marker = os.path.join(root, ".git")
-    if not os.path.exists(marker):
-        os.makedirs(marker, exist_ok=True)
-    if spec_source:
-        docs = os.path.join(root, "docs")
-        os.makedirs(docs, exist_ok=True)
-        spec = os.path.join(docs, "SPEC.md")
-        if not os.path.exists(spec) and os.path.isfile(spec_source):
-            shutil.copyfile(spec_source, spec)
-
-
 def guest_visible(path):
     return GUEST_VISIBLE_HOST_ROOT + os.path.abspath(path)
 
 
-def link_tree(source, dest, skip_names=("target", ".work")):
-    os.makedirs(dest, exist_ok=True)
-    for root, dirs, files in os.walk(source):
-        rel = os.path.relpath(root, source)
-        if rel == ".":
-            dirs[:] = [d for d in dirs if d not in skip_names]
-        target_dir = dest if rel == "." else os.path.join(dest, rel)
-        os.makedirs(target_dir, exist_ok=True)
-        for name in files:
-            src = os.path.join(root, name)
-            dst = os.path.join(target_dir, name)
-            try:
-                os.link(src, dst)
-            except OSError:
-                shutil.copyfile(src, dst)
-                shutil.copymode(src, dst)
+def macho_arm64(path):
+    try:
+        with open(path, "rb") as handle:
+            header = handle.read(8)
+    except OSError:
+        return False
+    return header[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(header[4:8], "little") == 0x0100000C
 
 
-def prepare_guest_prefix(case_dir, runtime_root, source, products_dir, extra_env=()):
-    home = os.path.join(case_dir, ".home")
-    tmp = os.path.join(case_dir, ".tmp")
-    env = dict(os.environ)
-    env.update({"HOME": home, "TMPDIR": tmp, "LANG": "C.UTF-8", "DARLING_NONROOT": "1"})
-    for name, value in extra_env:
-        env[name] = value
-    prefix = os.path.join(home, ".darling")
-    if not os.path.isdir(prefix):
-        subprocess.run([os.path.join(runtime_root, "bin", "darling"), "prefix", "create"], cwd=case_dir, env=env,
-                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-    tree = os.path.join(prefix, "private", GUEST_SOURCE_ROOT.lstrip("/"))
-    if not os.path.isdir(os.path.join(tree, "tests")):
-        link_tree(source, tree)
-        os.makedirs(os.path.join(tree, ".work", "tmp"), exist_ok=True)
-    if products_dir:
-        product_dest = os.path.join(tree, "target", "aarch64-apple-darwin", "verification")
-        os.makedirs(product_dest, exist_ok=True)
-        for name in PRODUCTS:
-            src = os.path.join(products_dir, name)
-            dst = os.path.join(product_dest, name)
-            if os.path.isfile(src) and not os.path.exists(dst):
-                shutil.copyfile(src, dst)
-                os.chmod(dst, 0o755)
-    return tree
+def build_guest_shim(work_root, zig=None):
+    out = os.path.join(work_root, "f401_shim")
+    source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guest_shim.c")
+    if os.path.isfile(out) and os.path.getmtime(out) >= os.path.getmtime(source):
+        return out
+    os.makedirs(work_root, exist_ok=True)
+    zig_bin = zig or shutil.which("zig") or "zig"
+    command = [zig_bin, "cc", "-target", "aarch64-macos.27.0", "-o", out, source]
+    proc = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    if proc.returncode != 0 or not os.path.isfile(out) or not macho_arm64(out):
+        raise RuntimeError("guest shim build failed: rc={} stderr={}".format(proc.returncode, proc.stderr.decode("utf-8", "replace")[-400:]))
+    os.chmod(out, 0o755)
+    return out
+
+
+def shim_guest_path(case_dir, relative):
+    return GUEST_VISIBLE_HOST_ROOT + os.path.join(os.path.abspath(case_dir), relative)
+
+
+def run_guest_binary(args, case_dir, relative, argv, timeout, env_extra=()):
+    shim = build_guest_shim("/tmp/f4-01/bin", getattr(args, "zig", ""))
+    shim_dest = os.path.join(case_dir, "bin", "f401_shim")
+    shutil.copyfile(shim, shim_dest)
+    os.chmod(shim_dest, 0o755)
+    guest_binary = shim_guest_path(case_dir, relative)
+    return run_loader(args.loader, args.runtime_root, case_dir, "./bin/f401_shim", [guest_binary, *argv], timeout, env_extra)
 
 
 def run_loader(loader, runtime_root, case_dir, guest_path, argv, timeout, env_extra=()):
@@ -335,8 +315,6 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
     env_extra = list(UPSTREAM_TEST_ENV.items())
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
-        prepare_guest_prefix(case_dir, args.runtime_root, args.source, args.products_dir, env_extra)
-        ensure_checkout_marker(args.case_dir_root, os.path.join(args.source, "docs", "SPEC.md"))
     environment = dict(env_extra)
     for target_kind, target_name in case["targets"]:
         key = cases.test_binary_key(target_kind, target_name, case["package"])
@@ -347,7 +325,7 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
         binary_args = case["binary_args"].get(key, []) if target_kind == "test" else []
         if args.mode == "guest":
             staged = stage_binary(case_dir, key, exe)
-            res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/" + key, binary_args, case["timeout_sec"], env_extra)
+            res = run_guest_binary(args, case_dir, "bin/" + key, binary_args, case["timeout_sec"], env_extra)
             guest_sha = sha256_file(staged)
         else:
             cwd = artifact["package_dir"] or args.source
@@ -400,8 +378,6 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     environment = dict(UPSTREAM_TEST_ENV)
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
-        prepare_guest_prefix(case_dir, args.runtime_root, args.source, args.products_dir, env_extra)
-        ensure_checkout_marker(args.case_dir_root, os.path.join(args.source, "docs", "SPEC.md"))
         stage_binary(case_dir, "xsht", args.xsht)
         if args.xsh:
             stage_binary(case_dir, "xsh", args.xsh)
@@ -409,9 +385,9 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
         if os.path.exists(events_path):
             os.remove(events_path)
         environment["TMPDIR"] = os.path.join(case_dir, ".tmp")
-        res = run_loader(args.loader, args.runtime_root, case_dir, "./bin/xsht",
-                         ["test", "--events-jsonl", guest_visible(events_path), *rel_files],
-                         case["timeout_sec"], env_extra)
+        res = run_guest_binary(args, case_dir, "bin/xsht",
+                               ["test", "--events-jsonl", guest_visible(events_path), *rel_files],
+                               case["timeout_sec"], env_extra)
         guest_sha = sha256_file(os.path.join(case_dir, "bin", "xsht"))
     else:
         host_env = {"TMPDIR": args.tmpdir} if args.tmpdir else {}
@@ -512,6 +488,7 @@ def main():
     parser.add_argument("--products-dir", default="/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification")
     parser.add_argument("--guest-source-root", default="")
     parser.add_argument("--runtime-root", default="/opt/darling-user")
+    parser.add_argument("--zig", default="")
     args = parser.parse_args()
 
     if args.guest_source_root:
