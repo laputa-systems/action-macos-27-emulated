@@ -90,10 +90,7 @@ jobs:
         run: |
           DIAG_DIR=$(mktemp -d /tmp/m27diag.XXXXXX)
           cp qualification/diag/mactty_probe "$DIAG_DIR/"
-          cd "$DIAG_DIR"
-          "$LAUNCHER" run -- ./mactty_probe > "diag-$RUNNER_LABEL.txt" 2>&1 || true
-          cd "$OLDPWD"
-          mv "$DIAG_DIR/diag-$RUNNER_LABEL.txt" .
+          (cd "$DIAG_DIR" && "$LAUNCHER" run -- ./mactty_probe) > "diag-$RUNNER_LABEL.txt" 2>&1 || true
           cat "diag-$RUNNER_LABEL.txt"
 
       - name: Upload hosted diagnostics

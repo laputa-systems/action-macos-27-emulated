@@ -1,10 +1,19 @@
 # F2 qualification — Darwin ABI
 
-Milestone: F2 — Darwin ABI. Candidate: `42b2ddffeb1e581b955e529ef22a9ac7445cfeda` on `main`.
-Hosted run: **52022879817** (workflow `.github/workflows/f1-qualify.yml`, name "Hosted qualification",
+Milestone: F2 — Darwin ABI. Candidate: `bd1bb158060074d85a4b5d6c2b3c9ab51f836bf9` on `main`
+(the F2 review-fix candidate; earlier passing run was 52022879817 at `42b2ddf`).
+Hosted run: **52029317226** (workflow `.github/workflows/f1-qualify.yml`, name "Hosted qualification",
 `workflow_dispatch` with `phase=F2`, `profile=cli`, `diag=true`), jobs `Hosted qualify
 (ubuntu-26.04-arm)` and `Hosted qualify (ubuntu-24.04-arm)`, both **success**. Gate step
 (`tools/eval/run.py gate --phase F2`) passed on both runners.
+
+Between run 52022879817 and the final run, the F2 independent review
+(`F2-independent-review.md`) returned PASS WITH CONDITIONS; all conditions were fixed
+(`runtime/compat/src/pagesize.c` generic SIGBUS/SIGSEGV chaining and lock hardening; compat
+dylib digest enforced by loader/evaluator/preflight with negative controls 23/23; dylib
+`@rpath` install name; termios on `ptsname_r`; policy/epoch records corrected; identity
+exclusion rationale and retained oracle receipt sha256 recorded). The rebuilt compat dylib
+at `bd1bb15` is `sha256 d42890cfcd6d718fa6522bf731cbeb06ceeb41bd360b1027d82ed4f61a813dd1`.
 
 Owner approval: F2 closing set approved and F2-01..F2-05 started (owner answers, Chief of Staff request
 `f06e3468-5136-4ff7-9927-bf75d7b472e8`); principal review steering applied (request
@@ -14,8 +23,7 @@ legal review remains an open owner item.
 
 ## Epoch and corpus at qualification
 
-- Oracle epoch `darwin27.3-26C62`, corpus `5f6e3a84d9ae…`, evaluator digest as recorded in
-  `campaign/baseline/baseline.json`.
+- Oracle epoch `darwin27.3-26C62`, corpus `f319aa37…` (exclusions text revised by the review), manifest `8b412b1c…`, evaluator `d71c2e1e…` as recorded in `campaign/baseline/baseline.json`; compat dylib `d42890cf…`.
 - Runtime denominator **52** (`cli 45`, `packaging 4`, `services 1`, `swift 2`), host 14, cross 1,
   exclusions 8 (7 F0 native residuals + `cli.identity.uname_sysctl.v1` under identity policy (a)).
 - Baseline after this run: accepted **runtime 48, host 14, cross 0** (was 35/14/0 at F1). New accepted
@@ -78,11 +86,20 @@ From the run artifacts (`campaign/preflight/f2-runs/52022879817/`):
 | 52016191893 | `3e72eb8` | first F2-epoch sweep: 42 pass_native / 14 host / 10 incorrect (pty, 5 XSH timeouts, packaging, services, 2 swift, cross blocked); gate failed as expected; `campaign/preflight/f2-runs/52016191893/` |
 | 52020475259 | `48c8d88` | pagesize/termios/dns/xsh fixes: 47 pass_native / 14 host / 5 incorrect (pty `isatty_master=0`, packaging, services, 2 swift) + cross blocked; gate failed on pty only; `campaign/preflight/f2-runs/52020475259/` |
 | 52022879817 | `42b2ddf` | `isatty` master fix: 48 pass_native / 14 host / 4 incorrect (F3/F5 only) + cross blocked; gate ok; `campaign/preflight/f2-runs/52022879817/` |
+| 52029317226 | `bd1bb15` | F2 review-fix candidate (hardened pagesize.c, digest enforcement): identical pass sets 48 pass_native / 14 host / 4 incorrect (F3/F5) + cross blocked; gate ok on both runners; `campaign/preflight/f2-runs/52029317226/` |
 
-Hosted diagnostics (`qualification/diag/mactty_probe.c`): the `diag=true` step in run 52022879817 could
-not run because the diagnostic case directory was created inside the repository path and Darling's
-unix socket exceeded `sun_path` (112 > 107 bytes); the workflow now creates the diagnostic directory
-under `/tmp`. Diagnostics are not part of the gate.
+Hosted diagnostics (`qualification/diag/mactty_probe.c`, `diag=true`):
+- Run 52022879817 could not run the probe: the diagnostic case directory was inside the repository
+  path and Darling's unix socket exceeded `sun_path` (112 > 107 bytes); the workflow now creates the
+  diagnostic directory under `/tmp` (fixed in `7a4bb93`, and its stdout redirect moved outside the
+  case directory so the loader's fixture-integrity snapshot sees no new file).
+- Run 52029317226 captured it on both runners: for a PTY master on the GitHub-hosted runners,
+  `ioctl(FIODTYPE)` returns `v=2` (D_DISK) where the macOS oracle returns `v=3` (D_TTY); Darling's
+  `isatty` therefore answered 0 for the master fd (matching the run 52020475259 `isatty_master=0`
+  divergence), and `runtime/compat/src/termios.c` now identifies the master side directly through
+  `ptsname_r` so `isatty(master)` reports 1 as Darwin does. Slave, `/dev/null`, regular-file and pipe
+  results match the oracle diagnostic (`fiodtype_v`=3/2/2/2, `isatty`=1/0/0/0).
+Diagnostics are not part of the gate.
 
 ## Negative controls and preflight
 

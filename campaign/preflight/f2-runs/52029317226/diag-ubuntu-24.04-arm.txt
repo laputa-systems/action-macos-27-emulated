@@ -1,0 +1,6 @@
+master fiodtype_r=0 fiodtype_errno=0 fiodtype_v=2 tcgetattr_r=-1 tcgetattr_errno=25 ischr=1 isatty=1
+slave fiodtype_r=0 fiodtype_errno=0 fiodtype_v=3 tcgetattr_r=0 tcgetattr_errno=0 ischr=1 isatty=1
+devnull fiodtype_r=0 fiodtype_errno=0 fiodtype_v=2 tcgetattr_r=-1 tcgetattr_errno=25 ischr=1 isatty=0
+file fiodtype_r=0 fiodtype_errno=0 fiodtype_v=2 tcgetattr_r=-1 tcgetattr_errno=25 ischr=0 isatty=0
+pipe fiodtype_r=0 fiodtype_errno=0 fiodtype_v=2 tcgetattr_r=-1 tcgetattr_errno=25 ischr=0 isatty=0
+macos27: error=fixture_modified detail=fixture or auxiliary files changed during the run: diag-ubuntu-24.04-arm.txt
