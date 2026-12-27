@@ -377,6 +377,7 @@ def main() -> int:
     parser.add_argument("--runtime-root", default=os.environ.get("MACOS27_RUNTIME_ROOT", "/opt/darling"))
     parser.add_argument("--timeout", type=float, default=90.0)
     args = parser.parse_args()
+    args.work_dir = args.work_dir.expanduser().resolve()
     case_id = args.case
     target = args.target
     host = os.uname().sysname
@@ -507,7 +508,7 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(json.dumps({"case_id": case_id, "target": target, "status": result["status"], "error": result.get("error")}, sort_keys=True))
-    return 0
+    return 0 if result["status"] == "pass_release" else 1
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@
 set -eu
 src=${1:?usage: build-release.sh <xsh-source-dir> <relink-dir>}
 relink=${2:?usage: build-release.sh <xsh-source-dir> <relink-dir>}
+relink=$(CDPATH= cd -- "$relink" && pwd)
+src=$(CDPATH= cd -- "$src" && pwd)
 strictcc="$relink/strictcc"
 test -x "$strictcc" || { echo "missing $strictcc" >&2; exit 2; }
 cd "$src"
