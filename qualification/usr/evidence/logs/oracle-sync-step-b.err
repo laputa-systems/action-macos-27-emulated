@@ -1,0 +1,92 @@
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.e.gGsnBH.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.e.gGsnBH.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.cargo-llvm-cov.88ZvFn.tmp: No such xattr: com.apple.quarantine
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.cargo-mutants.eYlOTP.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.cargo-llvm-cov.88ZvFn.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.fz.D5ihqp.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.cargo-mutants.eYlOTP.tmp: replacing existing signature
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.fz.D5ihqp.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.gdrive.KiL6V6.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.gdrive.KiL6V6.tmp: replacing existing signature
+! Warning: grant Accessibility and Screen Recording to the launching app in System Settings: run agent-desktop permissions --guide
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.fastermod.X4cWbh.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.fastermod.X4cWbh.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.ish.na5Qxn.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.ish.na5Qxn.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.img.obuq2n.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.img.obuq2n.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.gh.uiVoI6.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.gh.uiVoI6.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/share/agent-browser-native/releases/.agent-browser.4ae6ff43/bin/agent-browser: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/share/agent-browser-native/releases/.agent-browser.4ae6ff43/bin/agent-browser: replacing existing signature
+setup-kache: skipped newer releases that cannot install on aarch64-apple-darwin: release-ea6ca31bac34e5718329db4f1cf2ba3910b31361 has no aarch64-apple-darwin archives (it has: aarch64-unknown-linux-musl-static x86_64-unknown-linux-musl-static); using release-3d16d820b30f37dd7beac052d4c58fffd7b7ffe3
+
+Warning: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin is not present in your active PATH.
+To use the 'agy' CLI globally, please manually add it to your shell profile:
+
+  echo 'export PATH="/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+
+
+Warning: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin is not present in your active PATH.
+To use the 'agy' CLI globally, please manually add it to your shell profile:
+
+  echo 'export PATH="/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+
+hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+kache · setup
+
+Setup plan
+  Cargo     caching      Rust and native dependencies
+  Config    ~/.cargo/config.toml
+  Service   login        start kache at login when a login service is available
+  Daemon    background   start or restart the cache if needed
+
+Setup
+  ✓ Cargo caching: configured
+  • C/C++ caching: skipped (--no-shell)
+  → Background service: start kache when you log in
+Recording /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.cargo/bin/kache (standalone, user-managed).
+Service installed and started.
+  plist:  /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/Library/LaunchAgents/com.joshuarli.kache.plist
+  logs:   /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/Library/Logs/kache
+  domain: gui/502
+
+The daemon will now start automatically on login and restart on crash.
+Use `kache daemon` to verify, `kache daemon log` to stream logs.
+  ✗ daemon did not start within timeout
+
+  Background cache setup failed. Run kache doctor for details.
+
+error: init did not complete: daemon not reachable
+setup-kache: failed: kache init --yes --no-shell
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.less.BNdvKS.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.less.BNdvKS.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.mactop.0dYzqQ.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.mactop.0dYzqQ.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.rage.7kA4bo.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.rage.7kA4bo.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/share/.pnpm.0602a4cc/payload/pnpm: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/share/.pnpm.0602a4cc/payload/pnpm: replacing existing signature
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/applications/.mactop.z2uwEI: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.srv.onu62O.tmp: No such xattr: com.apple.quarantine
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.shellcheck.BS27ux.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.srv.onu62O.tmp: replacing existing signature
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.shellcheck.BS27ux.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.stuff.K5xV14.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.stuff.K5xV14.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.tm.kPDrzF.tmp: No such xattr: com.apple.quarantine
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.view.yIU7Cd.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.tm.kPDrzF.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.vault.uFW70d.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.view.yIU7Cd.tmp: replacing existing signature
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.vault.uFW70d.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.opencode/bin/.opencode.UlWCnW.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.opencode/bin/.opencode.UlWCnW.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.syncthing.HONvZA.tmp: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.syncthing.HONvZA.tmp: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.uv.z5jPFt: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.uv.z5jPFt: replacing existing signature
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/applications/.view.0wee1Z: replacing existing signature
+xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.uvx.glQYrh: No such xattr: com.apple.quarantine
+/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/.uvx.glQYrh: replacing existing signature
+sync: agent-mail is not enrolled on this host; copy host.json from the hub host (docs/mail.md)

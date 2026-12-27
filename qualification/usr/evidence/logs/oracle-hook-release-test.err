@@ -1,0 +1,28 @@
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling regex-syntax v0.8.12
+   Compiling serde_json v1.0.154
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling cfg-if v1.0.5
+   Compiling hybrid-array v0.4.15
+   Compiling regex-automata v0.4.19
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling cpufeatures v0.3.1
+   Compiling sha2 v0.11.3
+   Compiling regex v1.13.2
+   Compiling usr-hook v0.1.0 (/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-hook-clean/tools/usr-hook)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[49396]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <0CD2A5EB-71C0-36E9-A5D6-21645D10A1A1> /Users/josh/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/josh/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/josh/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/josh/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `usr-hook` (bin "usr-hook" test) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 57.77s
+     Running unittests src/main.rs (../target/release/build/usr-hook/4c31e1ab1ed77c05/out/usr_hook-4c31e1ab1ed77c05)

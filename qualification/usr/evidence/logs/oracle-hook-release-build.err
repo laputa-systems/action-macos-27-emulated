@@ -1,0 +1,19 @@
+   Compiling typenum v1.20.1
+   Compiling regex-syntax v0.8.12
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.154
+   Compiling regex-automata v0.4.19
+   Compiling hybrid-array v0.4.15
+   Compiling regex v1.13.2
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling cpufeatures v0.3.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling usr-hook v0.1.0 (/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-hook-clean/tools/usr-hook)
+    Finished `release` profile [optimized] target(s) in 11m 49s

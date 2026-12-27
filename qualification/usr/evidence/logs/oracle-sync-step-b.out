@@ -1,0 +1,300 @@
+↓ Downloading fx release-aa4dc93ca90a0a2f4bb76766d0b90a59eeccb978 (aarch64-apple-darwin) ...
+↓ Installing Antigravity CLI ...
+↓ Downloading Node.js 26.14.0 (darwin-arm64) ...
+↓ Installing Claude Code with the native installer ...
+↓ Downloading ctrs-aarch64-apple-darwin.tar.xz ...
+↓ Downloading devin 3000.18.13 ...
+↓ Downloading cargo-llvm-cov-aarch64-apple-darwin.tar.gz ...
+↓ Downloading ffmpeg-runtime-9.0.2-aarch64-apple-darwin.tar.xz ...
+↓ Downloading e-aarch64-apple-darwin.tar.xz ...
+↓ Downloading agent-desktop v1.4.1 (agent-desktop-v1.4.1-aarch64-apple-darwin.tar.gz) ...
+↓ Downloading agent-browser v0.45.1 (agent-browser-darwin-arm64) ...
+↓ Downloading fastermod-aarch64-apple-darwin.tar.xz ...
+⠋ Detecting system environment...
+✓ Platform detected: darwin_arm64
+⠋ Querying release repository...
+↓ Downloading ctrs-guest-aarch64.tar.xz ...
+✓ Latest available version: 1.6.4
+⠋ Downloading release package...
+↓ Downloading fz-aarch64-apple-darwin.tar.xz ...
+↓ Downloading Ghostty-Custom-aarch64-apple-darwin.dmg (release-4bdd99c4e85b10eb496437eb5bf67d8d7a44d1be) ...
+↓ Downloading gh-aarch64-apple-darwin.tar.xz ...
+↓ Downloading ish-aarch64-apple-darwin.tar.xz ...
+setup-kache: kache release release-3d16d820b30f37dd7beac052d4c58fffd7b7ffe3
+✓ Download complete and checksum verified.
+⠋ Extracting binary from archive...
+setup-kache: installed kache 2.0.0-rc.2
+https://github.com/joshuarli/kache (release-3d16d820b30f37dd7beac052d4c58fffd7b7ffe3)
+setup-kache: installing toolchain nightly-2026-11-09
+⠋ Configuring shell environment...
+
+✅ Antigravity CLI binary placed successfully at /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/tmp/.tmpbrzTX6/home/.local/bin/agy
+Note: The binary is installed, but it is not in your active PATH. Please follow the instructions above to add it, then restart your terminal session.
+
+✅ Antigravity CLI binary placed successfully at /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agy
+Note: The binary is installed, but it is not in your active PATH. Please follow the instructions above to add it, then restart your terminal session.
+"disk8" ejected.
+setup-kache: cargo config is a symlink managed by the dotfiles; not editing /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.cargo/config.toml
+↓ Downloading mactop-aarch64-apple-darwin.tar.xz ...
+↓ Installing Muse Code launcher ...
+↓ Downloading signed OMP 19.8.3 (macos-arm64) ...
+↓ Downloading pnpm 12.31.0 (pnpm-darwin-arm64.tar.gz) ...
+↓ Downloading rage-aarch64-apple-darwin.tar.xz ...
+↓ Downloading opencode ...
+↓ Installing /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/applications/mactop.app ...
+↓ Downloading shuck-aarch64-apple-darwin.tar.xz ...
+↓ Downloading srv-aarch64-apple-darwin.tar.xz ...
+↓ Downloading stuff-aarch64-apple-darwin ...
+↓ Downloading syncthing-aarch64-apple-darwin.tar.xz ...
+↓ Installing Cloudflare cf ...
+↓ Downloading usr-hook-aarch64-apple-darwin.tar.xz (usr-hook-release-fc04bfe80284003e466e9b741639d28b00fb6c50) ...
+↓ Downloading uv-aarch64-apple-darwin.tar.gz ...
+↓ Downloading tm-aarch64-apple-darwin.tar.xz ...
+↓ Downloading view-aarch64-apple-darwin.tar.xz ...
+↓ Downloading zig release-0e00b494470e81ec3bb130b45e69a24fedb941e1 (aarch64-apple-darwin) ...
+↓ Downloading vault-aarch64-apple-darwin.tar.xz ...
+Installed muse to ~/.local/bin/muse
+
+~/.local/bin is not on your PATH (skipped by MUSE_NO_MODIFY_PATH).
+To run muse by name, add it yourself:
+  export PATH="/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin:$PATH"
+↓ Installing /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/applications/View.app ...
+↓ Installing Pi runtime pi-headless-usr-1.10.0-aarch64-apple-darwin.tar.xz from https://github.com/joshuarli/pi-build/releases/download/release-headless-usr-2a98530672f62dce22fba093691b20906749c395/ ...
+
+added 35 packages in 53s
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/AGENTS.md -> ../../../../dotfiles/base/.agents/instructions/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/bootstrap.md -> ../../../../dotfiles/base/.agents/instructions/bootstrap.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/child.claude.md -> ../../../../dotfiles/base/.agents/instructions/child.claude.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/coding-standards.md -> ../../../../dotfiles/base/.agents/instructions/coding-standards.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/fastermod.md -> ../../../../dotfiles/base/.agents/instructions/fastermod.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/gdrive.md -> ../../../../dotfiles/base/.agents/instructions/gdrive.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/lean.claude.md -> ../../../../dotfiles/base/.agents/instructions/lean.claude.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/lean.md -> ../../../../dotfiles/base/.agents/instructions/lean.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/normal.claude.md -> ../../../../dotfiles/base/.agents/instructions/normal.claude.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/owned-tools.md -> ../../../../dotfiles/base/.agents/instructions/owned-tools.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/performance.md -> ../../../../dotfiles/base/.agents/instructions/performance.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/structured-data.md -> ../../../../dotfiles/base/.agents/instructions/structured-data.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/instructions/xsh.md -> ../../../../dotfiles/base/.agents/instructions/xsh.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/pr.md -> ../../../dotfiles/base/.agents/pr.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/skills -> ../../../dotfiles/base/.agents/skills
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/cli-interrupt.md -> ../../../../dotfiles/base/.agents/standards/cli-interrupt.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/css.md -> ../../../../dotfiles/base/.agents/standards/css.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/design-cli.md -> ../../../../dotfiles/base/.agents/standards/design-cli.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/durable-state.md -> ../../../../dotfiles/base/.agents/standards/durable-state.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/effect.md -> ../../../../dotfiles/base/.agents/standards/effect.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/error-model.md -> ../../../../dotfiles/base/.agents/standards/error-model.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/executable-contracts.md -> ../../../../dotfiles/base/.agents/standards/executable-contracts.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/github-actions.md -> ../../../../dotfiles/base/.agents/standards/github-actions.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/lifecycle-concurrency.md -> ../../../../dotfiles/base/.agents/standards/lifecycle-concurrency.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/os-boundaries.md -> ../../../../dotfiles/base/.agents/standards/os-boundaries.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/owned-concurrency.md -> ../../../../dotfiles/base/.agents/standards/owned-concurrency.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/platform.md -> ../../../../dotfiles/base/.agents/standards/platform.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/portability.md -> ../../../../dotfiles/base/.agents/standards/portability.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/python.md -> ../../../../dotfiles/base/.agents/standards/python.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/rust-api.md -> ../../../../dotfiles/base/.agents/standards/rust-api.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/rust.md -> ../../../../dotfiles/base/.agents/standards/rust.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/security.md -> ../../../../dotfiles/base/.agents/standards/security.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/shell.md -> ../../../../dotfiles/base/.agents/standards/shell.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/solid.md -> ../../../../dotfiles/base/.agents/standards/solid.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/swift.md -> ../../../../dotfiles/base/.agents/standards/swift.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/typed-values.md -> ../../../../dotfiles/base/.agents/standards/typed-values.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/typescript.md -> ../../../../dotfiles/base/.agents/standards/typescript.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/unsafe-rust.md -> ../../../../dotfiles/base/.agents/standards/unsafe-rust.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.agents/standards/zig.md -> ../../../../dotfiles/base/.agents/standards/zig.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.cargo/config.toml -> ../../../dotfiles/base/.cargo/config.toml
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.claude/CLAUDE.md -> ../.agents/instructions/bootstrap.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.claude/agents -> ../../../dotfiles/base/.claude/agents
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.claude/settings.json -> generated
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.claude/skills -> ../.agents/skills
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.codex/AGENTS.override.md -> ../.agents/instructions/bootstrap.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.codex/config.toml -> generated
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.codex/rules/default.rules -> ../../../../dotfiles/base/.codex/rules/default.rules
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/AGENTS.md -> ../../../../dotfiles/base/.config/devin/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/agents/usr-expert.md -> ../../../../../dotfiles/base/.config/devin/agents/usr-expert.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/agents/usr-mechanic.md -> ../../../../../dotfiles/base/.config/devin/agents/usr-mechanic.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/agents/usr-scout.md -> ../../../../../dotfiles/base/.config/devin/agents/usr-scout.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/agents/usr-worker.md -> ../../../../../dotfiles/base/.config/devin/agents/usr-worker.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/config.json -> ../../../../dotfiles/base/.config/devin/config.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/hooks/subagent-bridge-guard -> ../../../../../dotfiles/base/.config/devin/hooks/subagent-bridge-guard
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/devin/hooks/subagent-bridge-guard.xsh -> ../../../../../dotfiles/base/.config/devin/hooks/subagent-bridge-guard.xsh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/ghostty/config.ghostty -> ../../../../dotfiles/base/.config/ghostty/config.ghostty
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/ghostty/shaders/black-phosphor-pulse.glsl -> ../../../../../dotfiles/base/.config/ghostty/shaders/black-phosphor-pulse.glsl
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/ghostty/themes/Black Phosphor -> ../../../../../dotfiles/base/.config/ghostty/themes/Black Phosphor
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/git/config -> ../../../../dotfiles/base/.config/git/config
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/git/owned-hook -> ../../../../dotfiles/base/.config/git/owned-hook
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/git/owned-hooks.gitconfig -> ../../../../dotfiles/base/.config/git/owned-hooks.gitconfig
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/ish/config.ish -> ../../../../dotfiles/base/.config/ish/config.ish
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/AGENTS.md -> ../../../../dotfiles/base/.config/muse/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/agents/general-purpose.md -> ../../../../../dotfiles/base/.config/muse/agents/general-purpose.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/agents/usr-expert.md -> ../../../../../dotfiles/base/.config/muse/agents/usr-expert.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/agents/usr-mechanic.md -> ../../../../../dotfiles/base/.config/muse/agents/usr-mechanic.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/agents/usr-scout.md -> ../../../../../dotfiles/base/.config/muse/agents/usr-scout.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/agents/usr-worker.md -> ../../../../../dotfiles/base/.config/muse/agents/usr-worker.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/agents/workflow-subagent.md -> ../../../../../dotfiles/base/.config/muse/agents/workflow-subagent.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/muse/settings.json -> generated
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/opencode/AGENTS.md -> ../../../../dotfiles/base/.config/opencode/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/opencode/cli.json -> ../../../../dotfiles/base/.config/opencode/cli.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/opencode/opencode.json -> generated
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/river-pilot/AGENTS.md -> ../../../../dotfiles/darwin/.config/river-pilot/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/river-pilot/connections.toml -> ../../../../dotfiles/darwin/.config/river-pilot/connections.toml
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/river-pilot/review-effort.toml -> ../../../../dotfiles/darwin/.config/river-pilot/review-effort.toml
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/river-pilot/updates.toml -> ../../../../dotfiles/darwin/.config/river-pilot/updates.toml
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/river-pilot/worktree-cleanup.toml -> ../../../../dotfiles/darwin/.config/river-pilot/worktree-cleanup.toml
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/sh/config.sh -> ../../../../dotfiles/base/.config/sh/config.sh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/tmux/tmux.conf -> ../../../../dotfiles/base/.config/tmux/tmux.conf
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.config/xshi/config.ish -> ../ish/config.ish
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.copilot/agents/usr-expert.agent.md -> ../../../../dotfiles/base/.copilot/agents/usr-expert.agent.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.copilot/agents/usr-mechanic.agent.md -> ../../../../dotfiles/base/.copilot/agents/usr-mechanic.agent.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.copilot/agents/usr-scout.agent.md -> ../../../../dotfiles/base/.copilot/agents/usr-scout.agent.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.copilot/agents/usr-worker.agent.md -> ../../../../dotfiles/base/.copilot/agents/usr-worker.agent.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.copilot/copilot-instructions.md -> ../../../dotfiles/base/.copilot/copilot-instructions.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.copilot/settings.json -> ../../../dotfiles/base/.copilot/settings.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.fx/AGENTS.md -> ../../../dotfiles/base/.fx/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.fx/agents/expert/profile.json -> ../../../../../dotfiles/base/.fx/agents/expert/profile.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.fx/agents/mechanic/profile.json -> ../../../../../dotfiles/base/.fx/agents/mechanic/profile.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.fx/agents/scout/profile.json -> ../../../../../dotfiles/base/.fx/agents/scout/profile.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.fx/agents/worker/profile.json -> ../../../../../dotfiles/base/.fx/agents/worker/profile.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.fx/hooks.json -> ../../../dotfiles/base/.fx/hooks.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.gemini/config/AGENTS.md -> ../../../../dotfiles/base/.gemini/config/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.gemini/config/agents/usr-expert.md -> ../../../../../dotfiles/base/.gemini/config/agents/usr-expert.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.gemini/config/agents/usr-mechanic.md -> ../../../../../dotfiles/base/.gemini/config/agents/usr-mechanic.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.gemini/config/agents/usr-scout.md -> ../../../../../dotfiles/base/.gemini/config/agents/usr-scout.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.gemini/config/agents/usr-worker.md -> ../../../../../dotfiles/base/.gemini/config/agents/usr-worker.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.grok/AGENTS.md -> ../../../dotfiles/base/.grok/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.grok/config.toml -> ../../../dotfiles/base/.grok/config.toml
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-admit -> ../../../../dotfiles/base/.local/bin/agent-admit
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-admit-stats -> ../../../../dotfiles/base/.local/bin/agent-admit-stats
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-disk-pressure -> ../../../../dotfiles/base/.local/bin/agent-disk-pressure
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-instructions -> ../../../../dotfiles/base/.local/bin/agent-instructions
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-mail -> ../../../../dotfiles/base/.local/bin/agent-mail
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-mail-check -> ../../../../dotfiles/base/.local/bin/agent-mail-check
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/agent-run -> ../../../../dotfiles/base/.local/bin/agent-run
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/archive-branch -> ../../../../dotfiles/base/.local/bin/archive-branch
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/bash -> ../../../../dotfiles/base/.local/bin/bash
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/ci-campaign -> ../../../../dotfiles/base/.local/bin/ci-campaign
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/claude-api -> ../../../../dotfiles/base/.local/bin/claude-api
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/claude-ds -> ../../../../dotfiles/base/.local/bin/claude-ds
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/claude-osc7577 -> ../../../../dotfiles/base/.local/bin/claude-osc7577
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/cleanup-sessions -> ../../../../dotfiles/base/.local/bin/cleanup-sessions
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/close-stale-prs -> ../../../../dotfiles/base/.local/bin/close-stale-prs
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/codex-api -> ../../../../dotfiles/base/.local/bin/codex-api
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/codex-campaign-closeout -> ../../../../dotfiles/base/.local/bin/codex-campaign-closeout
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/codex_campaign_closeout.xsh -> ../../../../dotfiles/base/.local/bin/codex_campaign_closeout.xsh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/cpu-guard -> ../../../../dotfiles/base/.local/bin/cpu-guard
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/cpu-watch -> ../../../../dotfiles/base/.local/bin/cpu-watch
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/decide -> ../../../../dotfiles/base/.local/bin/decide
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/docker -> ../../../../dotfiles/base/.local/bin/docker
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/docker-killall -> ../../../../dotfiles/base/.local/bin/docker-killall
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/drive-artifacts -> ../../../../dotfiles/base/.local/bin/drive-artifacts
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/dsh -> ../../../../dotfiles/base/.local/bin/dsh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/ecount -> ../../../../dotfiles/base/.local/bin/ecount
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/encode -> ../../../../dotfiles/base/.local/bin/encode
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/experiment -> ../../../../dotfiles/base/.local/bin/experiment
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/export-cookies -> ../../../../dotfiles/darwin/.local/bin/export-cookies
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/find -> ../../../../dotfiles/base/.local/bin/find
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/fix-tailscale-magicdns -> ../../../../dotfiles/darwin/.local/bin/fix-tailscale-magicdns
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/freeport -> ../../../../dotfiles/darwin/.local/bin/freeport
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/gh-cancel-pr-runs -> ../../../../dotfiles/base/.local/bin/gh-cancel-pr-runs
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/gh-thread -> ../../../../dotfiles/base/.local/bin/gh-thread
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/ghostty-fda-check -> ../../../../dotfiles/base/.local/bin/ghostty-fda-check
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/git-bench -> ../../../../dotfiles/base/.local/bin/git-bench
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/git-review -> ../../../../dotfiles/base/.local/bin/git-review
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/git-tune -> ../../../../dotfiles/base/.local/bin/git-tune
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/gpu-gate-ready -> ../../../../dotfiles/base/.local/bin/gpu-gate-ready
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/gr -> ../../../../dotfiles/base/.local/bin/gr
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/grep -> ../../../../dotfiles/base/.local/bin/grep
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/harness-enabled -> ../../../../dotfiles/base/.local/bin/harness-enabled
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/helium -> ../../../../dotfiles/darwin/.local/bin/helium
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/macos-free-memory -> ../../../../dotfiles/darwin/.local/bin/macos-free-memory
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/macos-kill-simulators -> ../../../../dotfiles/darwin/.local/bin/macos-kill-simulators
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/mdl -> ../../../../dotfiles/base/.local/bin/mdl
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/mdtool -> ../../../../dotfiles/base/.local/bin/mdtool
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/memtop -> ../../../../dotfiles/base/.local/bin/memtop
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/model-attest -> ../../../../dotfiles/base/.local/bin/model-attest
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/mpdl -> ../../../../dotfiles/base/.local/bin/mpdl
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/optimize-epub -> ../../../../dotfiles/base/.local/bin/optimize-epub
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/optimize-epubs -> ../../../../dotfiles/base/.local/bin/optimize-epubs
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/perf-gate-ready -> ../../../../dotfiles/base/.local/bin/perf-gate-ready
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/pi-codex-api -> ../../../../dotfiles/base/.local/bin/pi-codex-api
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/pi-codex-api-interactive -> ../../../../dotfiles/base/.local/bin/pi-codex-api-interactive
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/pk -> ../../../../dotfiles/base/.local/bin/pk
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/pr-watch -> ../../../../dotfiles/base/.local/bin/pr-watch
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/repo-status -> ../../../../dotfiles/base/.local/bin/repo-status
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/reset-agent-home -> ../../../../dotfiles/base/.local/bin/reset-agent-home
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/reset-agents -> ../../../../dotfiles/base/.local/bin/reset-agents
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/safari-cloud-tabs -> ../../../../dotfiles/darwin/.local/bin/safari-cloud-tabs
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/sbx -> ../../../../dotfiles/base/.local/bin/sbx
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/session-inspect -> ../../../../dotfiles/base/.local/bin/session-inspect
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/session-supervisor -> ../../../../dotfiles/base/.local/bin/session-supervisor
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/setup-git-client.sh -> ../../../../dotfiles/base/.local/bin/setup-git-client.sh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/setup-kache -> ../../../../dotfiles/base/.local/bin/setup-kache
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/sh -> ../../../../dotfiles/base/.local/bin/sh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/spkill -> ../../../../dotfiles/base/.local/bin/spkill
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/standards -> ../../../../dotfiles/base/.local/bin/standards
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/stream -> ../../../../dotfiles/base/.local/bin/stream
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/subagent-bridge -> ../../../../dotfiles/base/.local/bin/subagent-bridge
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/subagent-bridge-reload -> ../../../../dotfiles/base/.local/bin/subagent-bridge-reload
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/swarm -> ../../../../dotfiles/base/.local/bin/swarm
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/sweep -> ../../../../dotfiles/base/.local/bin/sweep
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/todo -> ../../../../dotfiles/base/.local/bin/todo
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/unbound-reload -> ../../../../dotfiles/darwin/.local/bin/unbound-reload
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/usage -> ../../../../dotfiles/base/.local/bin/usage
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/vdl -> ../../../../dotfiles/base/.local/bin/vdl
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/workflow-lint -> ../../../../dotfiles/base/.local/bin/workflow-lint
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/worktree-create -> ../../../../dotfiles/base/.local/bin/worktree-create
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/worktree-prepare -> ../../../../dotfiles/base/.local/bin/worktree-prepare
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/worktree-remove -> ../../../../dotfiles/base/.local/bin/worktree-remove
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/worktree-retire -> ../../../../dotfiles/base/.local/bin/worktree-retire
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/xsht -> ../../../../dotfiles/base/.local/bin/xsht
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/yes -> ../../../../dotfiles/base/.local/bin/yes
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/yt-dlp -> ../../../../dotfiles/base/.local/bin/yt-dlp
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/bin/zsh -> ../../../../dotfiles/darwin/.local/bin/zsh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/agy -> ../../../../../dotfiles/base/.local/lib/harness-shims/agy
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/claude -> ../../../../../dotfiles/base/.local/lib/harness-shims/claude
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/codex -> ../../../../../dotfiles/base/.local/lib/harness-shims/codex
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/copilot -> ../../../../../dotfiles/base/.local/lib/harness-shims/copilot
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/devin -> ../../../../../dotfiles/base/.local/lib/harness-shims/devin
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/dsh -> ../../../../../dotfiles/base/.local/lib/harness-shims/dsh
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/fx -> ../../../../../dotfiles/base/.local/lib/harness-shims/fx
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/muse -> ../../../../../dotfiles/base/.local/lib/harness-shims/muse
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/opencode -> ../../../../../dotfiles/base/.local/lib/harness-shims/opencode
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.local/lib/harness-shims/pi -> ../../../../../dotfiles/base/.local/lib/harness-shims/pi
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.omp/agent/AGENTS.md -> ../../.agents/instructions/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.omp/agent/extensions/shell-rule.js -> ../../../.pi/agent/extensions/shell-rule.js
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/AGENTS.md -> ../../../../dotfiles/base/.pi/agent/AGENTS.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/expert.md -> ../../../../../dotfiles/base/.pi/agent/agents/expert.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/mechanic.md -> ../../../../../dotfiles/base/.pi/agent/agents/mechanic.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/openrouter-expert.md -> ../../../../../dotfiles/base/.pi/agent/agents/openrouter-expert.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/openrouter-mechanic.md -> ../../../../../dotfiles/base/.pi/agent/agents/openrouter-mechanic.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/openrouter-scout.md -> ../../../../../dotfiles/base/.pi/agent/agents/openrouter-scout.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/openrouter-worker.md -> ../../../../../dotfiles/base/.pi/agent/agents/openrouter-worker.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/scout.md -> ../../../../../dotfiles/base/.pi/agent/agents/scout.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/token-pass-expert.md -> ../../../../../dotfiles/base/.pi/agent/agents/token-pass-expert.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/token-pass-mechanic.md -> ../../../../../dotfiles/base/.pi/agent/agents/token-pass-mechanic.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/token-pass-scout.md -> ../../../../../dotfiles/base/.pi/agent/agents/token-pass-scout.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/token-pass-worker.md -> ../../../../../dotfiles/base/.pi/agent/agents/token-pass-worker.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/agents/worker.md -> ../../../../../dotfiles/base/.pi/agent/agents/worker.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/agent-mail.js -> ../../../../../dotfiles/base/.pi/agent/extensions/agent-mail.js
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/disk-pressure.js -> ../../../../../dotfiles/base/.pi/agent/extensions/disk-pressure.js
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/git-execution-guard.js -> ../../../../../dotfiles/base/.pi/agent/extensions/git-execution-guard.js
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/pi-goal/LICENSE -> ../../../../../../dotfiles/base/.pi/agent/extensions/pi-goal/LICENSE
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/pi-goal/PROVENANCE.md -> ../../../../../../dotfiles/base/.pi/agent/extensions/pi-goal/PROVENANCE.md
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/pi-goal/goal-state.ts -> ../../../../../../dotfiles/base/.pi/agent/extensions/pi-goal/goal-state.ts
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/pi-goal/index.ts -> ../../../../../../dotfiles/base/.pi/agent/extensions/pi-goal/index.ts
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/pi-goal/usage.ts -> ../../../../../../dotfiles/base/.pi/agent/extensions/pi-goal/usage.ts
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/provider-switches.js -> ../../../../../dotfiles/base/.pi/agent/extensions/provider-switches.js
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/shell-rule.js -> ../../../../../dotfiles/base/.pi/agent/extensions/shell-rule.js
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/extensions/subagent/config.json -> ../../../../../../dotfiles/base/.pi/agent/extensions/subagent/config.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/models.json -> ../../../../dotfiles/base/.pi/agent/models.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.pi/agent/settings.json -> ../../../../dotfiles/base/.pi/agent/settings.json
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.ssh/config -> ../../../dotfiles/base/.ssh/config
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.zprofile -> ../../dotfiles/base/.zprofile
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/.zshenv -> ../../dotfiles/base/.zshenv
+LINK: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-02/.work/tmp/oracle-mac-sync-clean/.work/ci-home/Library/LaunchAgents/com.joshuarli.cpu-watch.plist -> ../../../../dotfiles/darwin/Library/LaunchAgents/com.joshuarli.cpu-watch.plist
+sync: registered agent-mail MCP server for Claude Code
+sync: registered agent-mail MCP server for Pi
+sync: registered subagent-bridge for Claude Code
+sync: registered subagent-bridge for Pi
+sync apply  sentry
+  tolerated  kache  RuntimeError: kache setup failed with status 1: error: init did not complete: daemon not reachable; setup-kache: failed: kache init --yes --no-shell
+  ✓ 54 applied · 1 tolerated · 2 up to date

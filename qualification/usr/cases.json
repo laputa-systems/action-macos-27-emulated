@@ -1,0 +1,136 @@
+{
+  "schema": "action-macos-27.usr-cases.v1",
+  "profile": "usr",
+  "gate": "F4",
+  "owner_approval": "F4 checkpoint form answer 3: all four usr.suite.* cases (usr-hook test+build, notices via pinned XSH bootstrap, fresh-home sync, library bootstrap)",
+  "oracle_epoch": "darwin27.3-26C62",
+  "source": {
+    "repository": "joshuarli/usr",
+    "commit": "99ad59773c5ddd86c25909697e6512c576168c53",
+    "commit_time": "2026-12-27T04:19:16Z",
+    "tree": "5a41a4b66a56c8954b131924a76aa0e482ea71ab",
+    "file_count": 2100,
+    "archive_sha256": "f2dae733f2bf0317975af246105fcacfdddbb15dec183d89b91a4d409d4c8b95",
+    "archive_bytes": 37580800,
+    "tree_manifest": "qualification/usr/manifests/source-tree.tsv",
+    "tree_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
+    "license": "Apache-2.0 with LICENSING.md scope limitation; LICENSE blob 261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64, LICENSING.md blob 54a54874d3e804fedb56d30f5c715d3b90b66517; no redistribution claim"
+  },
+  "upstream_blobs": {
+    ".github/scripts/usr-hook-build-macos.sh": "49c717a9500f",
+    ".github/workflows/ci.yml": "4a89c08f50f4",
+    ".github/workflows/usr-hook-release.yml": "2748c969e21c",
+    "tools/usr-hook/rust-toolchain.toml": "78d08ced70f7",
+    "tools/usr-hook/Cargo.lock": "1dc3e7af7b97",
+    "bootstrap/xsh-runtime.lock": "e24f9532c847",
+    "bootstrap/xsh-checker.lock": "9afd33c3b790",
+    "bootstrap/xsh-library.lock": "23fb030715ce"
+  },
+  "pinned_assets": {
+    "xsh_runtime_aarch64_apple_darwin": {
+      "url": "https://github.com/laputa-systems/xsh/releases/download/release-52c07face589edfd1638557c3671e714f11185bc/xsh-release-52c07face589edfd1638557c3671e714f11185bc-aarch64-apple-darwin",
+      "bytes": 23550208,
+      "sha256": "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141",
+      "revision": "52c07face589edfd1638557c3671e714f11185bc"
+    },
+    "xsh_checker_xsht_aarch64_apple_darwin": {
+      "url": "https://github.com/laputa-systems/xsh/releases/download/release-52c07face589edfd1638557c3671e714f11185bc/xsht-release-52c07face589edfd1638557c3671e714f11185bc-aarch64-apple-darwin",
+      "bytes": 34815120,
+      "sha256": "ac0dcc49dacb57b30204b7b3e577ce894204b69ffe7d9e228890d2f089030641",
+      "revision": "52c07face589edfd1638557c3671e714f11185bc"
+    },
+    "buildlib_xsh_archive": {
+      "url": "https://github.com/laputa-systems/buildlib/releases/download/release-e8fc4e6f1d9f1e1f34ced0924faf5b3fbd363660/buildlib-xsh.zip",
+      "bytes": 316606,
+      "sha256": "7f43a4dbdd7d4503b1a7a2d38ae5ffcbd0df1137f7f9dd6e1c728ef7912db53f",
+      "modules": 31,
+      "lock_sha256": "0b3d4c614c30af4487b60a833385bf31cba642a94406d8d47f1a2ea9d918994f"
+    }
+  },
+  "toolchain": {
+    "rust": "1.100.1 (20ddd0171 2026-11-25) per tools/usr-hook/rust-toolchain.toml (channel 1.100.1, target aarch64-apple-darwin)",
+    "cross_linker_candidate": "toolchain/zigcc over Zig 0.17.1 (toolchain/zig.lock.tsv)",
+    "crates": "Cargo.lock pinned, 25 packages, source registry+https://github.com/rust-lang/crates.io-index; cold build fetches from crates.io (sparse index + static.crates.io); offline-capable once CARGO_HOME is warm"
+  },
+  "test_manifest": {
+    "case_id": "usr.suite.hook_release.v1",
+    "path": "qualification/usr/manifests/hook-release-test-ids.txt",
+    "count": 59,
+    "sha256": "99295e7e0e613b68e52ae11e26f458811123164c8823fa96578639627a9820ca",
+    "runtime": "Rust test harness on the host toolchain (Linux aarch64-unknown-linux-gnu on candidate, macOS aarch64-apple-darwin on oracle)"
+  },
+  "cases": [
+    {
+      "case_id": "usr.suite.hook_release.v1",
+      "upstream": ".github/scripts/usr-hook-build-macos.sh (TARGET=aarch64-apple-darwin); notices check is the separate usr.suite.hook_notices.v1 case",
+      "commands": [
+        {"cwd": "tools/usr-hook", "argv": ["cargo", "test", "--locked", "--release", "--target-dir", "{root}/target"]},
+        {"cwd": "tools/usr-hook", "argv": ["cargo", "build", "--locked", "--release", "--bin", "usr-hook", "--target-dir", "{root}/target", "--target", "aarch64-apple-darwin"]},
+        {"argv": ["{root}/target/aarch64-apple-darwin/release/usr-hook", "--version"], "grep": "^usr-hook [0-9]"}
+      ],
+      "where": {
+        "candidate": "cargo test and cargo build on the Linux arm64 host with rustc 1.100.1 + rust-std aarch64-apple-darwin and toolchain/zigcc as linker/cc; the produced Mach-O arm64 usr-hook runs inside the Darling guest",
+        "oracle": "all three commands natively on the macOS 27.3 arm64 oracle host with rustc 1.100.1"
+      },
+      "timeout_sec": 1800,
+      "compare": {
+        "test_ids": "complete 59-ID map must equal the frozen manifest and match oracle IDs and outcomes",
+        "version": "stdout bytes equal oracle (usr-hook 0.1.0\\n), grep rc 0",
+        "artifact": "ARM64 Mach-O executable (artifact digest recorded, not compared across hosts)"
+      }
+    },
+    {
+      "case_id": "usr.suite.hook_notices.v1",
+      "upstream": ".github/scripts/usr-hook-build-macos.sh line 7",
+      "commands": [
+        {"cwd": "{root}", "argv": ["sh", "bootstrap/xsh-run", "aarch64-apple-darwin", "bootstrap/xsh-runtime.lock", "tools/usr-hook/notices.xsh", "--check"]}
+      ],
+      "where": {
+        "candidate": "inside the Darling guest with a fresh HOME cache: guest sh+curl download and verify the pinned XSH aarch64-apple-darwin release asset (23,550,208 B, sha256 96d5cc12...), XSH runs tools/usr-hook/notices.xsh --check; cargo (host toolchain 1.100.1) is exposed to the guest as the Linux host binary for cargo tree/metadata",
+        "oracle": "natively on the macOS oracle host with rustc 1.100.1 cargo"
+      },
+      "timeout_sec": 900,
+      "compare": {
+        "exit_code": "0 both",
+        "stdout": "byte-identical (empty) and stdout/stderr sha256 equal oracle",
+        "assets": "pinned XSH asset bytes and sha256 recorded in cache"
+      }
+    },
+    {
+      "case_id": "usr.suite.sync_fresh_home.v1",
+      "upstream": ".github/workflows/ci.yml macos job: Resolve pnpm release metadata + Run sync with a fresh home",
+      "commands": [
+        {"cwd": "{root}", "argv": ["sh", "tools/sync/github-release.sh", "pnpm", "--github-output", "{root}/.work/tmp/gh-output"]},
+        {"cwd": "{root}", "env": {"HOME": "{root}/.work/ci-home", "XDG_CONFIG_HOME": "{root}/.work/ci-home/.config", "TMPDIR": "{root}/.work/tmp", "SYNC_TOLERATE": "tool:agent-browser,tool:ffmpeg,tool:python3,tool:zzz,kache"}, "argv": ["sh", "sync"]}
+      ],
+      "runner_prep": "upstream CI job also removes preinstalled Brewfile packages (host runner prep, not applicable to a clean oracle host or the guest) and appends /.work/ to .git/info/exclude (absent in an extracted archive)",
+      "where": {
+        "candidate": "inside the Darling guest: guest sh runs github-release.sh through the pinned XSH runtime (download asset + HTTPS api.github.com) then sh sync through xsh-library-run + pinned buildlib modules; the fresh home and workspace live inside the case .home",
+        "oracle": "natively on the macOS oracle host with a fresh HOME; SYNC_APPLICATIONS_DIR/GHOSTTY_APPLICATIONS_DIR point to an empty scratch directory so /Applications matches a clean CI runner (the oracle host has owner-managed apps installed)"
+      },
+      "timeout_sec": 1800,
+      "compare": {
+        "step_a": "exit 0, gh-output result= line parses to JSON with tag_name and assets[].name+digest; metadata digest equal oracle when fetched from the same release",
+        "step_b": "exit 0; normalized report (summary task lines, applied/failed/tolerated/up-to-date counts, LINK lines, installed launcher set) equals oracle"
+      }
+    },
+    {
+      "case_id": "usr.suite.library_bootstrap.v1",
+      "upstream": "bootstrap/xsh-library-run entry used by tools/checks/check_driver.xsh obtain_runtime (RUNTIME_PROBE = tools/sync/test_runtime_driver.xsh)",
+      "commands": [
+        {"cwd": "{root}", "argv": ["sh", "{root}/bootstrap/xsh-library-run", "aarch64-apple-darwin", "{root}/bootstrap/xsh-runtime.lock", "{root}/bootstrap/xsh-library.lock", "tools/sync/test_runtime_driver.xsh"]}
+      ],
+      "where": {
+        "candidate": "inside the Darling guest with a fresh HOME cache: guest sh runs xsh-library-run, downloads the pinned XSH asset and buildlib-xsh.zip over HTTPS, verifies both size/SHA-256 and all 31 module hashes, then runs the probe under XSH with XSH_MODULE_PATH",
+        "oracle": "natively on the macOS oracle host with a fresh XDG cache"
+      },
+      "timeout_sec": 900,
+      "compare": {
+        "exit_code": "0 both",
+        "stdout": "two lines; basename line 1 equals the pinned XSH sha256 96d5cc12..., basename line 2 equals buildlib-<sha256(bootstrap/xsh-library.lock)>; cache prefix normalized; equal oracle",
+        "stderr": "empty; sha256 equal oracle",
+        "cache": "XSH asset bytes+sha256 and buildlib tree module count 31 recorded"
+      }
+    }
+  ]
+}
