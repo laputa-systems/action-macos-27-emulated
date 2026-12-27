@@ -1,6 +1,6 @@
-# F4 qualification record (draft 2026-12-27T18:10Z)
+# F4 qualification record (matrix run 52142550728 at `6fb6914`, 2026-12-27T19:05Z)
 
-Candidate: main `6fb691423367` (compat dylib `sha256 c1053498…`, page-size scope
+Candidate: main `6fb691423367` (compat dylib `sha256 c1053498…`; final doc at `db1e674`+), page-size scope
 `partial-tracked-mappings-v1`). Matrix run **52142550728** (`f4-qualify.yml`, 15 shards ×
 `ubuntu-26.04-arm` and `ubuntu-24.04-arm`, baseline sweeps, aggregate gate). Suite manifests and
 oracle receipts unchanged (frozen).
@@ -32,16 +32,16 @@ oracle receipts unchanged (frozen).
 | xsh.suite.crate.xsh-fs.v1 | pass_suite (61) | pass_suite (61) | F4-07a alt-stack reclaim |
 | xsh.suite.crate.xsh-root.v1 | pass_suite (31) | pass_suite (31) | |
 | xsh.suite.crate.xshi.v1 | pass_suite (360) | pass_suite (360) | F4-07a proc.c EPERM |
-| xsh.suite.crate.xsh-allocator.v1 | pass_suite (46) | *pending* | in rust-crates-xsh |
-| xsh.suite.crate.xsh-archive.v1 | pass_suite (107) | *pending* | |
-| xsh.suite.crate.xsh-fuzz.v1 | incorrect (33 / 4 failed) | *pending* | generator/soundness IDs |
-| xsh.suite.crate.xsh-net.v1 | incorrect (40 passed, 33 missing; rc141 SIGPIPE) | *pending* | flaky abort at 18:0xZ (load?) |
-| xsh.suite.crate.xsh-registry.v1 | pass_suite (29) | *pending* | |
-| xsh.suite.crate.graviola-cpu.v1 | pass_suite (2) | *pending* | |
-| xsh.suite.crate.xsh.v1 | incorrect (3736 / 2 failed) | *pending* | 2 guest-image/semantics IDs |
+| xsh.suite.crate.xsh-allocator.v1 | pass_suite (46) | pass_suite (46) | |
+| xsh.suite.crate.xsh-archive.v1 | pass_suite (107) | pass_suite (107) | |
+| xsh.suite.crate.xsh-fuzz.v1 | incorrect (33 / 4 failed) | incorrect (34 / 3 failed) | generator/soundness IDs |
+| xsh.suite.crate.xsh-net.v1 | incorrect (40 passed, 33 missing; rc141 SIGPIPE abort) | pass_suite (73) | 26.04-only abort, reproduced in retry run 52153237097 |
+| xsh.suite.crate.xsh-registry.v1 | pass_suite (29) | pass_suite (29) | |
+| xsh.suite.crate.graviola-cpu.v1 | pass_suite (2) | pass_suite (2) | |
+| xsh.suite.crate.xsh.v1 | incorrect (3736 / 2 failed) | incorrect (3732 / 5 failed / 1 missing) | guest-image/semantics IDs; 24.04 extra flaky |
 | xsh.suite.crate.xsht.v1 | incorrect (638 / 3 failed) | incorrect (639 / 2 failed) | `isolated_files` ×2 (+1 on 26.04) |
 | xsh.suite.scripts.spec.v1 | pass_suite (79) | pass_suite (79) | |
-| xsh.suite.scripts.stdlib.v1 | incorrect (645 passed, 10 failed, 824 missing; rc141) | incorrect (1361 passed / 20 failed / 1 timed_out) | 26.04 aborted early (SIGPIPE); 24.04 full |
+| xsh.suite.scripts.stdlib.v1 | incorrect (645 passed, 10 failed, 824 missing; rc141 SIGPIPE abort) | incorrect (1361 passed / 20 failed / 1 timed_out) | 26.04 aborts early (reproduced in retry 52153237097: 645/10/824); 24.04 full |
 | xsh.suite.scripts.top.v1 | incorrect (760 passed / 2 failed / 4505 not executed) | incorrect (666 passed / 1 failed / 4599 not executed) | xsht early abort after cancellation hang |
 | usr.suite.hook_release.v1 | incorrect (58/59) | incorrect (58/59) | `matches_ps_for_every_readable_process` — population (below) |
 | usr.suite.hook_notices.v1 | pass_suite | pass_suite | |
@@ -69,8 +69,10 @@ si_status masking, continuation), `/dev/pts` vs `/dev/ttysNNN`, no `/usr/bin/bg`
 - `scripts.top` early abort after the xsht cancellation hang (`native test thread remains running
   after 6s of cancellation`); `scripts.stdlib` git tests (`xcrun: cannot find tool 'git'`), pty/process/
   fs ids as recorded in F4-07-runtime-gaps.md.
-- `xsh-net`/`scripts.stdlib` 26.04 rc141 (SIGPIPE) aborts at 18:0xZ: not reproduced on 24.04 in the
-  same run; suspected load-sensitive xsht SIGPIPE/thread-cancellation flake (recheck at lower load).
+- `xsh-net`/`scripts.stdlib` 26.04 rc141 (SIGPIPE) aborts: 24.04 completes both (xsh-net 73/73,
+  stdlib 1361 passed), 26.04 dies at 40/645 passed; a second targeted run at `6fb6914` (52153237097)
+  reproduced the abort on 26.04. 26.04-only xsht SIGPIPE behaviour (kernel image or compat
+  signal/exec interaction) to be diagnosed next; noted in F4-07-runtime-gaps.md.
 
 ### usr.suite.hook_release.v1 — Darling process population with Darwin-faithful proc_pidinfo
 `mail::session::platform::tests::matches_ps_for_every_readable_process` needs ≥6 processes whose
