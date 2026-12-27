@@ -211,7 +211,7 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "8ed111dc629de57e4eb6fe6e2261a1b41627a6c8d4e5b087646db650981de47c",
+  "evaluator_sha256": "65b62bcc659b1cbbe68ebb4bf9b8c1b74c0c7c26324840a2d62be4f586188d5c",
   "fixtures_manifest_sha256": "f8290cacc5b59b283a0b653024160a8a4b37540669c832e7328c6e3a094439c5",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
