@@ -1,7 +1,13 @@
 name: F4 xsh case diagnostics
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Comma-separated case IDs (empty = the four default cases)
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -52,12 +58,22 @@ jobs:
         shell: sh
         env:
           MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          CASES_INPUT: ${{ inputs.cases }}
         run: |
           set -eu
           mkdir -p .work/tmp/xsh-diag
-          for cid in xsh.suite.rust.ambient_fs_policy.v1 xsh.suite.rust.core_compat_boundaries.v1 xsh.suite.rust.xshi_cli.v1 xsh.suite.rust.fs_transfer.v1; do
+          cases="$CASES_INPUT"
+          if [ -z "$cases" ]; then
+            cases="xsh.suite.rust.ambient_fs_policy.v1,xsh.suite.rust.core_compat_boundaries.v1,xsh.suite.rust.xshi_cli.v1,xsh.suite.rust.fs_transfer.v1"
+          fi
+          old_ifs=$IFS
+          IFS=,
+          for cid in $cases; do
+            IFS=$old_ifs
             sh qualification/xsh/scripts/candidate_run.sh "$cid" .work/tmp/xsh-diag || true
+            IFS=,
           done
+          IFS=$old_ifs
           ls -la .work/tmp/xsh-diag
           python3 - <<'PY'
           import json, glob
