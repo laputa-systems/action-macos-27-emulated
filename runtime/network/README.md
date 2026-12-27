@@ -1,6 +1,6 @@
 # runtime/network — guest name resolution and outbound TLS (F2-05, F3-03)
 
-Scope: `runtime/compat/src/dns.c`, `runtime/compat/src/tls.c` and this record. The compat dylib is
+Scope: `runtime/compat/src/dns.c`, `runtime/compat/src/tls.c` (retired in F4-03, see below) and this record. The compat dylib is
 injected into every guest process through Darling's flat namespace (`DYLD_FORCE_FLAT_NAMESPACE=1`,
 `DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib`), so `dns.c`'s `getaddrinfo` and `tls.c`'s
 time functions interpose the guest's libc calls. The library is also inherited by guest children
@@ -51,7 +51,18 @@ Darling behaviours block outbound networking in this image:
 - Returned nodes are ordinary `malloc`-allocated `struct addrinfo`/sockaddr records so Darling's
   `freeaddrinfo` can release them.
 
-## Behavior implemented in `runtime/compat/src/tls.c`
+## F4-03 update (2026-12-27)
+
+F4-03 (`runtime/mach-bootstrap/README.md`) fixed the underlying non-root Darling launchd bootstrap
+hang (per-user launchd never checked in). On the recorded runtime `runtime/compat/src/launchd.c`
+makes bootstrap lookups fail fast with `BOOTSTRAP_UNKNOWN_SERVICE` instead of blocking. With that
+shim, the `tls.c` time-function hooks are no longer needed and were **deleted** (the `nohooks`
+dylib build passes the TLS certificate cases and time probes in
+`runtime/mach-bootstrap/dev-evidence.md`); the `getpwuid*` passwd hooks in `xsh.c` were retired for
+the same reason. `dns.c` remains (its `/etc/resolv.conf` client is still the resolver path for
+ordinary cases; see `compat-convergence.md` for the removal condition).
+
+## Behavior implemented in `runtime/compat/src/tls.c` (F3-03; removed in F4-03)
 
 The guest TLS stack (`/usr/bin/curl` → `libcurl.4.dylib` → `libcrypto.46.dylib`) verifies server
 certificates with the system CA bundle that the nightly image already ships at `/etc/ssl/cert.pem`
