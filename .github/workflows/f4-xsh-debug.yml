@@ -1,0 +1,83 @@
+name: F4 xsh case diagnostics
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  xsh_cases:
+    name: xsh cases (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 80
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and recorded nightly runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Prepare guest host-root bridge
+        shell: sh
+        run: |
+          set -eu
+          sudo mkdir -p /Volumes
+          sudo ln -sfn / /Volumes/SystemRoot
+          ls -ld /Volumes/SystemRoot
+
+      - name: Build XSH verification products
+        shell: sh
+        env:
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: sh qualification/xsh/scripts/candidate_run.sh build .work/tmp/prebuild
+
+      - name: Run selected XSH cases
+        shell: sh
+        env:
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/xsh-diag
+          for cid in xsh.suite.rust.ambient_fs_policy.v1 xsh.suite.rust.core_compat_boundaries.v1 xsh.suite.rust.xshi_cli.v1 xsh.suite.rust.fs_transfer.v1; do
+            sh qualification/xsh/scripts/candidate_run.sh "$cid" .work/tmp/xsh-diag || true
+          done
+          ls -la .work/tmp/xsh-diag
+          python3 - <<'PY'
+          import json, glob
+          for p in sorted(glob.glob('.work/tmp/xsh-diag/*.json')):
+              d = json.load(open(p))
+              print('==', d.get('case_id'), d.get('status'), d.get('counts'), 'failed=', len(d.get('failed_ids') or []))
+              for r in d.get('runs') or []:
+                  print('  run', r.get('key'), 'rc', r.get('exit_code'), 'timed_out', r.get('timed_out'))
+                  tail = (r.get('stdout_tail') or '')[-4000:]
+                  if tail:
+                      print(tail)
+              if d.get('error'):
+                  print('  error:', d.get('error'))
+          PY
+
+      - name: Upload XSH diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-xsh-diag-${{ matrix.runner }}-${{ github.run_id }}
+          path: .work/tmp/xsh-diag/*.json
+          if-no-files-found: warn
+          retention-days: 14

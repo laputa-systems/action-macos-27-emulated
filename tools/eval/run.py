@@ -1510,6 +1510,18 @@ def suite_runner_detail(runner, candidate):
     for key in ("notices_rc", "cargo_version_rc", "version_rc", "grep_rc", "step_a_rc", "step_b_rc", "metadata_problem", "cache", "xsh_asset_sha256"):
         if key in candidate:
             detail[key] = candidate[key]
+    runs = candidate.get("runs")
+    if isinstance(runs, list):
+        detail["runs"] = [
+            {
+                "key": r.get("key"),
+                "exit_code": r.get("exit_code"),
+                "timed_out": r.get("timed_out"),
+                "stdout_tail": str(r.get("stdout_tail") or "")[-1200:],
+                "stderr_tail": str(r.get("stderr_tail") or "")[-600:],
+            }
+            for r in runs
+        ][:6]
     for key in ("notices_stdout", "notices_stderr", "step_a_stderr_preview", "step_b_stderr_preview", "version_stdout", "stdout_norm"):
         if key in candidate:
             detail[key] = str(candidate.get(key))[:400]
