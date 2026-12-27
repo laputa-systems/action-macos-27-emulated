@@ -119,6 +119,7 @@ in `runtime/fs/darling-patch/README.md`; the compat source table is in
 | 52119352005 | 11e6f5e | `xshi_cli.v1` | 16/16 pass_native | |
 | 52119352005 | 11e6f5e | `xshi_parity.v1` | 9 passed / 368 failed | all abort in `TestEnv::hermetic_utf8("C.UTF-8")` (`Utf8LocaleUnavailable`) |
 | 52122825333 | da7b38d | `xshi_parity.v1` | 349 passed / 28 failed | after the `C.UTF-8` locale index fix; remaining failures cluster as below |
+| 52127554597 | a5d7104 | `xshi_parity.v1` | 350 passed / 27 failed | after excluding SIGPIPE from ignored-signal replay (`pipeline_status_tolerates_an_upstream_sigpipe` now passes; `builtins::pipeline_keeps_running_stages_when_a_later_stage_is_not_found` passes) |
 
 Remaining 28 `xshi_parity` failures at 52122825333 and their diagnosed causes:
 
