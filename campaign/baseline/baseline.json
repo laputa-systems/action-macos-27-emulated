@@ -77,7 +77,7 @@
       "packaging.tar_roundtrip.v1"
     ]
   },
-  "candidate_sha": null,
+  "candidate_sha": "ec5a3ee8bcc5185c332ddeb87a5b1a6c248acdb3",
   "corpus_sha256": "d83b4b7f7eafca7844e32912ad734937a2ca97078100ba43b25173c117e9a635",
   "denominator": {
     "cross": [

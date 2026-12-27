@@ -1,8 +1,9 @@
 # F3 closing set — Cross-toolchain, Rust/Zig/XSH cross-compilation, packaging and outbound networking
 
-**Status: QUALIFIED** — hosted run 52051963836 at `6f74c89` passes the F3 closing set on both
-`ubuntu-26.04-arm` and `ubuntu-24.04-arm` (identical pass sets; gate ok 70/70); see
-`F3-qualification.md`. The per-case state column below records the progression to this point.
+**Status: QUALIFIED** — hosted run 52057069605 at `ec5a3ee` (review-fix candidate) passes the F3
+closing set on both `ubuntu-26.04-arm` and `ubuntu-24.04-arm` (identical pass sets; gate ok 70/70);
+the first qualification run was 52051963836 at `6f74c89`. See `F3-qualification.md` and
+`F3-independent-review.md`. The per-case state column below records the progression to this point.
 
 Milestone: F3 — Cross-toolchain and packaging. **Owner approval recorded 2026-12-27**: principal
 review `6e41e7af` relayed in Chief of Staff request `14583b30-7d46-4826-affd-0a4d14871ba0`

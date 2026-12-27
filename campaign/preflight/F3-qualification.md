@@ -1,11 +1,13 @@
 # F3 qualification — Cross-toolchain, Rust/Zig/XSH cross-compilation, packaging and outbound networking
 
-Milestone: F3 — Cross-toolchain and packaging. Candidate: `6f74c89bd6516e40a8dac423dfcd868aa7425928`
-on `main`. Hosted run: **52051963836** (workflow `.github/workflows/f1-qualify.yml`, name "Hosted
+Milestone: F3 — Cross-toolchain and packaging. Candidate: `ec5a3ee8bcc5185c332ddeb87a5b1a6c248acdb3`
+on `main` (the review-fix candidate; the first qualification run was 52051963836 at `6f74c89`).
+Hosted run: **52057069605** (workflow `.github/workflows/f1-qualify.yml`, name "Hosted
 qualification", `workflow_dispatch` with `phase=F3`, `profile=cli`, `diag=true`), jobs `Hosted
 qualify (ubuntu-26.04-arm)` and `Hosted qualify (ubuntu-24.04-arm)`, both **success**. Gate step
 (`tools/eval/run.py gate --phase F3`) passed on both runners; artifacts are in
-`campaign/preflight/f3-runs/52051963836/` (results, launcher receipts, facts, diag).
+`campaign/preflight/f3-runs/52057069605/` (results, launcher receipts, facts, diag) and
+`campaign/preflight/f3-runs/52051963836/` (first run).
 
 Owner approval: F3 owner checkpoint form answers relayed in Chief of Staff request
 `12c1d24d-42b7-4de7-a2d0-e920bcd68326` ("Approve the F3 closing set as drafted"; "Pin Zig as the
@@ -21,7 +23,8 @@ license-closure review remains the release blocker.
 
 - Oracle epoch `darwin27.3-26C62`; corpus `d83b4b7f7eafca7844e32912ad734937a2ca97078100ba43b25173c117e9a635`,
   fixtures manifest `cb3148ccc94b5acfc6613da603556adf677517647fefa5b68ce0a464a1f2bf54`, evaluator
-  `803323237b6ddf551b1db948cb70099c8bb8402825a91f288fbfc1cda3765ef8`, oracle index
+  `ecf5a0bd750cff479a03aa8c3a962208856d5a43084d71fdeb943a9a780a2e9a` (review-fix evaluator; the
+  first run used `80332323…`), oracle index
   `2043db5af6523cb9264d3fbd3addeaad84bcd5918761d9dea1a32cd077455f95`; compat dylib
   `6ecdcf6cca1e922a85e01712a61b80655179684b95cba413c85dd836fda5af43` with
   `compat_page_size_scope partial-tracked-mappings-v1` (recorded in candidate results and in the
@@ -94,7 +97,13 @@ launcher, and compared byte-exact with the Mac oracle receipt:
 - 52040715484 at `a5359c0`: cancelled after an evaluator hang on the first 60 s outbound timeout
   (fixed: launcher gets the row timeout, evaluator a +15 s grace plus bounded drain/kill in
   `run_process`).
-- 52051963836 at `6f74c89`: the qualification run above.
+- 52051963836 at `6f74c89`: pass_native 53, pass_host 14, pass_cross 3, incorrect 3; F3 gate ok
+  70/70 — first qualification run (evaluator `80332323…`).
+- 52057069605 at `ec5a3ee` (review fixes: added cross negative controls, cross receipt ledger
+  verifier, doc corrections): pass_native 53, pass_host 14, pass_cross 3, incorrect 3; identical
+  pass sets on both runners; ratchet `--update` → `{"accepted": {"cross": 3, "host": 14, "runtime":
+  53}, "baseline_updated": true}`; 24.04 ratchet `ok`, executed 73, 0 new passes; gate `PHASE=F3`
+  ok on both (expected 70, missing [], failing []) — the qualification run of record.
 
 ## Checks at the candidate SHA
 
