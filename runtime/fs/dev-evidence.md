@@ -114,6 +114,38 @@ in `runtime/fs/darling-patch/README.md`; the compat source table is in
 | 52115990872 | 51f0c2e | `fs_transfer.v1` | 84/85, 1 failed | iterative still failed: raw openat fallback used x86 `O_DIRECTORY`/`O_NOFOLLOW` values on aarch64 |
 | 52115990872 | 51f0c2e | `xshi_cli.v1` | 16/16 pass | `copies_and_moves...` and both terminal_storm IDs pass |
 | 52115990872 | 51f0c2e | `core_compat_extra.v1` | 20 passed/20 failed/2 skipped | ptytest children still lacked DYLD env (env injection added afterwards) |
+| 52119352005 | 11e6f5e | `fs_transfer.v1` | 85/85 pass_native | all F4-05 fs IDs pass |
+| 52119352005 | 11e6f5e | `core_compat_extra.v1` | 40 passed + 2 skipped pass_native | all 28 `pty::*` IDs pass (skips match the native oracle) |
+| 52119352005 | 11e6f5e | `xshi_cli.v1` | 16/16 pass_native | |
+| 52119352005 | 11e6f5e | `xshi_parity.v1` | 9 passed / 368 failed | all abort in `TestEnv::hermetic_utf8("C.UTF-8")` (`Utf8LocaleUnavailable`) |
+| 52122825333 | da7b38d | `xshi_parity.v1` | 349 passed / 28 failed | after the `C.UTF-8` locale index fix; remaining failures cluster as below |
+
+Remaining 28 `xshi_parity` failures at 52122825333 and their diagnosed causes:
+
+- `builtins::pipeline_status_tolerates_an_upstream_sigpipe`: compat's ignored-signal
+  marker re-applied `SIG_IGN` for SIGPIPE in the spawned `yes`, turning the
+  Darwin SIGPIPE termination into an `EPIPE` diagnostic (`yes: stdout: Broken
+  pipe`). Fixed in `src/pagesize.c` (SIGPIPE is never carried across `exec`,
+  matching Darwin's exec reset); verified passing in the dev container
+  (1.52 s) and re-verified by run 52127554597.
+- `builtins::bg_is_not_a_builtin`: Darling runtime image has no `/usr/bin/bg`
+  (or `/usr/bin/fg`), so xshi reports `bg: not found` instead of macOS's
+  `bg: no job control` script message (image gap, proposal #11).
+- `scenarios::exit_code_wraps_modulo_256`: native Darwin `waitid` reports the
+  unmasked exit code (`si_status == 300` for `_exit(300)`); Darling passes the
+  Linux masked `si_status == 44` (proposal #12).
+- `catchup::single_command_sees_one_terminal_for_all_standard_streams`: tty
+  name is `/dev/pts/0` in Darling vs Darwin `/dev/ttysNNN` (proposal #13).
+- The remaining 24 IDs are job-control stop/resume scenarios (`Ctrl-Z` /
+  `SIGTSTP` / `SIGCONT` / `fg` / stopped-pipeline accounting, e.g.
+  `scenarios::job_suspend_and_resume`, `builtins::pipeline_suspend_and_resume_*`,
+  `editor::repeated_stop_resume_preserves_command_boundaries`,
+  `fs::native_fs_ctrl_z_is_ignored_during_copy_and_external_job_control_still_works`).
+  In the dev container `scenarios::job_suspend_and_resume` shows `^Z` on the
+  screen and no prompt within 30 s: the foreground job never reports a
+  stopped state to xshi's `waitpid`/`waitid` under Darling, so the shell
+  keeps waiting instead of returning a stopped-job prompt. This is Darling
+  signal/process-group job-control emulation, outside the compat layer.
 
 After the `linuxsys.h` flag fix, `clone.c` deep-path fallback and DYLD env
 injection, the dev container reproduces `fs_transfer`
