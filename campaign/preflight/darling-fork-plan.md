@@ -98,3 +98,12 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   the `src/external/astc-encoder` submodule (`../astc-encoder.git`, Apache-2.0).
 - Fix on fork master `cdeda478c83637a06d11145eb92de671b9ec8b0a` (`ci: fetch the astc-encoder
   submodule for libate`); `open-runtime-fork` pin advanced to `cdeda47`; run re-dispatched.
+- Bring-up run 52136511177 (`cdeda47`, `build_native=true`) **succeeded** (16:26–16:30Z):
+  buildlib setup with the fleet tool lock (cmake 4.4.5, git 2.56.0, kache + paired kache-engine),
+  Kache clang/clang++ PATH shims with a repeated-compile object-hash check, the compiler probe,
+  the selective submodule fetch (7 upstream + `astc-encoder`) and the native build of
+  `COMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs` with `DARLING_BUILD_MACHO=OFF` installed
+  `core_native` into a DESTDIR (`bin/darling`, `bin/darlingserver`, `libexec/darling/bin/mldr`
+  verified AArch64 ELF). This is the D0/D1 host-side build path proof; no runtime archive was
+  produced or published (next: package the host prefix and the Mach-O side image for
+  side-by-side qualification, D4).
