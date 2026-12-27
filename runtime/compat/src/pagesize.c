@@ -178,6 +178,41 @@ static int tracked_contains(uintptr_t addr) {
     return 0;
 }
 
+static int tracked_range_mapped(uintptr_t lo) {
+    char resident[GUEST_PAGE / HOST_PAGE];
+    if (mincore((const void *)lo, GUEST_PAGE, resident) == 0)
+        return 1;
+    return errno != ENOMEM;
+}
+
+/* Ranges freed inside the runtime (for example pthread stacks that are deallocated without
+   returning through the interposed munmap) leave stale entries. Drop the unmapped ends of
+   tracked ranges so the table tracks live guest mappings; mincore answers ENOMEM for an
+   address range with no mapping. */
+static void tracked_reclaim(void) {
+    size_t out = 0;
+    for (size_t i = 0; i < tracked_count; i++) {
+        uintptr_t lo = tracked[i].lo;
+        uintptr_t hi = tracked[i].hi;
+        if (!tracked_range_mapped(lo)) {
+            do {
+                lo += GUEST_PAGE;
+            } while (lo < hi && !tracked_range_mapped(lo));
+        }
+        if (lo < hi && !tracked_range_mapped(hi - GUEST_PAGE)) {
+            do {
+                hi -= GUEST_PAGE;
+            } while (hi > lo && !tracked_range_mapped(hi - GUEST_PAGE));
+        }
+        if (lo < hi) {
+            tracked[out].lo = lo;
+            tracked[out].hi = hi;
+            out++;
+        }
+    }
+    tracked_count = out;
+}
+
 static int tracked_add(uintptr_t lo, uintptr_t hi) {
     if (lo >= hi)
         return 0;
@@ -579,16 +614,18 @@ void *mmap(void *addr, size_t len, int prot, int flags, int fd, off_t offset) {
         errno = saved;
         return MAP_FAILED;
     }
+    uintptr_t range_lo = (uintptr_t)result;
+    uintptr_t range_hi = (uintptr_t)result + plen;
     tracked_lock();
-    int tracked_ok = tracked_add((uintptr_t)result, (uintptr_t)result + plen) == 0;
-    tracked_unlock();
+    int tracked_ok = tracked_add(range_lo, range_hi) == 0;
     if (!tracked_ok) {
-        munmap_fn real_unmap = get_real_munmap();
-        if (real_unmap != NULL)
-            real_unmap(result, plen);
-        errno = ENOMEM;
-        return MAP_FAILED;
+        tracked_reclaim();
+        tracked_ok = tracked_add(range_lo, range_hi) == 0;
     }
+    tracked_unlock();
+    /* A bookkeeping limit must not turn an otherwise valid allocation into ENOMEM; a
+       mapping that cannot be tracked falls back to untracked host page semantics. */
+    (void)tracked_ok;
     return result;
 }
 

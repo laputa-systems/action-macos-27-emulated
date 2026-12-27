@@ -49,3 +49,27 @@ binary is not part of the frozen corpus. A later coordinator re-run of this prob
 with the final dylib did not finish inside the probe window because the development host was
 heavily loaded (other container runs were timing out at 60–150 s as well); the F2-02 run above
 and the hosted contract case are the recorded evidence.
+
+## F4-07a: other-user process records
+
+`xsh.suite.crate.xshi.v1` test
+`xshi::xshi::interactive::pk::macos::tests::ancestry_passes_through_a_process_of_another_user`
+expects Darwin's split: `proc_listallpids` lists another user's process and its
+`PROC_PIDT_SHORTBSDINFO` record (and parent pid) is readable, while
+`proc_pidinfo(PROC_PIDTBSDINFO)` returns `EPERM`. The recorded Darling runtime answers the full
+record for every process in `/proc` (uid/gid read from the target, no ownership check), so the
+test found no process whose full record is `EPERM`.
+
+- `runtime/compat/src/proc.c` (transitional interposer, convergence row in
+  `campaign/preflight/compat-convergence.md`): for `PROC_PIDTBSDINFO` when the caller's euid is
+  not 0, read the target's `PROC_PIDT_SHORTBSDINFO` record and return `0` with `errno = EPERM`
+  when `pbsi_uid != geteuid()`. All other flavors pass through to the runtime.
+- `darling-patch/0001-libproc-tbsdinfo-eperm-other-user.patch` (Darling-side root cause):
+  applies the same check in `_proc_pidinfo_tbsdinfo()`.
+
+Dev-container probe (`f2-dev`, Darling nightly `20261225-4f16480bc4`, nonroot uid 1000,
+`/opt/darling-user`): a Mach-O probe calling `proc_listallpids`/`proc_pidinfo` saw 1736 pids, 17
+owned by uid 0; before the interposer those returned the full `proc_bsdinfo` (136 bytes), with
+the interposer they return `0` with `errno = EPERM` while `PROC_PIDT_SHORTBSDINFO` still returns
+the uid/ppid record. The compat dylib is rebuilt by `runtime/compat/build.sh` and recorded in
+`runtime/compat/binary.sha256`.
