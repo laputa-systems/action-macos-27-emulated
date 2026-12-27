@@ -256,3 +256,50 @@ pseudo-terminal.
 Unblocks `xsh.suite.rust.xshi_parity.v1`:
 `catchup::single_command_sees_one_terminal_for_all_standard_streams`, and
 other scenarios whose transcript includes `tty`/`ttyname` output.
+
+## 14. Interactive job-control stop/resume (Ctrl-Z, `fg`, stopped pipelines)
+
+Files: `darlingserver` process/signal and `libsystem_kernel`
+`wait4`/`waitid`/`posix_spawn` process-group handling (`libkqueue`
+`EVFILT_PROC`).
+
+24 `xshi_parity` scenarios that suspend a foreground job with Ctrl-Z and
+resume it with `fg` fail under Darling: `xshi`'s foreground wait does not
+return a stopped-job prompt and the parity harness times out. Dev-container
+probes show the pieces that work and the pieces that differ:
+
+- an isolated child in its own process group is stopped by an explicit
+  `kill(-pgid, SIGTSTP)` and by a terminal `^Z` with `tcsetpgrp` handover, and
+  `waitpid(..., WUNTRACED)` reports `WIFSTOPPED` (stop status `0x117f`, i.e.
+  stop signal 17 rather than Darwin `SIGTSTP` 18);
+- `waitid(..., WSTOPPED|WCONTINUED)` reports stopped `si_status = 19` and
+  continued `si_status = 18`, swapped relative to Darwin (`SIGTSTP` 18,
+  `SIGCONT` 19);
+- in the real xshi flow (`scenarios::job_suspend_and_resume`) the screen shows
+  `^Z` and no prompt within 30 s, as if the stop did not reach the foreground
+  job's group (e.g. the spawned job's process group differs from the one
+  `tcsetpgrp` was given, so the terminal stop signal stops the shell's group).
+
+Proposal: verify `posix_spawn`/`setpgid`/`tcsetpgrp` and `wait4` stop-status
+encoding and signal-number mapping under Darling, so the interactive shell's
+group ownership and stopped-job notifications match Darwin.
+
+Affects `xsh.suite.rust.xshi_parity.v1`:
+`scenarios::job_suspend_and_resume`, `scenarios::exit_with_a_suspended_job_warns`,
+`scenarios::ctrl_d_with_a_suspended_job_warns_before_forcing`,
+`builtins::pipeline_suspend_and_resume_*`, `builtins::stopped_pipeline_discards_the_remaining_list`,
+`builtins::all_external_stopped_pipeline_discards_the_remaining_list`,
+`builtins::second_ctrl_z_is_refused_and_the_first_job_stays_resumable`,
+`builtins::fg_reaps_a_stopped_command_killed_from_outside`,
+`builtins::fg_drops_the_rest_of_a_stopped_and_or_list`,
+`builtins::confirmed_exit_with_a_stopped_job_keeps_the_requested_status`,
+`builtins::exit_twice_with_a_stopped_job_exits`,
+`builtins::forced_exit_with_a_stopped_pipeline_leaves_no_stage_behind`,
+`builtins::pipeline_stage_that_stops_itself_suspends_the_whole_job`,
+`forced_exit_terminates_a_stopped_job`,
+`catchup::occupied_job_slot_restores_new_job_terminal_modes_before_continuing`,
+`editor::osc133_suspended_job_and_fg_emit_completion_markers`,
+`editor::repeated_stop_resume_preserves_command_boundaries`,
+`pickers::process_picker_can_kill_a_suspended_child_and_fg_reaps_it`,
+`fs::native_fs_ctrl_z_is_ignored_during_copy_and_external_job_control_still_works`
+(and the SIGPIPE-related pipeline cases after the compat SIGPIPE reset fix).
