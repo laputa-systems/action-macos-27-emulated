@@ -694,12 +694,12 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
         result["grep_rc"] = int(grep_rc.decode().strip()) if grep_rc else None
         version_ok = result.get("version_stdout") == "usr-hook 0.1.0\n" and result.get("grep_rc") == 0 and not guest["timed_out"]
         result["status"] = STATUS_PASS if (
-            host["test_rc"] == 0
+            result.get("test_rc") == 0
             and host["build_rc"] == 0
             and host.get("artifact_macho_arm64")
-            and host["test_id_count"] == len(manifest_ids)
-            and sorted(host["test_ids"]) == sorted(manifest_ids)
-            and all(v == "ok" for v in host["test_ids"].values())
+            and result.get("test_id_count") == len(manifest_ids)
+            and sorted(result.get("test_ids") or {}) == sorted(manifest_ids)
+            and all(v == "ok" for v in (result.get("test_ids") or {}).values())
             and version_ok
             and not guest["timed_out"]
         ) else "incorrect"
