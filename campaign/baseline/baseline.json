@@ -1,6 +1,10 @@
 {
   "accepted": {
-    "cross": [],
+    "cross": [
+      "build.c_project.hello.v1",
+      "build.rust_mixed_proc_macro.v1",
+      "build.xsh_release.v1"
+    ],
     "host": [
       "host.cleanup.repeated_invocation.v1",
       "host.cli.capabilities_report.v1",
@@ -65,7 +69,8 @@
       "cli.xsh.subprocess.v1",
       "packaging.macho_validate_elf.v1",
       "packaging.macho_validate_hello.v1",
-      "packaging.macho_validate_truncated.v1"
+      "packaging.macho_validate_truncated.v1",
+      "packaging.tar_roundtrip.v1"
     ]
   },
   "candidate_sha": null,
@@ -160,7 +165,7 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "71efc3d137bd72e650346e131d2b421eac74b326b2b40ca65bf833375032e927",
+  "evaluator_sha256": "803323237b6ddf551b1db948cb70099c8bb8402825a91f288fbfc1cda3765ef8",
   "fixtures_manifest_sha256": "cb3148ccc94b5acfc6613da603556adf677517647fefa5b68ce0a464a1f2bf54",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",

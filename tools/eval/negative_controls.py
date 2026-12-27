@@ -216,10 +216,15 @@ def main():
 
         launcher_fake_timeout = os.path.join(work, "launcher-fake-timeout")
         make_fake_launcher(launcher_fake_timeout, "#!/bin/sh\nexit 124\n")
-        out_fake_timeout = os.path.join(work, "fake-timeout-results.json")
-        p = run_eval(root, ["check", "--suite", "host", "--cases", "host.run.timeout_cleanup.v1", "--launcher", launcher_fake_timeout, "--out", out_fake_timeout, "--candidate-sha", "0" * 40])
-        res = read_json(out_fake_timeout)["results"][0]
-        ok = p.returncode != 0 and res["status"] != "pass_host" and res.get("checks", {}).get("waited_for_timeout") is False
+        host_driver_py = os.path.join(root, "tools", "eval", "host_cases.py")
+        p = subprocess.run(
+            [sys.executable, host_driver_py, "--driver", "fixture_timeout",
+             "--spec", json.dumps({"fixture": "bin/hang_probe", "timeout": 5}),
+             "--expect", "{}", "--launcher", launcher_fake_timeout],
+            capture_output=True, text=True, cwd=root, timeout=60,
+        )
+        res = json.loads(p.stdout) if p.stdout.strip().startswith("{") else {}
+        ok = p.returncode != 0 and res.get("status") != "pass_host" and res.get("checks", {}).get("waited_for_timeout") is False
         controls.append(("fake_timeout_exit", ok, p.returncode, res.get("error", "")[:160]))
 
         self_id = "cli.macho.self_hash.v1"

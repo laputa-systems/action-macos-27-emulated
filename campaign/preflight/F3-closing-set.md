@@ -34,11 +34,11 @@ must fail the gate.
 
 | case ID | state at F3 start | gate | what it needs |
 |---|---|---|---|
-| `packaging.tar_roundtrip.v1` | **incorrect** (only `tar_sha256` differs from oracle `03b1636f…`; hosted `27070a2c…`/`92a4322d…`; entries and `roundtrip_ok=1` match) | F3 | Root-cause in the dev container whether the tar bytes differ or Darling's CommonCrypto SHA-256 differs; fix in the correct owner scope; no oracle/fixture edit or normalization. |
-| `cli.net.dns_public.v1` | new (outbound) | F3 | `getaddrinfo("github.com", "443", AF_UNSPEC/SOCK_STREAM)` resolves (IPv4 present), `AI_NUMERICHOST` still rejects a hostname and accepts an IPv4 literal. Currently Darling's `getaddrinfo` delegates non-hosts/non-localhost names to a resolver whose `nsswitch.conf`/`resolv.conf` symlinks dangle in the guest image, so it hangs. Needs a real resolver path in the guest (host resolver passthrough or guest `/etc/resolv.conf`/`nsswitch` population) as a general Darwin behavior. |
-| `cli.net.https_cert.v1` | new (outbound) | F3 | HTTPS GET to `https://github.com/` through the guest: `curl` exit 0, HTTP status 200, `ssl_verify_result=0` with the system trust store. Needs working DNS/connect/TLS/cert verification in the guest (Darling's Security/Keychain trust or a documented CA bundle path). |
-| `cli.net.https_badcert.v1` | new (outbound) | F3 | Certificate validation must reject `https://wrong.host.badssl.com/` with curl exit 60 (`ssl_verify_result=1`). Guards against a shortcut that disables TLS verification to make `https_cert` pass. |
-| `cli.net.download_pinned.v1` | new (outbound) | F3 | Download the pinned XSH release asset (`23,699,056` bytes, sha256 `0db586ff…`) inside the guest via `curl -L`, verify length and SHA-256 with CommonCrypto in the probe (`download_ok=1`). A dependency download as CI actually performs it. |
+| `packaging.tar_roundtrip.v1` | **pass_native on both hosted runners** (run 52046799194 at `927b10a`): root cause was an out-of-bounds `write(fd, pad, 1024)` on a 512-byte buffer in `pkg_probe.c` (uninitialized stack bytes in the trailing zero blocks). Fixed to two 512-byte writes, fixture rebuilt, receipt re-recorded (`tar_sha256 4e40c0ed…`), baseline regenerated. | F3 | closed |
+| `cli.net.dns_public.v1` | **incorrect on hosted** (run 52046799194: guest timed out after 60 s; dev guest sometimes resolves then hangs, nondeterministic) | F3 | `getaddrinfo("github.com", "443", AF_UNSPEC/SOCK_STREAM)` resolves (IPv4 present), `AI_NUMERICHOST` still rejects a hostname and accepts an IPv4 literal. Currently Darling's `getaddrinfo` delegates non-hosts/non-localhost names to a resolver whose `nsswitch.conf`/`resolv.conf` symlinks dangle in the guest image, so it hangs. Needs a real resolver path in the guest (host resolver passthrough or guest `/etc/resolv.conf`/`nsswitch` population) as a general Darwin behavior. |
+| `cli.net.https_cert.v1` | **incorrect on hosted** (curl exit 28 = timeout: DNS hangs) | F3 | HTTPS GET to `https://github.com/` through the guest: `curl` exit 0, HTTP status 200, `ssl_verify_result=0` with the system trust store. Needs working DNS/connect/TLS/cert verification in the guest (Darling's Security/Keychain trust or a documented CA bundle path). |
+| `cli.net.https_badcert.v1` | **incorrect on hosted** (curl exit 28: DNS hangs; validation not reached) | F3 | Certificate validation must reject `https://wrong.host.badssl.com/` with curl exit 60 (`ssl_verify_result=1`). Guards against a shortcut that disables TLS verification to make `https_cert` pass. |
+| `cli.net.download_pinned.v1` | **incorrect on hosted** (curl exit 28: DNS hangs) | F3 | Download the pinned XSH release asset (`23,699,056` bytes, sha256 `0db586ff…`) inside the guest via `curl -L`, verify length and SHA-256 with CommonCrypto in the probe (`download_ok=1`). A dependency download as CI actually performs it. |
 
 Oracle receipts for the four outbound cases are recorded on the macOS oracle host
 (`campaign/cases/oracle/cli.net.{dns_public,https_cert,https_badcert,download_pinned}.v1.json`).
@@ -50,9 +50,9 @@ download; tracked in F3-03).
 
 | case ID | state at F3 start | gate | what it needs |
 |---|---|---|---|
-| `build.c_project.hello.v1` | **blocked** (`cross_toolchain_not_qualified`) | F3 | Pinned lawful Zig toolchain cross-builds `buildproj` on the Linux host (`CC` wrapper over `zig cc`, `TARGET=arm64-apple-macos27.0`), the artifact is verified as ARM64 Mach-O (no ELF substitution), runs inside the Darling guest and matches the oracle receipt byte-exact. |
-| `build.rust_mixed_proc_macro.v1` | **planned/correct** (added to `cross.tsv` with Mac oracle receipt `34255542…`; candidate cross path implemented, awaiting first hosted run) | F3 | A Rust workspace in `campaign/cases/fixtures/buildrust/`: a binary crate with a `build.rs` (compiled and run on the **host**, emits `cargo:rustc-env`/links a C static library), a proc-macro crate (compiled for the **host** and executed at compile time to generate code), both using only `std`/`proc_macro` (no crates.io dependencies, offline-buildable), and a small C dependency compiled through the Zig wrapper. Cross-built on the Linux host with `cargo build --target aarch64-apple-darwin` (linker/cc = Zig wrapper), artifact verified Mach-O ARM64 and executed under Darling; the oracle receipt records the same program built natively on the Mac oracle. Proves build-script and proc-macro host/target separation and `cc`-through-Zig integration. |
-| `build.xsh_release.v1` | **planned/correct** (added to `cross.tsv` with Mac oracle receipt `aa3a4fbc…`; cross-built XSH ran the workload byte-exact in the dev guest; awaiting first hosted run) | F3 | The real XSH release binary cross-compiled from the pinned `laputa-systems/xsh@cbfcff17…` sources on the Linux host (cargo `--release --target aarch64-apple-darwin` with vendored/locked crates and Zig wrapper as linker/cc), executed under Darling (e.g. `xsh -V`, `xsh` smoke/workload script) and compared byte-exact with the native Mac oracle build/run receipt. XSH drives the toolchain: real crate graph, build scripts/proc-macros, C dependencies. |
+| `build.c_project.hello.v1` | **pass_cross on both hosted runners** (run 52046799194 at `927b10a`): built on the Linux host with `toolchain/zigcc`, verified ARM64 Mach-O, run in the Darling guest, oracle-exact. | F3 | closed |
+| `build.rust_mixed_proc_macro.v1` | **pass_cross on both hosted runners** (run 52046799194 at `927b10a`): build script + proc-macro host/target separation + C dep through Zig, run in guest, oracle-exact. | F3 | A Rust workspace in `campaign/cases/fixtures/buildrust/`: a binary crate with a `build.rs` (compiled and run on the **host**, emits `cargo:rustc-env`/links a C static library), a proc-macro crate (compiled for the **host** and executed at compile time to generate code), both using only `std`/`proc_macro` (no crates.io dependencies, offline-buildable), and a small C dependency compiled through the Zig wrapper. Cross-built on the Linux host with `cargo build --target aarch64-apple-darwin` (linker/cc = Zig wrapper), artifact verified Mach-O ARM64 and executed under Darling; the oracle receipt records the same program built natively on the Mac oracle. Proves build-script and proc-macro host/target separation and `cc`-through-Zig integration. |
+| `build.xsh_release.v1` | **pass_cross on both hosted runners** (run 52046799194 at `927b10a`; candidate XSH cross-build ~5.5 min, workload oracle-exact in guest). | F3 | The real XSH release binary cross-compiled from the pinned `laputa-systems/xsh@cbfcff17…` sources on the Linux host (cargo `--release --target aarch64-apple-darwin` with vendored/locked crates and Zig wrapper as linker/cc), executed under Darling (e.g. `xsh -V`, `xsh` smoke/workload script) and compared byte-exact with the native Mac oracle build/run receipt. XSH drives the toolchain: real crate graph, build scripts/proc-macros, C dependencies. |
 
 Cross cases must also verify the artifact is ARM64 Mach-O (`pkg_probe macho`-style checks) and must
 never count a host-executed Linux binary; negative controls for cross candidates (ELF substitution,
@@ -118,3 +118,25 @@ Coordinator-mediated paths: `tools/eval/**`, `campaign/**`, `runtime/loader/**`,
 Services/launchd/XPC and Swift/Foundation (F5); XSH/usr full upstream test suites (F4); headless
 Ghostty/fleet (F5); speed/footprint (F6+); smaller-runner qualification (F6/F7 later gate);
 rewriting the compat dylib into Darling components (convergence plan only; no immediate rewrite).
+
+## Hosted qualification evidence (F3 in progress)
+
+Run **52046799194** at `927b10adbe6257bb16f6fe1e1cca40668ce06d46` (workflow run
+`phase=F3, profile=cli, diag=true`; artifacts in `campaign/preflight/f3-runs/52046799194/`):
+both `ubuntu-26.04-arm` and `ubuntu-24.04-arm` identical:
+`pass_native 49` (all 48 previously accepted runtime + `packaging.tar_roundtrip.v1`),
+`pass_host 14`, `pass_cross 3` (`build.c_project.hello.v1`, `build.rust_mixed_proc_macro.v1`,
+`build.xsh_release.v1` — the XSH release cross-build took ~5.4 min per job),
+`incorrect 7` (the four outbound `cli.net.*` cases plus the F5 `services.bootstrap.lookup.v1`,
+`swift.foundation.v1`, `swift.hello.v1`).
+
+Ratchet recompute on both result files at the exact candidate SHA: `{"ratchet":"ok","executed":73,
+"accepted":{"runtime":49,"host":14,"cross":3},"new_passes":0}` after `--update`. Gate `PHASE=F3`:
+`expected 70, missing [], failing = [cli.net.dns_public.v1, cli.net.https_cert.v1,
+cli.net.https_badcert.v1, cli.net.download_pinned.v1]` — only the F3-03 outbound cases block F3.
+
+Earlier run **52040715484** at `a5359c0` was cancelled after the evaluator hung on the first
+60 s outbound case: the evaluator killed the launcher's process group at its own timeout while a
+detached guest child still held the output pipes (`proc.communicate()` blocked). Fixed by giving
+the launcher its row timeout and the evaluator a +15 s grace plus a bounded drain/kill in
+`run_process`. F3-03 remains claimed.
