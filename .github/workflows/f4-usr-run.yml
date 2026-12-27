@@ -84,9 +84,13 @@ jobs:
               *) echo "skipping $CASE_ID"; exit 0 ;;
             esac
           fi
+          set -- --cases "$CASE_ID"
+          if [ "$CASE_ID" = "usr.suite.hook_notices.v1" ]; then
+            set -- "$@" --darwin-toolchain .work/tmp/darwin-cargo
+          fi
           python3 qualification/usr/run_cases.py --target candidate \
             --usr-archive .work/usr-pin/usr-99ad5977.tar \
-            --cases "$CASE_ID" \
+            "$@" \
             --runtime-root "$MACOS27_RUNTIME_ROOT" \
             --launcher launcher/macos27.py \
             --out "usr-$RUNNER_LABEL-$CASE_ID.json" || true

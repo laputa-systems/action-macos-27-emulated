@@ -733,19 +733,16 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
     os.makedirs(tools_dir, exist_ok=True)
     cargo_wrapper = ""
     if args.darwin_toolchain:
-        cargo_home = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
-        rustup_home = os.environ.get("RUSTUP_HOME", "")
+        cargo_home = os.path.abspath(os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo")))
+        rustup_home = os.path.abspath(os.environ.get("RUSTUP_HOME", os.path.expanduser("~/.rustup")))
         for name in ("cargo", "rustc"):
             source = os.path.join(args.darwin_toolchain, name)
-            if os.path.isfile(source):
-                real = os.path.join(tools_dir, name + ".real")
-                shutil.copyfile(source, real)
-                os.chmod(real, 0o755)
+            if os.path.exists(source):
+                real = os.path.realpath(source)
                 wrapper = "#!/bin/sh\n"
                 wrapper += "export CARGO_HOME=/Volumes/SystemRoot{}\n".format(cargo_home)
-                if rustup_home:
-                    wrapper += "export RUSTUP_HOME=/Volumes/SystemRoot{}\n".format(rustup_home)
-                wrapper += 'exec "$PWD/.work/tools-bin/{}.real" "$@"\n'.format(name)
+                wrapper += "export RUSTUP_HOME=/Volumes/SystemRoot{}\n".format(rustup_home)
+                wrapper += 'exec /Volumes/SystemRoot{} "$@"\n'.format(real)
                 wrapper_path = os.path.join(tools_dir, name)
                 with open(wrapper_path, "w", encoding="utf-8") as handle:
                     handle.write(wrapper)
