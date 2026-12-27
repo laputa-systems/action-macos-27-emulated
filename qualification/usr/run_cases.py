@@ -686,6 +686,7 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
         ids, summaries = parse_test_output(tests_out + b"\n" + tests_err)
         result["tests_guest_rc"] = tests_rc
         result["tests_guest_stderr_preview"] = read_text(tests_err)[-600:]
+        result["tests_guest_stdout_preview"] = read_text(tests_out)[-2000:]
         result["test_ids"] = ids
         result["test_id_count"] = len(ids)
         result["test_summary"] = summaries[-1] if summaries else ""
