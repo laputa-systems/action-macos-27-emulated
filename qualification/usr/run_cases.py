@@ -854,6 +854,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     args.usr_archive = os.path.abspath(args.usr_archive)
     args.out = os.path.abspath(args.out)
+    args.launcher = os.path.abspath(args.launcher)
     args.exec_backend_options = {"precreate_prefix": os.environ.get("USR_SHARED_PREFIX_PRECREATE", "1") != "0"}
     cases = load_cases()
     ok, archive_digest = verify_archive(args.usr_archive, cases["source"])

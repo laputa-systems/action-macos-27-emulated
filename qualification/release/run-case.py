@@ -378,6 +378,9 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=90.0)
     args = parser.parse_args()
     args.work_dir = args.work_dir.expanduser().resolve()
+    args.launcher = args.launcher.expanduser().resolve()
+    if args.artifact is not None:
+        args.artifact = args.artifact.expanduser().resolve()
     case_id = args.case
     target = args.target
     host = os.uname().sysname
