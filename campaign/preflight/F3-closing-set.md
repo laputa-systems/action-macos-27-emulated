@@ -35,10 +35,10 @@ must fail the gate.
 | case ID | state at F3 start | gate | what it needs |
 |---|---|---|---|
 | `packaging.tar_roundtrip.v1` | **pass_native on both hosted runners** (run 52046799194 at `927b10a`): root cause was an out-of-bounds `write(fd, pad, 1024)` on a 512-byte buffer in `pkg_probe.c` (uninitialized stack bytes in the trailing zero blocks). Fixed to two 512-byte writes, fixture rebuilt, receipt re-recorded (`tar_sha256 4e40c0ed…`), baseline regenerated. | F3 | closed |
-| `cli.net.dns_public.v1` | **incorrect on hosted** (run 52046799194: guest timed out after 60 s; dev guest sometimes resolves then hangs, nondeterministic) | F3 | `getaddrinfo("github.com", "443", AF_UNSPEC/SOCK_STREAM)` resolves (IPv4 present), `AI_NUMERICHOST` still rejects a hostname and accepts an IPv4 literal. Currently Darling's `getaddrinfo` delegates non-hosts/non-localhost names to a resolver whose `nsswitch.conf`/`resolv.conf` symlinks dangle in the guest image, so it hangs. Needs a real resolver path in the guest (host resolver passthrough or guest `/etc/resolv.conf`/`nsswitch` population) as a general Darwin behavior. |
-| `cli.net.https_cert.v1` | **incorrect on hosted** (curl exit 28 = timeout: DNS hangs) | F3 | HTTPS GET to `https://github.com/` through the guest: `curl` exit 0, HTTP status 200, `ssl_verify_result=0` with the system trust store. Needs working DNS/connect/TLS/cert verification in the guest (Darling's Security/Keychain trust or a documented CA bundle path). |
-| `cli.net.https_badcert.v1` | **incorrect on hosted** (curl exit 28: DNS hangs; validation not reached) | F3 | Certificate validation must reject `https://wrong.host.badssl.com/` with curl exit 60 (`ssl_verify_result=1`). Guards against a shortcut that disables TLS verification to make `https_cert` pass. |
-| `cli.net.download_pinned.v1` | **incorrect on hosted** (curl exit 28: DNS hangs) | F3 | Download the pinned XSH release asset (`23,699,056` bytes, sha256 `0db586ff…`) inside the guest via `curl -L`, verify length and SHA-256 with CommonCrypto in the probe (`download_ok=1`). A dependency download as CI actually performs it. |
+| `cli.net.dns_public.v1` | **fixed in F3-03** (`c4e44f1`/`f0a7009`: in-process DNS client over `/etc/resolv.conf`); dev container oracle-exact; hosted requalification pending | F3 | `getaddrinfo("github.com", "443", AF_UNSPEC/SOCK_STREAM)` resolves (IPv4 present), `AI_NUMERICHOST` still rejects a hostname and accepts an IPv4 literal. Currently Darling's `getaddrinfo` delegates non-hosts/non-localhost names to a resolver whose `nsswitch.conf`/`resolv.conf` symlinks dangle in the guest image, so it hangs. Needs a real resolver path in the guest (host resolver passthrough or guest `/etc/resolv.conf`/`nsswitch` population) as a general Darwin behavior. |
+| `cli.net.https_cert.v1` | **fixed in F3-03** (`tls.c` time functions unblock certificate validation; verification uses guest CA bundle); dev container oracle-exact; hosted requalification pending | F3 | HTTPS GET to `https://github.com/` through the guest: `curl` exit 0, HTTP status 200, `ssl_verify_result=0` with the system trust store. Needs working DNS/connect/TLS/cert verification in the guest (Darling's Security/Keychain trust or a documented CA bundle path). |
+| `cli.net.https_badcert.v1` | **fixed in F3-03** (validation still rejects `wrong.host.badssl.com`, curl exit 60; no bypass); dev container oracle-exact; hosted requalification pending | F3 | Certificate validation must reject `https://wrong.host.badssl.com/` with curl exit 60 (`ssl_verify_result=1`). Guards against a shortcut that disables TLS verification to make `https_cert` pass. |
+| `cli.net.download_pinned.v1` | **fixed in F3-03** (DNS+TLS work; pinned 23,699,056 B XSH release verifies in guest); dev container oracle-exact; hosted requalification pending | F3 | Download the pinned XSH release asset (`23,699,056` bytes, sha256 `0db586ff…`) inside the guest via `curl -L`, verify length and SHA-256 with CommonCrypto in the probe (`download_ok=1`). A dependency download as CI actually performs it. |
 
 Oracle receipts for the four outbound cases are recorded on the macOS oracle host
 (`campaign/cases/oracle/cli.net.{dns_public,https_cert,https_badcert,download_pinned}.v1.json`).
@@ -140,3 +140,18 @@ Earlier run **52040715484** at `a5359c0` was cancelled after the evaluator hung 
 detached guest child still held the output pipes (`proc.communicate()` blocked). Fixed by giving
 the launcher its row timeout and the evaluator a +15 s grace plus a bounded drain/kill in
 `run_process`. F3-03 remains claimed.
+
+## F3-03 integration (compat dylib rebuilt)
+
+F3-03 commit `f0a7009` (cherry-picked as `c4e44f1`) implements the outbound fixes:
+`runtime/compat/src/dns.c` (in-process DNS client: `/etc/resolv.conf`, A/AAAA over UDP with TCP
+fallback, search list, `EAI_NONAME`/`EAI_AGAIN`; no recursion into Darling's blocking resolver) and
+`runtime/compat/src/tls.c` (time conversion functions bypassing Darling's blocking
+`gmt_init`→`notify_register_check`→`bootstrap_look_up2` path that stalled TLS certificate
+validation). Certificate verification uses the guest `/etc/ssl/cert.pem` bundle; nothing disables
+verification. Rebuilt compat dylib sha256 `6ecdcf6cca1e922a85e01712a61b80655179684b95cba413c85dd836fda5af43`
+(worker and coordinator builds identical); the four outbound cases pass byte-exact in the dev
+container against the committed oracle receipts (dns `6c4df160…`, https_cert `b0dd1cef…`,
+https_badcert `c0bfd551…`, download `e8e784a3…`), and `cli.net.dns_localhost.v1`,
+`cli.net.tcp_loopback.v1`, `cli.net.unix_socket.v1`, `cli.xsh.network.v1` do not regress.
+Hosted requalification at the F3 integration SHA is the next evidence step.

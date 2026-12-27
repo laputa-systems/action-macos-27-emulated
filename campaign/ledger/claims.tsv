@@ -19,5 +19,5 @@ F2-05	8b04f0cf9aab0ef4556d608688f0a97ad91918b9	runtime/network/ + runtime/compat
 F2-07	36e88f6046796becfe1213a615ea56781ab92c18	qualification/xsh/ + runtime/compat/src/xsh.c	thread:10ad3a08-4df1-4da1-bc0c-89f3a1448a52	2026-12-28T18:00:00Z	accepted
 F2-06	42b2ddffeb1e581b955e529ef22a9ac7445cfeda	qualification/abi/	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-28T18:00:00Z	accepted
 F3-01	e32bd8ea652d22336c731128c6f7080381cc2b25	toolchain/, campaign/preflight/compat-convergence.md	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-29T18:00:00Z	accepted
-F3-03	a5359c08513521f2bd3bef89a56c423b270e0516	runtime/network/,runtime/compat/src/dns.c,runtime/compat/src/tls.c	thread:84b92165-db91-46e2-a0f3-9360a827e333	2026-12-30T18:00:00Z	claimed
-F3-02	2817438a48c8d5a366cf252ec3598335dbfe24ce	qualification/artifacts/ (coordinator integration: cross candidate path, packaging fix)	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-30T18:00:00Z	claimed
+F3-03	a5359c08513521f2bd3bef89a56c423b270e0516	runtime/network/,runtime/compat/src/dns.c,runtime/compat/src/tls.c	thread:84b92165-db91-46e2-a0f3-9360a827e333	2026-12-30T18:00:00Z	accepted
+F3-02	2817438a48c8d5a366cf252ec3598335dbfe24ce	qualification/artifacts/ (coordinator integration: cross candidate path, packaging fix)	thread:6578212d-8093-4280-946c-070c2250109e	2026-12-30T18:00:00Z	accepted
