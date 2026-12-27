@@ -107,3 +107,9 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   verified AArch64 ELF). This is the D0/D1 host-side build path proof; no runtime archive was
   produced or published (next: package the host prefix and the Mach-O side image for
   side-by-side qualification, D4).
+- Fork `fea4fef5d7bad387d27dc0aedc04e3e6bccfcd31` adds the packaging step to the bring-up
+  workflow: the `core_native` DESTDIR tree is archived as `darling-host-arm64.tar.xz` with a
+  sorted mode/size/path manifest, `sha256sum` file, size and step summary, uploaded as the
+  `darling-host-arm64-<sha>` artifact (development artifact, retention 30 days; compiled install
+  prefix is `/usr` from the DEBIAN_PACKAGING layout — `/opt/darling` relocation remains open).
+  Re-dispatched run 52139987378 (`build_native=true`); the pin is advanced to `fea4fef5`.
