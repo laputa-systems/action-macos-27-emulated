@@ -1,0 +1,23 @@
+diff -ruN a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c
+--- a/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c	2026-12-27 07:14:10
++++ b/darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c	2026-12-27 07:14:10
+@@ -26,6 +26,7 @@
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/close.h>
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/read.h>
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/readlink.h>
++#include <darling/emulation/xnu_syscall/bsd/impl/unistd/geteuid.h>
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getuid.h>
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getgid.h>
+ #include <darling/emulation/xnu_syscall/bsd/impl/unistd/getpid.h>
+@@ -378,6 +379,11 @@
+ 
+ 	if (err < 0)
+ 		return err;
++
++	// Darwin exposes another user's process only through the short record; the
++	// full PROC_PIDTBSDINFO record is EPERM for an unprivileged caller.
++	if (sys_geteuid() != 0 && shortinfo.pbsi_uid != (uid_t) sys_geteuid())
++		return -EPERM;
+ 
+ 	memset(info, 0, sizeof(*info));
+ 	info->pbi_flags = shortinfo.pbsi_flags;
