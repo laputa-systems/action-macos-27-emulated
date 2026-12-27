@@ -71,3 +71,7 @@ References row: `open-runtime-fork` in `campaign/references.tsv`.
   are deferred until after the host restart.
 - usr-sync scope revision proposal: `campaign/preflight/F4-sync-scope-proposal.md` (owner F4 scope
   checkpoint; nothing excluded by the coordinator).
+
+## Fork integration started
+
+Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet tool lock (CMake, Git, Kache and engine), pinned Buildlib setup, manual ARM64 compiler smoke/native core build workflow, fork-local roadmap and patch ledger. See [fork roadmap](https://github.com/laputa-systems/darling/blob/c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21/docs/laputa-roadmap.md). The source-level launchd fix is already present at upstream base 20a5aba (bootstrap port check), so do not transplant the old patch. Verify with the interposer disabled; other patches require current submodule-level reproductions. No fork runtime build or hosted proof yet. The current candidate source pin is `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21`; the historical upstream base and nightly trial artifact identities remain unchanged. F4-09/F4-10 remain open; update the actual runtime manifest, artifact hashes and provenance only after source-built artifacts are independently qualified. F4-11 remains patch convergence, not a separate runtime producer. The new workflow is manual and untested; upstream workflows are retained. No runtime redistribution authorization or scope/exclusion change.
