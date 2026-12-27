@@ -612,11 +612,27 @@ def find_test_manifest(cases, args):
     return ids
 
 
+def build_sha256sum(work):
+    out = os.path.join(work, "sha256sum")
+    source = os.path.join(HERE, "sha256sum.c")
+    if os.path.isfile(out) and os.path.getmtime(out) >= os.path.getmtime(source) and macho_arm64(out):
+        return out
+    zig_bin = shutil.which("zig") or "/usr/local/bin/zig"
+    result = run([zig_bin, "cc", "-target", "aarch64-macos.27.0", "-O2", "-o", out, source], timeout=300.0)
+    if result["rc"] != 0 or not os.path.isfile(out) or not macho_arm64(out):
+        raise RuntimeError("sha256sum build failed: rc={} stderr={}".format(result["rc"], read_text(result["stderr"])[-300:]))
+    os.chmod(out, 0o755)
+    return out
+
+
 def make_guest_case(args, work, usr_tree, case_id):
     case_dir = case_dir_for(work, case_id)
     os.makedirs(os.path.join(case_dir, "bin"), exist_ok=True)
+    os.makedirs(os.path.join(case_dir, "tools-bin"), exist_ok=True)
     shutil.copyfile(args.guest_shell, os.path.join(case_dir, "bin", "guest_shell"))
     os.chmod(os.path.join(case_dir, "bin", "guest_shell"), 0o755)
+    shutil.copyfile(build_sha256sum(work), os.path.join(case_dir, "tools-bin", "sha256sum"))
+    os.chmod(os.path.join(case_dir, "tools-bin", "sha256sum"), 0o755)
     ws = stage_ws(usr_tree, case_dir)
     return case_dir, ws
 
