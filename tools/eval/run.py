@@ -1546,12 +1546,15 @@ def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
         elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
         if res["timed_out"] or res["rc"] != 0:
             detail = ""
+            extra = {}
             try:
                 partial = find_suite_entry(out_path, case_id)
                 detail = f" runner_entry_status={partial.get('status')} error={str(partial.get('error'))[:200]}"
+                extra["runner_detail"] = suite_runner_detail(runner, partial)
             except EvalError:
                 detail = f" stderr={res['stderr'][-300:].decode('utf-8', 'replace')}"
-            results.append(dict(entry_base, status="incorrect", target=args.target, error=f"suite runner failed rc={res['rc']} timed_out={res['timed_out']}{detail}", duration_ms=elapsed_ms))
+            sys.stderr.write(f"suite runner failure detail {case_id}: {json.dumps(extra, sort_keys=True)[:1500]}\n")
+            results.append(dict(entry_base, status="incorrect", target=args.target, error=f"suite runner failed rc={res['rc']} timed_out={res['timed_out']}{detail}", duration_ms=elapsed_ms, **extra))
             return
         try:
             candidate = find_suite_entry(out_path, case_id)

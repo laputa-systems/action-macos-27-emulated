@@ -934,6 +934,26 @@ def main(argv=None):
     counts = {}
     for entry in results:
         counts[entry["status"]] = counts.get(entry["status"], 0) + 1
+        if entry["status"] != STATUS_PASS:
+            guest = entry.get("guest") or {}
+            print(json.dumps({
+                "case_id": entry["case_id"],
+                "status": entry["status"],
+                "error": entry.get("error"),
+                "guest_rc": guest.get("rc"),
+                "guest_stderr": str(guest.get("stderr_preview") or "")[-400:],
+                "notices_rc": entry.get("notices_rc"),
+                "notices_stdout": str(entry.get("notices_stdout") or "")[:300],
+                "notices_stderr": str(entry.get("notices_stderr") or "")[-600:],
+                "step_a_rc": entry.get("step_a_rc"),
+                "step_a_stderr": str(entry.get("step_a_stderr_preview") or "")[-400:],
+                "step_b_rc": entry.get("step_b_rc"),
+                "step_b_stderr": str(entry.get("step_b_stderr_preview") or "")[-400:],
+                "metadata_problem": entry.get("metadata_problem"),
+                "report": {k: entry.get("report", {}).get(k) for k in ("summary_lines", "progress_count", "stderr_tail")} if isinstance(entry.get("report"), dict) else None,
+                "stdout_norm": entry.get("stdout_norm"),
+                "cache": entry.get("cache"),
+            }, sort_keys=True)[:2000])
     print(json.dumps({"out": args.out, "target": args.target, "counts": counts}, sort_keys=True))
     return 0 if all(entry["status"] == STATUS_PASS for entry in results) else 1
 
