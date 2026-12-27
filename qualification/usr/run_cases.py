@@ -882,6 +882,7 @@ def candidate_sync(spec, args, work, usr_tree, timeout):
     case_dir, ws = make_guest_case(args, work, usr_tree, spec["case_id"])
     write_guest_out(case_dir)
     script = guest_out_script(
+        "export SSL_CERT_FILE=/etc/ssl/cert.pem\n"
         "R=\"$PWD\"\n"
         "W=\"$R/.home/ws\"\n"
         "export HOME=\"$R/.home/guesthome\"\n"
