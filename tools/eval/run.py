@@ -643,6 +643,55 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
             problems.append(f"unknown usr suite case {cid}")
         if candidate_entry.get("source_manifest_sha256") != oracle_entry.get("source_manifest_sha256"):
             problems.append("source manifest digest differs")
+    elif runner == "release_suite":
+        cid = oracle_entry.get("case_id")
+        if cid != candidate_entry.get("case_id"):
+            problems.append("release case_id differs")
+        if cid == "xsh.release.pipeline.v1":
+            if "build" in candidate_entry:
+                build = candidate_entry.get("build") or {}
+                closure = build.get("closure") or {}
+                allow = (oracle_entry.get("policy") or {}).get("allowlists") or {}
+                for product in ("xsh", "xsht"):
+                    cp = closure.get(product) or {}
+                    if cp.get("ok") is not True:
+                        problems.append(f"{product}: strict closure audit not ok")
+                    elif cp.get("dynamic_lookup_ordinal_imports") != 0:
+                        problems.append(f"{product}: dynamic_lookup_ordinal_imports={cp.get('dynamic_lookup_ordinal_imports')}")
+                groups = (closure.get("xsh") or {}).get("import_groups") or {}
+                for name, info in sorted(allow.items()):
+                    if groups.get(name, 0) != info.get("count"):
+                        problems.append(f"xsh import group {name} count {groups.get(name, 0)} != allowlist {info.get('count')}")
+                arts = build.get("artifacts") or {}
+                for key in ("xsh", "xsht", "platform_archive", "core_archive", "SHA256SUMS"):
+                    if not isinstance(arts.get(key), dict) or not arts[key].get("sha256"):
+                        problems.append(f"missing release artifact {key}")
+            elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
+                problems.append("oracle policy invariants differ on replay")
+        elif cid == "xsh.release.native_hardware.v1":
+            if "build" in candidate_entry:
+                built = ((candidate_entry.get("build") or {}).get("artifacts") or {}).get("xsh") or {}
+                if built.get("sha256") != oracle_entry.get("artifact_sha256"):
+                    problems.append("built artifact sha256 differs from native receipt artifact_sha256")
+                if built.get("size") != oracle_entry.get("artifact_size"):
+                    problems.append("built artifact size differs from native receipt")
+            elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
+                problems.append("native hardware oracle replay differs")
+        elif cid == "xsh.release.parity.v1":
+            if "guest" in candidate_entry:
+                g = candidate_entry.get("guest") or {}
+                if (g.get("workload") or {}).get("stdout_sha256") != oracle_entry.get("reference_stdout_sha256"):
+                    problems.append("guest workload stdout differs from oracle")
+                if (g.get("workload") or {}).get("exit_code") != 0:
+                    problems.append("guest workload exit_code != 0")
+                if (g.get("startup") or {}).get("exit_code") != 0:
+                    problems.append("guest startup exit_code != 0")
+                if (g.get("xshi_smoke") or {}).get("stdout") != "ok\n":
+                    problems.append("guest xshi smoke stdout != ok")
+            elif suite_receipt_compare_snapshot(oracle_entry) != suite_receipt_compare_snapshot(candidate_entry):
+                problems.append("parity oracle replay differs")
+        else:
+            problems.append(f"unknown release suite case {cid}")
     else:
         problems.append(f"unknown suite runner {runner}")
     return problems
@@ -653,6 +702,8 @@ def suite_entry_status_ok(runner, entry):
         return entry.get("status") == STATUS_RUNTIME_PASS and entry.get("execution") == "guest"
     if runner == "usr_suite":
         return entry.get("status") == "pass_usr" and entry.get("target") == "candidate"
+    if runner == "release_suite":
+        return entry.get("status") == "pass_release" and entry.get("target") == "candidate"
     return False
 
 
@@ -685,6 +736,8 @@ def find_suite_entry(result_path, case_id):
         raise EvalError(f"{case_id}: suite runner wrote no result file")
     with open(result_path, "r", encoding="utf-8") as f:
         doc = json.load(f)
+    if isinstance(doc, dict) and doc.get("case_id") == case_id and "results" not in doc:
+        return doc
     for entry in doc.get("results") or []:
         if entry.get("case_id") == case_id:
             return entry
@@ -2279,8 +2332,8 @@ def cmd_preflight(args):
         cid = row["case_id"]
         if row["required"] != "yes":
             continue
-        check(row["profile"] in ("xsh", "usr"), f"{cid}: suite profile must be xsh or usr")
-        check(row["runner"] in ("xsh_suite", "usr_suite"), f"{cid}: unknown suite runner {row['runner']}")
+        check(row["profile"] in ("xsh", "usr", "release"), f"{cid}: suite profile must be xsh, usr or release")
+        check(row["runner"] in ("xsh_suite", "usr_suite", "release_suite"), f"{cid}: unknown suite runner {row['runner']}")
         idxrow = suite_idx.get(cid)
         check(idxrow is not None, f"{cid}: missing suites/index.tsv entry")
         if idxrow is not None:
