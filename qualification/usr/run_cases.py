@@ -773,6 +773,8 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
         "echo $? > \"$R/.home/out/cargo-version.rc\"\n"
         "sh bootstrap/xsh-run aarch64-apple-darwin bootstrap/xsh-runtime.lock tools/usr-hook/notices.xsh --check > \"$R/.home/out/notices.out\" 2> \"$R/.home/out/notices.err\"\n"
         "echo $? > \"$R/.home/out/notices.rc\"\n"
+        "cargo tree --target all -e normal,no-proc-macro --prefix none --format '{p}' --locked --manifest-path \"$R/.home/ws/tools/usr-hook/Cargo.toml\" > \"$R/.home/out/cargo-tree.out\" 2> \"$R/.home/out/cargo-tree.err\"\n"
+        "echo $? > \"$R/.home/out/cargo-tree.rc\"\n"
     )
     guest = guest_run(args, case_dir, script, timeout, args.guest_backend)
     out = guest_read(case_dir, "notices.out")
@@ -799,6 +801,9 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
         "cargo_version_rc": int(guest_read(case_dir, "cargo-version.rc").decode().strip()) if guest_read(case_dir, "cargo-version.rc") else None,
         "cargo_version_stdout": read_text(guest_read(case_dir, "cargo-version.out") or b""),
         "cargo_version_stderr": read_text(guest_read(case_dir, "cargo-version.err") or b""),
+        "cargo_tree_rc": int(guest_read(case_dir, "cargo-tree.rc").decode().strip()) if guest_read(case_dir, "cargo-tree.rc") else None,
+        "cargo_tree_stdout": read_text(guest_read(case_dir, "cargo-tree.out") or b"")[:2000],
+        "cargo_tree_stderr": read_text(guest_read(case_dir, "cargo-tree.err") or b"")[-1500:],
     }
     cache = os.path.join(case_dir, ".home", "guesthome", ".cache", "usr-xsh")
     asset = os.path.join(cache, assets["xsh_runtime_aarch64_apple_darwin"]["sha256"])
