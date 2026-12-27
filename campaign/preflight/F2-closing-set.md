@@ -142,7 +142,7 @@ brief carries exact case IDs, oracle digest context, owned paths, acceptance com
 conditions; no normalization of stdout/stderr; no ENOSYS treated as success; identity policy only per
 owner answer.
 
-## F2 gate conditions (all required before F2 closes)
+## F2 gate conditions (pre-approval draft — superseded by the post-approval addendum at the end of this file and by `F2-qualification.md`)
 
 1. Accepted F1 baseline does not regress: all 35 accepted runtime IDs + 14 accepted host IDs still
    pass on both `ubuntu-26.04-arm` and `ubuntu-24.04-arm` (`make ratchet` full sweep, compare IDs).
@@ -164,7 +164,7 @@ owner answer.
 6. No owner approval self-issued; no redistribution claim (legal review open); no performance work;
    exclusions list unchanged (the 7 F0-approved native residuals only).
 
-## Owner decisions requested for F2
+## Owner decisions requested for F2 (answered; see addendum)
 
 1. **Approve the F2 closing set** (the 18 F2-gated cases listed above; F2-01..F2-06 tickets; gate
    conditions 1–6) and allow F2-01..F2-05 to start. *Recommendation: approve; the 15 already-accepted

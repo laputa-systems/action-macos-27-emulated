@@ -68,8 +68,8 @@
       "packaging.macho_validate_truncated.v1"
     ]
   },
-  "candidate_sha": "42b2ddffeb1e581b955e529ef22a9ac7445cfeda",
-  "corpus_sha256": "5f6e3a84d9aed1032f895cdedf5acad69b73ee5422bffd41c558e75eb720f9e8",
+  "candidate_sha": null,
+  "corpus_sha256": "f319aa37004483d6d7f9c63c513f96c196a1dc8a631bdbde8d5f1d8934d7f245",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1"
@@ -154,7 +154,7 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "7fc51bc3d8d3406979d02005e68135c64b5fce9c82697add49865eb5a4d81233",
+  "evaluator_sha256": "d71c2e1e3307cbec764b90536d759a9ebce5010b15ae229b3d8d4f87f3bea3e9",
   "fixtures_manifest_sha256": "8b412b1cbd484ab748beb8d9dd018c0ec6356c8f36f9759f8f4d51d51a5e624b",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",

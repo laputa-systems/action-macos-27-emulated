@@ -68,24 +68,33 @@ semantics or full Darwin 27 equivalence.
   epoch (`Darwin`, `27.3.0`, `arm64`, `27.3`, `26C62`). This is an explicit, documented compatibility
   policy, tested byte-exact by `cli.identity.alias_policy.v1` against its Mac oracle receipt. The
   policy is visible in that case's outcome/receipt: it is a **policy-aliased identity** record.
-- **Page size is not aliased.** The runtime keeps the real 4K Linux host page until genuine 16 KiB
-  guest page semantics (page-size virtualization) are implemented and tested. The oracle's
-  `hw.pagesize=16384` / `getpagesize=16384` / `sysconf_pagesize=16384` is a **known,
-  policy-acknowledged divergence**, not normalized and not a pass: the combined
-  `cli.identity.uname_sysctl.v1` case is listed in `campaign/cases/exclusions.tsv` with
-  `owner_approval=approved` (owner answer 3), reason = page-size divergence under policy (a),
-  native residual coverage = the authorized Mac oracle receipt. The combined case does not pass and
-  is not counted as a pass. The oracle receipt is never edited.
-- **Page-size virtualization (16 KiB guest page semantics) is an explicit F2/F3 engineering
-  objective** (principal opinion 2). It is tracked by its own differential cases in
-  `campaign/cases/runtime.tsv` (profile `cli`, gate F2): `cli.pagesize.query.v1`,
-  `cli.pagesize.mmap_alignment.v1`, `cli.pagesize.mprotect_boundaries.v1`,
-  `cli.pagesize.munmap_rounding.v1`, `cli.pagesize.file_mmap_tail.v1` — page-size query, mmap
-  alignment, protection boundaries, unmapping and file-mapping tail semantics, each compared
-  byte-exact against a Mac oracle receipt (oracle page size 16384). They fail on the 4K runtime
-  until genuine 16 KiB guest page semantics exist; they are not normalized or waived. When they
-  pass, the runtime has genuine 16 KiB guest page semantics and the identity disposition can be
-  revisited by the owner (not self-approved).
+- **Page-size virtualization (16 KiB guest page semantics) was built as an explicit F2 engineering
+  objective** (principal opinion 2). The original wording ("page size stays the real 4K Linux host
+  page until a 16K emulation is separately built and tested") described the state at the start of
+  F2. During F2 the coordinator implemented the virtualization in `runtime/compat/src/identity.c`
+  (reports `hw.pagesize`, `getpagesize`, `sysconf(_SC_PAGESIZE)` = 16384) and
+  `runtime/compat/src/pagesize.c` (16 KiB guest `mmap`/`mprotect`/`munmap` alignment, rounding and
+  file-mapping tail semantics; Darwin `SIGBUS` for protection faults). Five differential cases
+  (`cli.pagesize.query.v1`, `cli.pagesize.mmap_alignment.v1`,
+  `cli.pagesize.mprotect_boundaries.v1`, `cli.pagesize.munmap_rounding.v1`,
+  `cli.pagesize.file_mmap_tail.v1`) were added under this epoch and pass `pass_native` on both
+  hosted runners. The virtualization is **partial and explicitly bounded**: the 16 KiB rules apply
+  only to mappings created through the compat `mmap`; host pages remain 4 KiB; mappings made before
+  the layer loads or through other interfaces keep host 4 KiB behavior; the zero-fill tail overlay
+  is anonymous so writes through a writable `MAP_SHARED` mapping into that tail are not persisted
+  (`runtime/fs/README.md`). It is **not** a claim of full Darwin 27 page semantics.
+- **Consequence for the combined case `cli.identity.uname_sysctl.v1`**: it was moved to
+  `campaign/cases/exclusions.tsv` with `owner_approval=approved` (owner answer 3) on the stated
+  basis of "page-size divergence under policy (a)". That basis is now superseded: with the identity
+  fields aliased and the 16 KiB page-size virtualization in place, the combined probe's fields
+  would all match its oracle receipt, and the exclusion rests on the owner's earlier policy
+  decision rather than on a current divergence. The exclusion is left in place (re-admitting the
+  case would change the denominator, which needs a fresh owner approval — not self-approved); the
+  owner's revisit of this disposition is requested at the F2 checkpoint. The retained oracle
+  receipt's sha256 is recorded in the exclusion row. The oracle receipt itself is never edited.
+- The five `cli.pagesize.*` differential cases are the contract for the virtualization; they are
+  not normalized or waived. `cli.identity.alias_policy.v1` remains the exact contract for the
+  aliased identity fields only.
 
 ## Principal review steering for F2+ (2026-12-26)
 
@@ -108,3 +117,20 @@ runners; gaps recorded. Strong opinions quoted verbatim:
 | 2 | Identity policy wording revised above (aliasing is policy, not a Darwin 27 page-semantics claim); page-size virtualization is an explicit F2/F3 objective with five differential cases (`cli.pagesize.*`, gate F2) and Mac oracle receipts; identity stays a policy-aliased identity with page-size divergence, not a pass implying full Darwin 27 semantics. |
 | 3 | `.github/workflows/f1-qualify.yml` renamed in display ("Hosted qualification") and given a `phase` input: the full-sweep evaluator step still gathers evidence (`continue-on-error: true`), followed by a mandatory `Gate closing set` step (`tools/eval/run.py gate --phase "$PHASE" --results ... --candidate-sha ...`, NO `continue-on-error`) that exits non-zero when any baseline-accepted or phase-gated case is missing or not a valid passing result. `make gate` exposes the same check; two negative controls (`gate_rejects_failing_closing_set`, `gate_rejects_stale_corpus`) prove it fails closed. |
 | 4 | Smaller-runner qualification (2 vCPU / 8 GiB / 14 GB class from the ROADMAP post-correctness targets) is recorded in `F2-closing-set.md` as a proposed later gate for owner approval; it is not an F2 gate and the runtime manifest host policy is unchanged now. |
+
+## F2 corpus epoch record (owner answers 2 and 3; principal review direction)
+
+Old epoch corpus (`corpus_sha256 b53e8d8d…`): runtime required 42 (`cli` 35, `packaging` 4,
+`services` 1, `swift` 2), host 14, cross 1, exclusions 7.
+
+Final F2 epoch corpus (`campaign/cases/README.md` epoch record; `corpus_sha256 5f6e3a84…`):
+- added `cli.xsh.prebuilt_smoke.v1` (cli +1, gate F2) — owner answer 2;
+- added `cli.identity.alias_policy.v1` (cli +1, gate F2) — owner answer 3 policy (a);
+- added `cli.pagesize.query.v1`, `cli.pagesize.mmap_alignment.v1`, `cli.pagesize.mprotect_boundaries.v1`, `cli.pagesize.munmap_rounding.v1`, `cli.pagesize.file_mmap_tail.v1` (cli +5, gate F2) — principal review opinion 2 relayed by the Chief of Staff in request `7f510fc4-79bc-45ce-9746-17b36887d46c` ("make page-size virtualization an explicit engineering objective, with differential tests for mmap, alignment, protection boundaries and unmapping"), directed with "Proceed with F2 including opinions 1–4";
+- added `cli.xsh.fs_workload.v1`, `cli.xsh.subprocess.v1`, `cli.xsh.concurrency.v1`, `cli.xsh.network.v1` (cli +4, gate F2) — principal review opinion 1 in the same request ("GO BEYOND A HELLO-WORLD SCRIPT — run representative filesystem, subprocess, concurrency and networking workloads... add real XSH workload cases (fs, subprocess, concurrency, networking)");
+- moved `cli.identity.uname_sysctl.v1` from required runtime to `exclusions.tsv` (cli −1) — owner answer 3 policy (a); reason basis revised per the F2 independent review (see the identity policy section above).
+
+Result: runtime required **52** (`cli` 45, `packaging` 4, `services` 1, `swift` 2), host 14, cross 1,
+exclusions 8. All previously accepted IDs are unchanged (identity was never accepted);
+baseline regenerated by the evaluator preserving the accepted roster (start of F2: runtime 35,
+host 14, cross 0; after F2 qualification: runtime 48, host 14, cross 0).

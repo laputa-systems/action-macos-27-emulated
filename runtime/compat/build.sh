@@ -10,7 +10,8 @@ mkdir -p "$bin"
 out="$bin/libdarwin27compat.dylib"
 tmp="$out.tmp"
 set -- "$src"/*.c
-"$cc" -target "$target" -O2 -Wall -Wextra -dynamiclib -o "$tmp" "$@"
+"$cc" -target "$target" -O2 -Wall -Wextra -dynamiclib \
+    -install_name @rpath/libdarwin27compat.dylib -o "$tmp" "$@"
 mv "$tmp" "$out"
 (cd "$bin" && shasum -a 256 libdarwin27compat.dylib > ../binary.sha256)
 cat "$here/binary.sha256"

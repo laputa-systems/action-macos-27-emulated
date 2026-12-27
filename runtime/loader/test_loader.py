@@ -7,6 +7,7 @@ import json
 import os
 import stat
 import struct
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,7 @@ STUB_TEMPLATE = """#!__PYTHON__
 import json
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import time
@@ -579,6 +581,22 @@ class ExecutionTests(LoaderTestBase):
         result = self.cli(self.valid_opts() + ["--env", "DYLD_INSERT_LIBRARIES=./bin/x", "--", "./bin/hello"])
         self.assertEqual(result.returncode, loader.EXIT_USAGE)
         self.assertIn(b"loader-injected variable", result.stderr)
+
+    def test_compat_digest_mismatch_is_refused(self):
+        swap_root = tempfile.mkdtemp(prefix="compat-swap-")
+        try:
+            os.makedirs(os.path.join(swap_root, "bin"))
+            shutil.copyfile(loader.COMPAT_SHA if hasattr(loader, "COMPAT_SHA") else os.path.join(os.path.dirname(os.path.dirname(loader.COMPAT_LIB_DEFAULT)), "binary.sha256"), os.path.join(swap_root, "binary.sha256"))
+            with open(loader.COMPAT_LIB_DEFAULT, "rb") as src, open(os.path.join(swap_root, "bin", "libdarwin27compat.dylib"), "wb") as dst:
+                dst.write(src.read())
+                dst.write(b"TAMPERED")
+            result = self.cli(self.valid_opts() + ["--compat-lib", os.path.join(swap_root, "bin", "libdarwin27compat.dylib"), "--", "./bin/hello"])
+            self.assertEqual(result.returncode, loader.EXIT_RUNTIME_UNAVAILABLE)
+            self.assertIn(b"compat_unavailable", result.stderr)
+            self.assertIn(b"digest mismatch", result.stderr)
+            self.assertEqual(self.log_entries(), [])
+        finally:
+            shutil.rmtree(swap_root, ignore_errors=True)
 
     def test_allow_privileged_never_escalates_unprivileged_launcher(self):
         result = self.cli(["--allow-privileged", "--", "./bin/hello", "x"])

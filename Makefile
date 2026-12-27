@@ -21,7 +21,7 @@ help:
 	  'make info                           print epoch, corpus, oracle, fixture and evaluator digests' \
 	  'make manifest                       regenerate the fixtures manifest' \
 	  'make oracle                         re-record oracle receipts on the macOS oracle host' \
-	  'make baseline                       generate the initial baseline on the macOS oracle host' \
+	  'make baseline [FORCE=1] [PRESERVE_ACCEPTED=1]  generate the baseline on the macOS oracle host; PRESERVE_ACCEPTED keeps the accepted roster' \
 	  'make check CASES=ID[,ID|glob] [SUITE=runtime|host|cross|all] [TARGET=oracle] [LAUNCHER=path] [RESULTS=path] [CANDIDATE_SHA=sha]' \
 	  'make ratchet [RESULTS=path | LAUNCHER=path CANDIDATE_SHA=sha SUITE=... CASES=...] [UPDATE=1]' \
 	  'make gate PHASE=F2 RESULTS=path [CANDIDATE_SHA=sha]   fail unless baseline + phase closing set all pass' \

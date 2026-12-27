@@ -47,7 +47,7 @@ make next                                      # next ready unit; exits 2 at STO
 make info                                      # epoch, corpus, oracle, fixture and evaluator digests
 make manifest                                  # regenerate campaign/cases/fixtures-manifest.tsv from fixtures/
 make oracle                                    # re-record oracle receipts (macOS oracle host only; refuses drift)
-make baseline [FORCE=1]                        # generate campaign/baseline/baseline.json (oracle host only)
+make baseline [FORCE=1] [PRESERVE_ACCEPTED=1]  # generate campaign/baseline/baseline.json (oracle host only); PRESERVE_ACCEPTED keeps accepted IDs that still exist
 make preflight [REQUIRE_HOST_DRIVERS=1]        # verify digests, ledger, receipts, baseline, negative controls
 make check CASES=ID[,ID|glob] TARGET=oracle    # replay selected runtime cases (or SUITE=cross) on the oracle host
 make check CASES=... LAUNCHER=/path/to/macos27 # run selected runtime cases through a candidate launcher
@@ -85,11 +85,11 @@ Semantics worth knowing:
 - `make preflight` also reconciles `campaign/ledger/claims.tsv` with `campaign/queue.tsv` (an
   accepted unit must have an accepted claim and vice versa), and reports active claims.
 - `make preflight` fails on any corpus, fixture, oracle receipt, evaluator or baseline digest mismatch
-  and runs `tools/eval/negative_controls.py` (21 controls: missing, duplicate, oracle-as-candidate,
-  forged stdout/receipt/evaluator digest, null or bad candidate SHA, hidden delegation, wrong result,
-  timeout, incorrect exit status, wrong stdout, substituted binary, aux-file substitution, fake timeout,
-  self-hash substitution, gate rejects a failing closing set, gate rejects a stale corpus, and
-  ENOSYS-as-success rejection).
+  and runs `tools/eval/negative_controls.py` (23 controls: missing, duplicate, oracle-as-candidate,
+  forged stdout/receipt/evaluator/compat digest, null or bad candidate SHA, hidden delegation, wrong
+  result, timeout, incorrect exit status, wrong stdout, substituted binary, aux-file substitution,
+  fake timeout, self-hash substitution, swapped compat dylib, gate rejects a failing closing set, gate
+  rejects a stale corpus, and ENOSYS-as-success rejection).
 - `make gate PHASE=<F> RESULTS=... [CANDIDATE_SHA=...]` is the milestone gate the hosted workflow runs
   after the evidence-gathering full sweep: it fails closed unless every baseline-accepted case and every
   case whose ledger `gate` equals `<F>` is present in the candidate results as a valid passing result

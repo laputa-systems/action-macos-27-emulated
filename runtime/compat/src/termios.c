@@ -7,17 +7,10 @@
 typedef int (*tcgetattr_fn)(int, struct termios *);
 typedef int (*isatty_fn)(int);
 
+/* ptsname_r() answers from a stack buffer with the same ioctl; ptsname() allocates a
+   per-thread buffer and creates a pthread key on first use, which is not safe when
+   isatty() runs during process startup. */
 static int compat_is_pty_master(int fildes) {
-    int saved = errno;
-    char *slave = ptsname(fildes);
-    errno = saved;
-    return slave != NULL;
-}
-
-/* ptsname() allocates a per-thread buffer and creates a pthread key on first use, which
-   is not safe when isatty() runs during process startup; ptsname_r() answers from a stack
-   buffer with the same ioctl. */
-static int compat_is_pty_master_r(int fildes) {
     char buffer[128];
     int saved = errno;
     int rc = ptsname_r(fildes, buffer, sizeof(buffer));
@@ -43,7 +36,7 @@ int tcgetattr(int fildes, struct termios *termios_p) {
    answer, which was observed to disagree with the host on GitHub-hosted runners; the
    master fd is identified directly using the same ioctl as tcgetattr. */
 int isatty(int fildes) {
-    if (compat_is_pty_master_r(fildes))
+    if (compat_is_pty_master(fildes))
         return 1;
     isatty_fn real = (isatty_fn)dlsym(RTLD_NEXT, "isatty");
     if (real == NULL) {

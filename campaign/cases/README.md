@@ -43,3 +43,27 @@ Oracle epoch: `darwin27.3-26C62` (macOS 27.3 build 26C62 on the Mac17,7 Apple M5
 
 Counts at F0 freeze: runtime required 42 (`cli` 35, `packaging` 4, `services` 1, `swift` 2), host
 required 14, cross required 1, exclusions 7.
+
+## Epoch record — F2 corpus change (owner-approved; see `campaign/preflight/owner-decisions.md`)
+
+Corpus digest: `b53e8d8d…` (F0/F1) → `5f6e3a84d9aed1032f895cdedf5acad69b73ee5422bffd41c558e75eb720f9e8` (F2).
+Owner approval: request `f06e3468-5136-4ff7-9927-bf75d7b472e8` (answers 2 and 3) plus the
+owner-directed principal review relayed in request `7f510fc4-79bc-45ce-9746-17b36887d46c`
+("Proceed with F2 including opinions 1–4"; approval basis also recorded in `campaign/approved.tsv`).
+
+Added (all profile `cli`, gate F2, required):
+- `cli.xsh.prebuilt_smoke.v1` (owner answer 2; pinned prebuilt XSH `release-cbfcff1791a41ceecc43db100081303af6355549`, MIT);
+- `cli.identity.alias_policy.v1` (owner answer 3, identity policy (a));
+- `cli.pagesize.query.v1`, `cli.pagesize.mmap_alignment.v1`, `cli.pagesize.mprotect_boundaries.v1`,
+  `cli.pagesize.munmap_rounding.v1`, `cli.pagesize.file_mmap_tail.v1` (principal opinion 2);
+- `cli.xsh.fs_workload.v1`, `cli.xsh.subprocess.v1`, `cli.xsh.concurrency.v1`,
+  `cli.xsh.network.v1` (principal opinion 1).
+
+Moved to `exclusions.tsv`: `cli.identity.uname_sysctl.v1` (owner answer 3 policy (a); exclusion
+reason basis and retained oracle receipt sha256 revised after the F2 independent review — the
+page-size virtualization built in F2 means the case no longer diverges; its re-admission is an
+owner decision).
+
+Counts at F2: runtime required **52** (`cli` 45, `packaging` 4, `services` 1, `swift` 2), host
+required 14, cross required 1, exclusions 8 (7 F0 native residuals + 1 identity policy exclusion).
+Oracle epoch unchanged: `darwin27.3-26C62`.

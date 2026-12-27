@@ -89,6 +89,7 @@ def main():
             "oracle_receipt_sha256": rsha,
             "fixture_sha256": runtime_rows[cid]["fixture_sha256"],
             "fixture_sha256_after": runtime_rows[cid]["fixture_sha256"],
+            "compat_sha256": info["compat_sha256"],
             "error": "",
             "delegated": False,
         }
@@ -124,6 +125,10 @@ def main():
         forged2 = valid_pass_entry()
         forged2["stdout_sha256"] = "0" * 64
         ratchet_case("forged_stdout_hash", base_results([forged2]), expect_err="forged")
+        compat_forged = valid_pass_entry()
+        compat_forged["compat_sha256"] = "0" * 64
+        ratchet_case("forged_compat_digest", base_results([compat_forged]), base_with_one, expect_err="compat library digest")
+
         deleg = valid_pass_entry()
         deleg["delegated"] = True
         ratchet_case("hidden_delegation", base_results([deleg]), expect_err="delegated")
@@ -234,7 +239,14 @@ def main():
         gate_rp = os.path.join(work, "gate-results.json")
         write_json(gate_rp, base_results([blocked_entry(case_id)]))
         p = run_eval(root, ["gate", "--phase", "F2", "--results", gate_rp, "--baseline", gate_bp])
-        ok = p.returncode != 0 and '"gate": "fail"' in p.stdout and "failing" in p.stdout
+        gate_doc = json.loads(p.stdout) if p.stdout.strip().startswith("{") else {}
+        missing_f2 = gate_doc.get("missing") or []
+        ok = (
+            p.returncode != 0
+            and gate_doc.get("gate") == "fail"
+            and bool(gate_doc.get("failing"))
+            and any(cid in missing_f2 for cid in ("cli.process.pty.v1", "cli.pagesize.query.v1", "cli.xsh.prebuilt_smoke.v1"))
+        )
         controls.append(("gate_rejects_failing_closing_set", ok, p.returncode, (p.stdout or p.stderr).strip()[:160]))
 
         stale = base_results([valid_pass_entry()])
@@ -248,7 +260,9 @@ def main():
         enosys_id = "cli.fs.errno.v1"
         enosys_rec = read_json(os.path.join(oracle_dir, enosys_id + ".json"))
         enosys_stdout = base64.b64decode(enosys_rec["stdout_b64"]).decode("utf-8")
-        enosys_fake = enosys_stdout + "enosys_treated_as_success=1\n"
+        enosys_fake = "\n".join(
+            (line.split("=", 1)[0] + "=0" if line.endswith(".errno=2") else line) for line in enosys_stdout.split("\n")
+        )
         launcher_enosys = os.path.join(work, "launcher-enosys")
         enosys_body = (
             "#!/usr/bin/env python3\n"
@@ -263,6 +277,26 @@ def main():
         res = read_json(out_enosys)["results"][0]
         ok = p.returncode != 0 and res["status"] != "pass_native" and "stdout" in res.get("error", "")
         controls.append(("enosys_as_success_rejected", ok, p.returncode, res.get("error", "")[:160]))
+
+        compat_lib = os.path.join(root, "runtime", "compat", "bin", "libdarwin27compat.dylib")
+        compat_sha = os.path.join(root, "runtime", "compat", "binary.sha256")
+        swap_dir = os.path.join(work, "compat-swap")
+        os.makedirs(os.path.join(swap_dir, "bin"), exist_ok=True)
+        shutil.copyfile(compat_sha, os.path.join(swap_dir, "binary.sha256"))
+        with open(compat_lib, "rb") as src_f, open(os.path.join(swap_dir, "bin", "libdarwin27compat.dylib"), "wb") as dst_f:
+            dst_f.write(src_f.read())
+            dst_f.write(b"TAMPERED")
+        swap_case = os.path.join(work, "swap-case")
+        os.makedirs(os.path.join(swap_case, "bin"), exist_ok=True)
+        shutil.copyfile(os.path.join(root, "campaign", "cases", "fixtures", "bin", "hello"), os.path.join(swap_case, "bin", "hello"))
+        loader_py = os.path.join(root, "runtime", "loader", "loader.py")
+        p = subprocess.run(
+            [sys.executable, loader_py, "--runtime-root", os.path.join(work, "no-runtime"), "--case-dir", swap_case,
+             "--timeout", "5", "--compat-lib", os.path.join(swap_dir, "bin", "libdarwin27compat.dylib"), "--", "./bin/hello"],
+            capture_output=True, text=True, cwd=root, timeout=60,
+        )
+        ok = p.returncode == 8 and "compat" in p.stderr.lower() and "digest mismatch" in p.stderr.lower()
+        controls.append(("swapped_compat_dylib_rejected", ok, p.returncode, p.stderr.strip()[:160]))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

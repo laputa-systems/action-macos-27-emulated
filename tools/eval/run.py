@@ -228,6 +228,24 @@ def identity_digest():
     return sha256_file(IDENTITY_FILE)
 
 
+COMPAT_DIR = os.path.join(ROOT, "runtime", "compat")
+COMPAT_LIB = os.path.join(COMPAT_DIR, "bin", "libdarwin27compat.dylib")
+COMPAT_SHA = os.path.join(COMPAT_DIR, "binary.sha256")
+
+
+def compat_digest():
+    if not os.path.exists(COMPAT_LIB):
+        raise EvalError(f"missing compat library: {rel_to_root(COMPAT_LIB)}")
+    if not os.path.exists(COMPAT_SHA):
+        raise EvalError(f"missing compat digest: {rel_to_root(COMPAT_SHA)}")
+    fields = open(COMPAT_SHA, "r", encoding="utf-8").read().split()
+    recorded = fields[0] if fields else ""
+    actual = sha256_file(COMPAT_LIB)
+    if recorded != actual:
+        raise EvalError(f"compat library digest mismatch: {rel_to_root(COMPAT_LIB)} is {actual}, binary.sha256 records {recorded or '<empty>'}")
+    return actual
+
+
 def evaluator_digest():
     parts = []
     for path in EVALUATOR_FILES:
@@ -737,6 +755,7 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
             "fixture_sha256": row["fixture_sha256"],
             "fixture_sha256_after": after_sha,
             "duration_ms": result["duration_ms"],
+            "compat_sha256": compat_digest(),
             "error": "",
             "delegated": False,
         }
@@ -1015,6 +1034,8 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
     if kind == "runtime":
         if res.get("status") != STATUS_RUNTIME_PASS:
             return False, "status is not pass_native"
+        if res.get("compat_sha256") != compat_digest():
+            return False, "compat library digest mismatch"
         entry = oracle_idx.get(case_id)
         if not entry:
             return False, "missing oracle index entry"
@@ -1365,6 +1386,14 @@ def cmd_preflight(args):
     check(os.path.exists(FIXTURES_MANIFEST), "missing fixtures manifest")
     check(os.path.exists(IDENTITY_FILE), "missing oracle identity")
     check(os.path.exists(BASELINE_FILE), "missing baseline")
+    check(os.path.exists(COMPAT_SHA), "missing compat digest runtime/compat/binary.sha256")
+    if os.path.exists(COMPAT_LIB) and os.path.exists(COMPAT_SHA):
+        try:
+            compat_digest()
+        except EvalError as exc:
+            check(False, str(exc))
+    else:
+        check(os.path.exists(COMPAT_LIB), "missing compat library runtime/compat/bin/libdarwin27compat.dylib")
     if errors:
         for e in errors:
             print(f"ERROR: {e}")
@@ -1582,6 +1611,7 @@ def cmd_info(args):
                 "oracle_index_sha256": oracle_index_digest(),
                 "fixtures_manifest_sha256": manifest_digest(),
                 "evaluator_sha256": evaluator_digest(),
+                "compat_sha256": compat_digest(),
             },
             indent=2,
             sort_keys=True,

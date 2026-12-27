@@ -527,6 +527,10 @@ def build_guest_env(case_real: str, extra: Sequence[Tuple[str, str]]) -> Dict[st
     return env
 
 
+def compat_digest_file(compat_lib: str) -> str:
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(compat_lib))), "binary.sha256")
+
+
 def locate_compat_library(compat_lib: Optional[str] = None) -> str:
     path = os.path.abspath(compat_lib if compat_lib is not None else COMPAT_LIB_DEFAULT)
     if not os.path.isfile(path) or os.path.islink(path):
@@ -534,6 +538,19 @@ def locate_compat_library(compat_lib: Optional[str] = None) -> str:
     with open(path, "rb") as handle:
         if handle.read(4) != MACHO_64_LE_MAGIC_BYTES:
             raise LoaderError("compat_unavailable", EXIT_RUNTIME_UNAVAILABLE, "compatibility library is not Mach-O: {}".format(path))
+    digest_file = compat_digest_file(path)
+    if not os.path.isfile(digest_file):
+        raise LoaderError("compat_unavailable", EXIT_RUNTIME_UNAVAILABLE, "compatibility digest file missing: {}".format(digest_file))
+    with open(digest_file, "r", encoding="utf-8") as handle:
+        fields = handle.read().split()
+    expected = fields[0] if fields else ""
+    actual = sha256_file(path)
+    if expected != actual:
+        raise LoaderError(
+            "compat_unavailable",
+            EXIT_RUNTIME_UNAVAILABLE,
+            "compatibility library digest mismatch: got {} expected {}".format(actual, expected or "<empty>"),
+        )
     return path
 
 
@@ -850,6 +867,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="execution mode policy (default: auto -> nonroot when the launcher is unprivileged)",
     )
     parser.add_argument("--keep-running", action="store_true", help="do not run darling shutdown after the guest exits")
+    parser.add_argument("--compat-lib", default=None, help="Darwin 27 compatibility dylib (default: runtime/compat/bin)")
     parser.add_argument("guest", nargs="*", help="guest executable and arguments after --")
     return parser
 
@@ -878,6 +896,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             allow_privileged=args.allow_privileged,
             mode=args.mode,
             keep_running=args.keep_running,
+            compat_lib=args.compat_lib,
         )
     except LoaderError as exc:
         sys.stderr.write("loader: error={} detail={}\n".format(exc.reason, exc.message))
