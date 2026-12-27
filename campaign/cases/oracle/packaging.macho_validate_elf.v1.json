@@ -11,7 +11,7 @@
   "env_json": {},
   "exit_code": 0,
   "fixture": "bin/pkg_probe",
-  "fixture_sha256": "99d781aed58a86197c2388ca73a0ba26d76d5da8a9eafab24aa56054cd32fac6",
+  "fixture_sha256": "e6c6eb378badfb3d827c9741f6bb40001aa567474542ca14ef2a28b66fea53d4",
   "normalize": [],
   "oracle_epoch": "darwin27.3-26C62",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",

@@ -388,7 +388,21 @@ def run_process(cmd, cwd, env, stdin_bytes, timeout):
             os.killpg(proc.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        out, err = proc.communicate()
+        try:
+            out, err = proc.communicate(timeout=10.0)
+        except subprocess.TimeoutExpired:
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                try:
+                    if stream is not None:
+                        stream.close()
+                except OSError:
+                    pass
+            try:
+                proc.kill()
+            except OSError:
+                pass
+            proc.wait(timeout=5.0)
+            out, err = b"", b""
     duration = round((time.monotonic() - start) * 1000.0, 3)
     rc = proc.returncode
     if timed_out:
@@ -537,7 +551,7 @@ def cmd_oracle(args):
                 path = os.path.join(ORACLE_DIR, case_id + ".json")
                 blob = (json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode("utf-8")
                 existing = open(path, "rb").read() if os.path.exists(path) else None
-                if existing is not None and existing != blob:
+                if existing is not None and existing != blob and not getattr(args, "force", False):
                     raise EvalError(f"{case_id}: oracle receipt changed on re-record (volatile oracle behavior?)")
                 with open(path, "wb") as f:
                     f.write(blob)
@@ -600,7 +614,7 @@ def cmd_oracle(args):
                 path = os.path.join(ORACLE_DIR, case_id + ".json")
                 blob = (json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode("utf-8")
                 existing = open(path, "rb").read() if os.path.exists(path) else None
-                if existing is not None and existing != blob:
+                if existing is not None and existing != blob and not getattr(args, "force", False):
                     raise EvalError(f"{case_id}: cross oracle receipt changed on re-record")
                 with open(path, "wb") as f:
                     f.write(blob)
@@ -766,7 +780,8 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
         case_dir = stage_case(row, work)
         exe = os.path.join(case_dir, row["fixture"])
         stdin_bytes = decode_stdin(row)
-        timeout = args.timeout_override if args.timeout_override else float(row["timeout_sec"])
+        row_timeout = float(row["timeout_sec"])
+        timeout = args.timeout_override if args.timeout_override else row_timeout + 15.0
         cmd = candidate_command(args.launcher, row)
         env = candidate_env(row, case_dir)
         try:

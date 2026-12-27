@@ -75,7 +75,9 @@ static int tar_case(void) {
         return 1;
     if (write(fd, pad, 512 - 3) != 512 - 3)
         return 1;
-    if (write(fd, pad, 1024) != 1024)
+    if (write(fd, pad, sizeof(pad)) != (ssize_t)sizeof(pad))
+        return 1;
+    if (write(fd, pad, sizeof(pad)) != (ssize_t)sizeof(pad))
         return 1;
     close(fd);
 

@@ -297,6 +297,61 @@ def main():
         )
         ok = p.returncode == 8 and "compat" in p.stderr.lower() and "digest mismatch" in p.stderr.lower()
         controls.append(("swapped_compat_dylib_rejected", ok, p.returncode, p.stderr.strip()[:160]))
+
+        cross_rows = {r["case_id"]: r for r in read_tsv(os.path.join(cases_dir, "cross.tsv"))}
+        cross_id = "build.c_project.hello.v1"
+        cross_row = cross_rows[cross_id]
+        cross_rec = read_json(os.path.join(oracle_dir, cross_id + ".json"))
+        idx_rows = {r["case_id"]: r for r in read_tsv(os.path.join(oracle_dir, "index.tsv"))}
+        cross_rsha = idx_rows[cross_id]["sha256"]
+
+        def cross_pass_entry():
+            artifact = "a" * 64
+            return {
+                "case_id": cross_id,
+                "status": "pass_cross",
+                "target": "candidate",
+                "exit_code": cross_rec["exit_code"],
+                "signal": cross_rec["signal"],
+                "stdout_sha256": cross_rec["stdout_sha256"],
+                "stderr_sha256": cross_rec["stderr_sha256"],
+                "oracle_receipt_sha256": cross_rsha,
+                "contract_sha256": __import__("hashlib").sha256(cross_row["oracle_receipt"].encode()).hexdigest(),
+                "source_manifest_sha256": cross_row["source_manifest_sha256"],
+                "artifact_macho_verified": True,
+                "artifact_sha256": artifact,
+                "artifact_sha256_after": artifact,
+                "compat_sha256": info["compat_sha256"],
+                "compat_page_size_scope": info.get("compat_page_size_scope"),
+                "error": "",
+                "delegated": False,
+            }
+
+        base_cross = json.loads(json.dumps(baseline))
+        base_cross["accepted"] = {"runtime": [], "host": [], "cross": [cross_id]}
+
+        elf_sub = cross_pass_entry()
+        elf_sub["artifact_macho_verified"] = False
+        ratchet_case("cross_elf_substitution_rejected", base_results([elf_sub]), base_cross, expect_err="is not verified arm64 mach-o")
+
+        swapped = cross_pass_entry()
+        swapped["artifact_sha256_after"] = "b" * 64
+        ratchet_case("cross_artifact_swapped_rejected", base_results([swapped]), base_cross, expect_err="modified or substituted")
+
+        cross_stdout = cross_pass_entry()
+        cross_stdout["stdout_sha256"] = "0" * 64
+        ratchet_case("cross_forged_stdout_rejected", base_results([cross_stdout]), expect_err="forged")
+
+        cross_receipt = cross_pass_entry()
+        cross_receipt["oracle_receipt_sha256"] = "0" * 64
+        ratchet_case("cross_forged_receipt_rejected", base_results([cross_receipt]), expect_err="forged receipt")
+
+        cross_delegated = cross_pass_entry()
+        cross_delegated["delegated"] = True
+        ratchet_case("cross_delegated_rejected", base_results([cross_delegated]), expect_err="delegated")
+
+        cross_blocked = {"case_id": cross_id, "status": "blocked", "target": "candidate", "error": "cross_toolchain_not_qualified", "delegated": False}
+        ratchet_case("cross_blocked_does_not_count", base_results([cross_blocked]), base_cross, expect_err="regression")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
