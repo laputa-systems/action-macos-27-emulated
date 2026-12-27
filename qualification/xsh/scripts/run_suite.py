@@ -366,8 +366,6 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     case_id = case["case_id"]
     files = sorted(glob.glob(os.path.join(args.source, case["glob"])))
     rel_files = [os.path.relpath(p, args.source).replace(os.sep, "/") for p in files]
-    if args.mode == "guest":
-        rel_files = [guest_visible(os.path.join(args.source, rel)) for rel in rel_files]
     events_path = os.path.join(tempfile.mkdtemp(prefix="xsht-events-"), "events.jsonl")
     per_test = {}
     skipped_reasons = {}
