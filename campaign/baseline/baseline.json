@@ -69,7 +69,7 @@
     ]
   },
   "candidate_sha": null,
-  "corpus_sha256": "f4ad1c845ea4c2d6bdbf9a4bce32e3b8be1073e2dee4ae6a0c5e99cd6dc757da",
+  "corpus_sha256": "fc83a9fe976e517cb5c46ffd3202f53d1ed86dbad3dc7f66ff2be718e870696c",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1"
@@ -159,7 +159,7 @@
   },
   "epoch": "darwin27.3-26C62",
   "evaluator_sha256": "11ae3e60b0b952fd921dbc19a10a4569df3a7b7d7cce01f486a23be6f3b1c094",
-  "fixtures_manifest_sha256": "1cf57665b4c7837d987a001cc36ab5dcf06db00d17afa164e747329c5e230407",
+  "fixtures_manifest_sha256": "7fec1b092a780650693ba24f7fbb0eb4c24eee9de63d8cb11418b1ac0d05ee7d",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
   "oracle_index_sha256": "a38f61aa4ecc4dbea15f6208a7b894ddb5bb7f30c3e33294040ce16fd68f2503",

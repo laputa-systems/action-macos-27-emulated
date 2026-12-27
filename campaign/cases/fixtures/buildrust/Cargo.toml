@@ -1,0 +1,12 @@
+[package]
+name = "buildrust"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+[dependencies]
+buildrust-macros = { path = "buildrust-macros" }
+
+[workspace]
+members = [".", "buildrust-macros"]
+resolver = "2"
