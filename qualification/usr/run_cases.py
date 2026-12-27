@@ -771,9 +771,48 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
     tools_dir = os.path.join(ws, ".work", "tools-bin")
     os.makedirs(tools_dir, exist_ok=True)
     cargo_wrapper = ""
+    prefetch = {}
     if args.darwin_toolchain:
         cargo_home = os.path.abspath(os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo")))
         rustup_home = os.path.abspath(os.environ.get("RUSTUP_HOME", os.path.expanduser("~/.rustup")))
+        staged_cargo_home = os.path.join(case_dir, ".home", "cargo-home")
+        host_cargo = shutil.which("cargo", path=os.environ.get("PATH", DEFAULT_PATH)) or os.path.expanduser("~/.cargo/bin/cargo")
+        manifest = os.path.join(ws, "tools", "usr-hook", "Cargo.toml")
+        if os.path.isfile(host_cargo) and os.path.isfile(manifest):
+            if os.path.exists(staged_cargo_home):
+                shutil.rmtree(staged_cargo_home)
+            os.makedirs(staged_cargo_home)
+            prefetch_home = os.path.join(case_dir, ".home", "prefetch-home")
+            os.makedirs(prefetch_home, exist_ok=True)
+            penv = dict(os.environ)
+            for key in ("RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"):
+                penv.pop(key, None)
+            penv["CARGO_BUILD_RUSTC_WRAPPER"] = ""
+            penv["CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER"] = ""
+            penv["CARGO_HOME"] = staged_cargo_home
+            penv["HOME"] = prefetch_home
+            penv["RUSTUP_HOME"] = os.environ.get("RUSTUP_HOME") or os.path.join(os.environ.get("HOME", "/"), ".rustup")
+            penv["TMPDIR"] = os.path.join(case_dir, ".tmp")
+            fetched = run(
+                [host_cargo, "metadata", "--format-version", "1", "--locked", "--manifest-path", manifest],
+                cwd=os.path.dirname(manifest),
+                env=penv,
+                timeout=600.0,
+            )
+            prefetch = {
+                "rc": fetched["rc"],
+                "timed_out": fetched["timed_out"],
+                "duration_ms": fetched["duration_ms"],
+                "stderr_preview": read_text(fetched["stderr"])[-600:],
+                "cargo": host_cargo,
+            }
+        else:
+            prefetch = {"rc": None, "error": "host cargo or manifest missing", "cargo": host_cargo}
+        if prefetch.get("rc") == 0:
+            cargo_home = staged_cargo_home
+            cargo_wrapper = "staged Darwin toolchain from {} with prefetched CARGO_HOME".format(args.darwin_toolchain)
+        else:
+            cargo_wrapper = "staged Darwin toolchain from " + args.darwin_toolchain
         for name in ("cargo", "rustc"):
             source = os.path.join(args.darwin_toolchain, name)
             if os.path.exists(source):
@@ -786,7 +825,18 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
                 with open(wrapper_path, "w", encoding="utf-8") as handle:
                     handle.write(wrapper)
                 os.chmod(wrapper_path, 0o755)
-        cargo_wrapper = "staged Darwin toolchain from " + args.darwin_toolchain
+        cold_dir = os.path.join(ws, ".work", "tools-bin-cold")
+        os.makedirs(cold_dir, exist_ok=True)
+        cold_cargo = os.path.join(args.darwin_toolchain, "cargo")
+        if os.path.exists(cold_cargo):
+            cold_wrapper = "#!/bin/sh\n"
+            cold_wrapper += "export CARGO_HOME=/Volumes/SystemRoot{}/.home/cold-cargo\n".format(case_dir)
+            cold_wrapper += "export RUSTUP_HOME=/Volumes/SystemRoot{}\n".format(rustup_home)
+            cold_wrapper += 'exec /Volumes/SystemRoot{} "$@"\n'.format(os.path.realpath(cold_cargo))
+            cold_path = os.path.join(cold_dir, "cargo")
+            with open(cold_path, "w", encoding="utf-8") as handle:
+                handle.write(cold_wrapper)
+            os.chmod(cold_path, 0o755)
     else:
         cargo_real = shutil.which("cargo", path=os.environ.get("PATH", DEFAULT_PATH))
         cargo_home = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
@@ -817,6 +867,8 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
         "echo $? > \"$R/.home/out/curl-version.rc\"\n"
         "curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://index.crates.io/config.json > \"$R/.home/out/curl-index.out\" 2> \"$R/.home/out/curl-index.err\"\n"
         "echo $? > \"$R/.home/out/curl-index.rc\"\n"
+        "\"$R/.home/ws/.work/tools-bin-cold/cargo\" tree --target all -e normal,no-proc-macro --prefix none --format '{p}' --locked --manifest-path \"$M\" > \"$R/.home/out/cargo-tree-cold.out\" 2> \"$R/.home/out/cargo-tree-cold.err\"\n"
+        "echo $? > \"$R/.home/out/cargo-tree-cold.rc\"\n"
         "cargo tree --offline --target all -e normal,no-proc-macro --prefix none --format '{p}' --locked --manifest-path \"$M\" > \"$R/.home/out/cargo-tree-offline.out\" 2> \"$R/.home/out/cargo-tree-offline.err\"\n"
         "echo $? > \"$R/.home/out/cargo-tree-offline.rc\"\n"
         "cargo metadata --format-version 1 --locked --manifest-path \"$M\" > \"$R/.home/out/cargo-metadata.out\" 2> \"$R/.home/out/cargo-metadata.err\"\n"
@@ -863,6 +915,10 @@ def candidate_hook_notices(spec, args, work, usr_tree, timeout, assets):
         "curl_index_rc": int(guest_read(case_dir, "curl-index.rc").decode().strip()) if guest_read(case_dir, "curl-index.rc") else None,
         "curl_index_stdout": read_text(guest_read(case_dir, "curl-index.out") or b"")[:400],
         "curl_index_stderr": read_text(guest_read(case_dir, "curl-index.err") or b"")[-600:],
+        "cargo_prefetch": prefetch,
+        "cargo_tree_cold_rc": int(guest_read(case_dir, "cargo-tree-cold.rc").decode().strip()) if guest_read(case_dir, "cargo-tree-cold.rc") else None,
+        "cargo_tree_cold_stdout": read_text(guest_read(case_dir, "cargo-tree-cold.out") or b"")[:400],
+        "cargo_tree_cold_stderr": read_text(guest_read(case_dir, "cargo-tree-cold.err") or b"")[-800:],
         "cargo_tree_offline_rc": int(guest_read(case_dir, "cargo-tree-offline.rc").decode().strip()) if guest_read(case_dir, "cargo-tree-offline.rc") else None,
         "cargo_tree_offline_stdout": read_text(guest_read(case_dir, "cargo-tree-offline.out") or b"")[:600],
         "cargo_tree_offline_stderr": read_text(guest_read(case_dir, "cargo-tree-offline.err") or b"")[-1200:],
@@ -967,6 +1023,52 @@ def library_diagnostics(args, case_dir, ws, assets):
         args.guest_backend,
     )
     diag["plain_driver"] = probe_record(plain, case_dir, "diag-plain")
+    ca_script = guest_out_script(
+        "{ ls -l /etc/ssl/cert.pem /etc/ssl/certs/ca-certificates.crt /System/Library/OpenSSL/certs 2>&1; head -c 200 /etc/ssl/cert.pem 2>&1; } > \"$PWD/.home/out/diag-ca.out\"\n"
+    )
+    ca_guest = guest_run(args, case_dir, ca_script, 60.0, args.guest_backend)
+    ca_out = guest_read(case_dir, "diag-ca") or b""
+    diag["guest_ca"] = {
+        "guest_rc": ca_guest["rc"],
+        "timed_out": ca_guest["timed_out"],
+        "duration_ms": ca_guest["duration_ms"],
+        "stdout": read_text(ca_out)[:800],
+        "guest_stderr_preview": read_text(ca_guest["stderr"])[-300:],
+    }
+    host_ca = ""
+    for candidate in ("/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem"):
+        if os.path.isfile(candidate):
+            host_ca = candidate
+            break
+    staged_ca = ""
+    if host_ca:
+        staged_ca = os.path.join(case_dir, "diag-ca-certificates.crt")
+        shutil.copyfile(host_ca, staged_ca)
+    diag["host_ca_source"] = host_ca
+    asset_guest = "/Volumes/SystemRoot" + os.path.join(
+        case_dir, ".home", "guesthome", ".cache", "usr-xsh", assets["xsh_runtime_aarch64_apple_darwin"]["sha256"]
+    )
+
+    def library_probe(name, home_name, extra_env, timeout_seconds):
+        script = guest_out_script(
+            "R=\"$PWD\"\n"
+            "W=\"$R/.home/ws\"\n"
+            "export HOME=\"$R/.home/" + home_name + "\"\n"
+            "mkdir -p \"$HOME\"\n"
+            "cd \"$W\"\n"
+            "SYNC_XSH_ASSET=\"" + asset_guest + "\" " + extra_env + " sh -x \"$W/bootstrap/xsh-library-run\" aarch64-apple-darwin \"$W/bootstrap/xsh-runtime.lock\" \"$W/bootstrap/xsh-library.lock\" tools/sync/test_runtime_driver.xsh > \"$R/.home/out/" + name + ".out\" 2> \"$R/.home/out/" + name + ".err\"\n"
+            "echo $? > \"$R/.home/out/" + name + ".rc\"\n"
+        )
+        return probe_record(guest_run(args, case_dir, script, timeout_seconds, args.guest_backend), case_dir, name)
+
+    diag["cert_guest"] = library_probe("diag-cert-guest", "cert-home-guest", "SSL_CERT_FILE=/etc/ssl/cert.pem", 60.0)
+    if staged_ca:
+        diag["cert_host"] = library_probe(
+            "diag-cert-host",
+            "cert-home-host",
+            "SSL_CERT_FILE=/Volumes/SystemRoot" + staged_ca,
+            60.0,
+        )
     asset_zip = os.path.join(case_dir, "diag-buildlib.zip")
     fetched = host_fetch_verified(
         assets["buildlib_xsh_archive"]["url"],
@@ -976,38 +1078,12 @@ def library_diagnostics(args, case_dir, ws, assets):
     )
     diag["preseed_fetch_error"] = fetched
     if not fetched:
-        preseed = guest_run(
-            args,
-            case_dir,
-            guest_out_script(
-                "R=\"$PWD\"\n"
-                "W=\"$R/.home/ws\"\n"
-                "export HOME=\"$R/.home/preseedhome\"\n"
-                "mkdir -p \"$HOME\"\n"
-                "cd \"$W\"\n"
-                "SYNC_XSH_CACHE=\"$R/.home/guesthome/.cache/usr-xsh\" SYNC_XSH_LIBRARY_ASSET=\"/Volumes/SystemRoot\"\"$R\"/diag-buildlib.zip\" sh -x \"$W/bootstrap/xsh-library-run\" aarch64-apple-darwin \"$W/bootstrap/xsh-runtime.lock\" \"$W/bootstrap/xsh-library.lock\" tools/sync/test_runtime_driver.xsh > \"$R/.home/out/diag-preseed.out\" 2> \"$R/.home/out/diag-preseed.err\"\n"
-                "echo $? > \"$R/.home/out/diag-preseed.rc\"\n"
-            ),
-            120.0,
-            args.guest_backend,
+        diag["preseed_library"] = library_probe(
+            "diag-preseed",
+            "preseed-home",
+            "SYNC_XSH_LIBRARY_ASSET=/Volumes/SystemRoot" + asset_zip,
+            60.0,
         )
-        diag["preseed_library"] = probe_record(preseed, case_dir, "diag-preseed")
-    trace = guest_run(
-        args,
-        case_dir,
-        guest_out_script(
-            "R=\"$PWD\"\n"
-            "W=\"$R/.home/ws\"\n"
-            "export HOME=\"$R/.home/guesthome\"\n"
-            "mkdir -p \"$HOME\"\n"
-            "cd \"$W\"\n"
-            "sh -x \"$W/bootstrap/xsh-library-run\" aarch64-apple-darwin \"$W/bootstrap/xsh-runtime.lock\" \"$W/bootstrap/xsh-library.lock\" tools/sync/test_runtime_driver.xsh > \"$R/.home/out/diag-trace.out\" 2> \"$R/.home/out/diag-trace.err\"\n"
-            "echo $? > \"$R/.home/out/diag-trace.rc\"\n"
-        ),
-        120.0,
-        args.guest_backend,
-    )
-    diag["trace_library"] = probe_record(trace, case_dir, "diag-trace")
     return diag
 
 
