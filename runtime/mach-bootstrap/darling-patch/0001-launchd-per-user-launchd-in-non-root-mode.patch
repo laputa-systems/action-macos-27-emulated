@@ -1,0 +1,51 @@
+diff -ruN a/src/launchd/src/core.c b/src/launchd/src/core.c
+--- a/src/launchd/src/core.c	2026-12-26 22:22:14
++++ b/src/launchd/src/core.c	2026-12-26 22:22:15
+@@ -5432,6 +5432,18 @@
+ 		setenv(ei->key, ei->value, 1);
+ 	}
+ 
++#ifdef DARLING
++	/* This launchd is the container's system launchd even when it is not PID 1
++	 * (see do_file_init), so DARLING_NONROOT=1 is in its environment and would
++	 * be inherited by the per-user launchd it starts. The per-user launchd
++	 * must not take the PID 1 path: it has to check in on
++	 * com.apple.launchd.peruser.<uid> and answer the lookups sent there. */
++	if (j->per_user) {
++		unsetenv("DARLING_NONROOT");
++		setenv("DARLING_PERUSER_LAUNCHD", "1", 1);
++	}
++#endif
++
+ #if !TARGET_OS_EMBEDDED	
+ 	if (j->jetsam_properties) {
+ 		(void)job_assumes_zero(j, proc_setpcontrol(PROC_SETPC_TERMINATE));
+diff -ruN a/src/launchd/src/launchd.c b/src/launchd/src/launchd.c
+--- a/src/launchd/src/launchd.c	2026-12-26 22:22:14
++++ b/src/launchd/src/launchd.c	2026-12-26 22:22:15
+@@ -165,8 +165,9 @@
+ 	// Set by darlingserver when the container has no PID namespace of its own (the non-root mode), in
+ 	// which launchd is an ordinary child process and cannot be process 1.
+ 	bool no_pid_namespace = getenv("DARLING_NONROOT") != NULL && strcmp(getenv("DARLING_NONROOT"), "1") == 0;
++	bool peruser_launchd = getenv("DARLING_PERUSER_LAUNCHD") != NULL;
+ 
+-	if (getpid() != 1 && getppid() != 1 && !no_pid_namespace) {
++	if (getpid() != 1 && getppid() != 1 && !no_pid_namespace && !peruser_launchd) {
+ 		fprintf(stderr, "%s: This program is not meant to be run directly.\n", getprogname());
+ 		exit(EXIT_FAILURE);
+ 	}
+diff -ruN a/src/launchd/src/runtime.c b/src/launchd/src/runtime.c
+--- a/src/launchd/src/runtime.c	2026-12-26 22:22:14
++++ b/src/launchd/src/runtime.c	2026-12-26 22:22:15
+@@ -1389,8 +1389,9 @@
+ 	launchd_system_start = runtime_get_wall_time();
+ 
+ 	// Without a PID namespace (the non-root mode) launchd is not process 1 but is the container's
+-	// system launchd all the same.
+-	if (getpid() == 1 || (getenv("DARLING_NONROOT") != NULL && strcmp(getenv("DARLING_NONROOT"), "1") == 0)) {
++	// system launchd all the same. A per-user launchd it starts is not (see job_setup_attributes).
++	bool peruser_launchd = getenv("DARLING_PERUSER_LAUNCHD") != NULL;
++	if (getpid() == 1 || (!peruser_launchd && getenv("DARLING_NONROOT") != NULL && strcmp(getenv("DARLING_NONROOT"), "1") == 0)) {
+ 		pid1_magic = true;
+ 	}
+ 
