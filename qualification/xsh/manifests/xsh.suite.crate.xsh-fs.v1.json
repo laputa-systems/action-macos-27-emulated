@@ -1,0 +1,114 @@
+{
+  "binaries": [
+    {
+      "key": "xsh-fs",
+      "target": "lib:xsh-fs"
+    },
+    {
+      "key": "discover",
+      "target": "test:discover"
+    },
+    {
+      "key": "indexed_scan",
+      "target": "test:indexed_scan"
+    },
+    {
+      "key": "newest",
+      "target": "test:newest"
+    },
+    {
+      "key": "planned",
+      "target": "test:planned"
+    },
+    {
+      "key": "remove",
+      "target": "test:remove"
+    },
+    {
+      "key": "stale",
+      "target": "test:stale"
+    }
+  ],
+  "case_id": "xsh.suite.crate.xsh-fs.v1",
+  "group": "crate",
+  "profile": "verification",
+  "schema": "action-macos-27.xsh-suite-manifest.v1",
+  "source": {
+    "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
+    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "repo": "laputa-systems/xsh"
+  },
+  "target": "aarch64-apple-darwin",
+  "test_id_count": 61,
+  "test_ids": [
+    "discover::a_deep_and_wide_tree_needs_few_descriptors",
+    "discover::a_missing_root_fails_and_a_cancelled_search_is_interrupted",
+    "discover::a_panic_in_one_worker_ends_the_search",
+    "discover::a_reported_or_skipped_directory_is_not_entered",
+    "discover::an_unreadable_directory_is_listed_and_the_rest_is_searched",
+    "discover::every_entry_is_judged_once_whatever_the_worker_count",
+    "discover::symbolic_links_are_reported_but_never_followed",
+    "discover::the_report_of_the_descriptor_child_stays_out_of_this_harness",
+    "indexed_scan::a_cancelled_scan_returns_interrupted",
+    "indexed_scan::an_unreadable_directory_is_reported_and_the_rest_is_indexed",
+    "indexed_scan::directories_finish_once_and_after_everything_inside_them",
+    "indexed_scan::exclusions_name_exact_paths_and_leave_ancestors_incomplete",
+    "indexed_scan::only_open_root_follows_a_symlink_to_the_root",
+    "indexed_scan::the_index_matches_a_plain_walk",
+    "newest::the_budget_bounds_the_entries_examined",
+    "newest::the_newest_file_deep_in_the_tree_counts_and_the_parent_does_not",
+    "planned::a_cancelled_removal_is_an_error",
+    "planned::a_complete_directory_goes_with_everything_below_it",
+    "planned::a_directory_can_go_after_some_of_its_entries",
+    "planned::a_directory_replaced_after_the_scan_is_not_followed",
+    "planned::a_directory_that_gained_an_entry_stays_and_becomes_stale",
+    "planned::a_directory_with_nothing_to_remove_is_skipped_once",
+    "planned::a_file_the_plan_skips_is_not_removed",
+    "planned::a_removal_shared_between_workers_counts_each_entry_once",
+    "planned::a_symbolic_link_goes_and_its_target_stays",
+    "planned::a_tree_deeper_than_the_open_directories_is_removed_bottom_up",
+    "planned::an_excluded_path_keeps_its_parent",
+    "planned::every_worker_sees_a_cancellation",
+    "planned::the_root_and_repeated_or_covered_entries_add_nothing",
+    "planned::what_could_not_be_read_stays_with_the_directories_above_it",
+    "remove::a_missing_tree_is_an_error",
+    "remove::an_inaccessible_directory_stops_the_removal_unless_access_is_granted",
+    "remove::concurrent_walks_of_deep_trees_share_the_default_descriptor_limit",
+    "remove::depth_is_limited_by_neither_path_length_nor_descriptors",
+    "remove::large_directories_that_also_hold_directories_are_removed",
+    "remove::links_are_removed_and_their_targets_kept",
+    "remove::the_report_of_the_descriptor_child_stays_out_of_this_harness",
+    "remove::trees_of_every_shape_are_removed",
+    "stale::a_change_time_after_the_limit_counts_when_the_modification_time_is_old",
+    "stale::a_rejected_name_counts_below_the_root_only",
+    "stale::a_root_that_is_missing_or_not_a_directory_is_an_error",
+    "stale::a_tree_is_stale_only_when_every_entry_is_older_than_the_limit",
+    "stale::an_unreadable_directory_is_an_error",
+    "stale::another_owner_and_a_special_file_are_refused",
+    "stale::cancelling_is_an_error",
+    "xsh-fs::pool::tests::no_worker_gets_its_own_tasks_after_the_pool_closes",
+    "xsh-fs::pool::tests::the_walk_ends_when_the_system_refuses_every_helper",
+    "xsh-fs::remove::tests::a_directory_moved_or_replaced_during_the_walk_is_still_an_error",
+    "xsh-fs::remove::tests::a_directory_removed_before_it_is_entered_counts_as_removed",
+    "xsh-fs::remove::tests::a_directory_removed_while_the_walk_is_inside_it_counts_as_removed",
+    "xsh-fs::remove::tests::a_worker_that_takes_a_task_in_a_removed_directory_finishes_the_rest",
+    "xsh-fs::remove::tests::an_entry_added_after_the_listing_is_kept_and_reported",
+    "xsh-fs::remove::tests::files_removed_after_they_are_listed_count_as_removed",
+    "xsh-fs::scan::exclusions::tests::matches_exact_path_components_and_rejects_paths_outside_the_root",
+    "xsh-fs::tree::tests::a_copy_keeps_every_entry_when_the_other_one_changes",
+    "xsh-fs::tree::tests::batch_fold_keeps_states_names_times_and_totals_for_both_callers",
+    "xsh-fs::tree::tests::checked_batch_totals_propagate_atomically_and_tombstones_subtract_once",
+    "xsh-fs::tree::tests::names_and_sibling_links_share_the_arena_and_keep_stable_ids",
+    "xsh-fs::tree::tests::overflow_marks_every_ancestor_without_partially_adding_the_batch",
+    "xsh-fs::tree::tests::tombstone_keeps_subtree_and_totals_when_outer_ancestor_cannot_account",
+    "xsh-fs::tree::tests::unfinished_and_excluded_directories_settle_without_changing_exclusions"
+  ],
+  "test_ids_sha256": "4bf6b5bc709fa2e5b023705356448151099eb040a54c8de6515c5f50768413d6",
+  "timeout_sec": 1800,
+  "toolchain": "nightly-2026-11-09",
+  "upstream": {
+    "binary_args": {},
+    "command": "cargo test --locked --profile verification --target aarch64-apple-darwin -p xsh-fs --lib --bins --tests"
+  }
+}
