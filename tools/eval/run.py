@@ -1530,9 +1530,9 @@ def suite_runner_detail(runner, candidate):
             }
             for r in runs
         ][:6]
-    for key in ("notices_stdout", "notices_stderr", "step_a_stderr_preview", "step_b_stderr_preview", "version_stdout", "stdout_norm", "tests_guest_stdout_preview", "test_summary"):
+    for key in ("notices_stdout", "notices_stderr", "step_a_stderr_preview", "step_b_stderr_preview", "version_stdout", "stdout_norm", "tests_guest_stdout_preview", "test_summary", "guest_id", "guest_ps"):
         if key in candidate:
-            detail[key] = str(candidate.get(key))[:400]
+            detail[key] = str(candidate.get(key))[:6000 if key in ("guest_ps",) else 400]
     return detail
 
 

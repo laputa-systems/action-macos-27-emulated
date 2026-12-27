@@ -673,6 +673,8 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
             "  \"$R/.home/bin/usr-hook-tests\" --test-threads=1 > \"$R/.home/out/tests.out\" 2> \"$R/.home/out/tests.err\"\n"
             "  echo $? > \"$R/.home/out/tests.rc\"\n"
             "fi\n"
+            "id > \"$R/.home/out/id.out\" 2>&1\n"
+            "ps -axo pid=,uid=,ppid=,lstart=,comm= > \"$R/.home/out/ps.out\" 2>&1\n"
         )
         guest = guest_run(args, case_dir, script, timeout, args.guest_backend)
         version_out = guest_read(case_dir, "version.out")
@@ -687,6 +689,8 @@ def candidate_hook_release(spec, args, work, usr_tree, timeout, manifest_ids):
         result["tests_guest_rc"] = tests_rc
         result["tests_guest_stderr_preview"] = read_text(tests_err)[-600:]
         result["tests_guest_stdout_preview"] = read_text(tests_out)[-2000:]
+        result["guest_id"] = read_text(guest_read(case_dir, "id.out") or b"")[:400]
+        result["guest_ps"] = read_text(guest_read(case_dir, "ps.out") or b"")[:6000]
         result["test_ids"] = ids
         result["test_id_count"] = len(ids)
         result["test_summary"] = summaries[-1] if summaries else ""
