@@ -862,7 +862,11 @@ def main(argv=None):
         print(json.dumps({"error": "usr archive digest mismatch", "sha256": archive_digest}), file=sys.stderr)
         return 2
     selected = [case for case in cases["cases"] if not args.cases or case["case_id"] in args.cases.split(",")]
-    work = os.path.abspath(args.work or os.path.join(REPO, ".work", "tmp", "usr-cases-" + args.target))
+    if args.target == "candidate":
+        default_work = os.path.join("/tmp", "usr-cases-candidate")
+    else:
+        default_work = os.path.join(REPO, ".work", "tmp", "usr-cases-" + args.target)
+    work = os.path.abspath(args.work or default_work)
     os.makedirs(work, exist_ok=True)
     manifest_ids = find_test_manifest(cases, args)
     results = []

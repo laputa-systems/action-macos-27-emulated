@@ -318,7 +318,7 @@ def native_run(binary: pathlib.Path, workload: pathlib.Path, work: pathlib.Path,
 
 
 def guest_run(binary: pathlib.Path, workload: pathlib.Path, launcher: pathlib.Path, runtime_root: str, work: pathlib.Path, timeout: float) -> dict:
-    case = work / "guest-case"
+    case = work / "g"
     if case.exists():
         shutil.rmtree(case)
     case.mkdir(parents=True)
