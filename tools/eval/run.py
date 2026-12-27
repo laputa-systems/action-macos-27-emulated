@@ -819,9 +819,22 @@ def cmd_oracle(args):
     ident_sha = identity_digest()
     runtime_rows = load_ledger("runtime")
     index_rows = []
+    cases_filter = getattr(args, "cases", "") or ""
+    prev_all = oracle_index() if cases_filter else {}
+
+    def skipped_by_filter(row):
+        if not cases_filter or select_cases([row], cases_filter):
+            return False
+        entry = prev_all.get(row["case_id"])
+        if entry:
+            index_rows.append({"case_id": row["case_id"], "receipt": entry["receipt"], "sha256": entry["sha256"], "oracle_epoch": entry["oracle_epoch"]})
+        return True
+
     with tempfile.TemporaryDirectory(prefix="f0-oracle-") as work:
         for row in runtime_rows:
             if row.get("required", "yes") != "yes":
+                continue
+            if skipped_by_filter(row):
                 continue
             case_id = row["case_id"]
             case_dir = stage_case(row, work)
@@ -882,6 +895,8 @@ def cmd_oracle(args):
                 shutil.rmtree(case_dir, ignore_errors=True)
         for row in load_ledger("cross"):
             if row.get("required", "yes") != "yes":
+                continue
+            if skipped_by_filter(row):
                 continue
             case_id = row["case_id"]
             src_dir = os.path.join(FIXTURES_DIR, row["source_dir"])
@@ -955,6 +970,8 @@ def cmd_oracle(args):
         prev_idx = oracle_index()
         for row in load_ledger("suite"):
             if row.get("required", "yes") != "yes":
+                continue
+            if skipped_by_filter(row):
                 continue
             case_id = row["case_id"]
             if suite_manifest_digest(row) != row["manifest_sha256"]:
@@ -2524,6 +2541,7 @@ def main():
     mg.add_argument("inputs", nargs="+")
     o = sub.add_parser("oracle")
     o.add_argument("--force", action="store_true")
+    o.add_argument("--cases", default="")
     b = sub.add_parser("baseline")
     b.add_argument("--force", action="store_true")
     b.add_argument("--preserve-accepted", action="store_true")

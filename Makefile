@@ -40,7 +40,7 @@ manifest:
 	@$(EVAL) manifest
 
 oracle:
-	@$(EVAL) oracle $(if $(FORCE),--force,)
+	@$(EVAL) oracle $(if $(FORCE),--force,) $(if $(CASES),--cases '$(CASES)',)
 
 baseline:
 	@$(EVAL) baseline $(if $(FORCE),--force,) $(if $(PRESERVE_ACCEPTED),--preserve-accepted,)
