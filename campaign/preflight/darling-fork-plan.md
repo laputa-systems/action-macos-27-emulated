@@ -191,3 +191,19 @@ D4 side-by-side qualification harness added: `.github/workflows/f4-fork-runtime.
 `install-runtime: 'false'`, runs the selected frozen XSH and usr cases unchanged, uploads
 `f4-fork-xsh-<sha>-<run>` / `f4-fork-usr-<sha>-<run>` artifacts). Dispatched against fork run
 52177942234 / sha `9b3855cdec3f61121a343eafec53af89f92c960a`.
+
+### D4 first side-by-side result (run 52187330939, main `e3d7363`, fork runtime `9b3855c`)
+
+`f4-fork-runtime.yml` installed `darling-runtime-arm64-9b3855c…` into `/opt/darling` (compat dylib
+`c1053498…` as on main) and ran selected frozen cases on ubuntu-26.04-arm:
+`xsh.suite.rust.core_compat_extra.v1` pass_native 40+2 skipped; `xsh.suite.rust.fs_transfer.v1`
+pass_native 85/85; `xsh.suite.rust.xshi_cli.v1` pass_native 16/16;
+`usr.suite.hook_notices.v1` pass_usr; `usr.suite.library_bootstrap.v1` pass_usr — identical to the
+nightly runtime at `6fb6914` (matrix 52142550728). (Workflow fix on the way: the fork dev artifact
+stores the Mach-O image relative to the install root (`./libexec/darling/...`); the harness now
+detects that layout and extracts into `/opt/darling`; fork workflow `4b6e581` stores
+`./opt/darling/libexec/darling/...` like the nightly archives for the next build.)
+Next: run the remaining F4 cases on the fork runtime (`xshi_parity`, `integration`, crate `xsh`,
+`hook_release`) — the fork runtime contains upstream `20a5aba`'s per-user launchd fix, so D2
+(launchd shim retirement) and the `usr.suite.hook_release.v1` process-population question are
+testable there.
