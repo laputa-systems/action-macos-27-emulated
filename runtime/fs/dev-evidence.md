@@ -83,6 +83,25 @@ in `runtime/fs/darling-patch/README.md`; the compat source table is in
    resize_and_quits_with_restored_terminal` assertion passed standalone in
    1.36 s and in the container re-run, i.e. load-sensitive).
 
+9. **`xshi_parity` locale check and the missing-`C.UTF-8` locale index.**
+   After the PTY/env fixes, the remaining `xsh.suite.rust.xshi_parity.v1`
+   failures (368/377 in run 52119352005) all aborted in
+   `ptytest::TestEnv::hermetic_utf8("C.UTF-8")` with
+   `Utf8LocaleUnavailable`, because `locale_has_utf8` runs
+   `/usr/bin/locale -a` in the guest and Darling's Apple `locale` tool only
+   lists `/usr/share/locale` directories that carry every `LC_*` category
+   entry (the image's `C.UTF-8` directory only has a symlink to
+   `../UTF-8/LC_CTYPE`). Native macOS 27 `locale -a` lists `C.UTF-8`, `C`, and
+   `POSIX`. `src/locale.c` synthesizes the five missing category names when
+   the tool scans `/usr/share/locale/C.UTF-8`. In the dev container, the
+   parity test `builtins::bg_is_not_a_builtin` then ran the real PTY scenario
+   and failed on `bg: not found`: the Darling runtime image lacks macOS
+   `/usr/bin/bg` and `/usr/bin/fg` shell scripts (an image gap, upstream
+   proposal #11 in `runtime/fs/darling-patch/README.md`). The `scenarios::`
+   subset (149 real PTY parity scenarios) passed the first ~30 scenarios
+   (aliases, bracketed paste, cd, ctrl-c, etc.) before the container budget
+   ran out; the hosted runner run 52122825333 records the full per-ID result.
+
 ## Hosted runner runs (`f4-xsh-debug.yml`, ubuntu-26.04-arm)
 
 | run | lane SHA | case | outcome | note |
