@@ -7,7 +7,7 @@
 set -eu
 out=${1:?usage: fetch-darwin-cargo.sh <out-dir>}
 toolchain=1.100.1-aarch64-apple-darwin
-rustup toolchain install "$toolchain" --profile minimal --no-self-update >/dev/null
+rustup toolchain install "$toolchain" --profile minimal --no-self-update --force-non-host >/dev/null
 dir="${RUSTUP_HOME:-$HOME/.rustup}/toolchains/$toolchain"
 test -x "$dir/bin/cargo" || { echo "missing $dir/bin/cargo" >&2; exit 1; }
 test -x "$dir/bin/rustc" || { echo "missing $dir/bin/rustc" >&2; exit 1; }
