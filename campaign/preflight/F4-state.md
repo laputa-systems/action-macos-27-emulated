@@ -69,7 +69,8 @@ diagnostics at `3f28510` (runs 52139396592, 52141511634) and `89fb2da`/`74f38b4`
   pass_suite on 26.04 (24.04 flaked on oxish-client and xsh-root journal SIGSEGV).
 - `xsh.suite.rust.xshi_cli.v1` at `322b3b2`: the test binary crashed (rc 139, 0/16 run) because the
   `execenv.c` hdiutil routing called `compat_exfat_run_volume_tool` before `compat_exfat_resolve()`
-  had populated the exFAT reals (NULL deref); fixed in `74f38b4` (helpers resolve first).
+  had populated the exFAT reals (NULL deref); fixed in `74f38b4` (helpers resolve first) and
+  verified: run 52142488011 at `74f38b4` (compat `c1053498…`) is **pass_native 16/16**.
 - `usr.suite.hook_release.v1` 58/59 at `36427f2`+ : `mail::session::platform::tests::matches_ps_for_every_readable_process`
   fails with "only 3 processes were comparable". Guest evidence (run 52141511634): guest user is
   `uid=1001(runner)`; `ps -axo pid=,uid=,ppid=,lstart=,comm=` lists 22 Darling processes of which
