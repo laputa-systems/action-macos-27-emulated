@@ -9,6 +9,8 @@
   "kind": "cross_oracle",
   "oracle_epoch": "darwin27.3-26C62",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "out_path": "out/hello_build",
+  "run_argv": [],
   "schema": "action-macos-27.oracle-receipt.v1",
   "signal": null,
   "source_manifest_sha256": "902d8b2a0e38cb8c2d9697bbfe1d182c940d1e0ec24c1bbafa558285b1c485af",

@@ -193,3 +193,27 @@ workflows migrated yet; push harder on real downstream workloads.
 
 Result at F3 start: runtime required 52 + 4 outbound = **56** (`cli` 49, `packaging` 4,
 `services` 1, `swift` 2), host 14, cross 1 (→ 3 when the two cross cases are recorded), exclusions 8.
+
+## F3 checkpoint form — owner answers (verbatim, 2026-12-27)
+
+Relayed in Chief of Staff work request `12c1d24d-42b7-4de7-a2d0-e920bcd68326` (verbatim selections):
+
+1. "Approve the F3 closing set as drafted" (C cross-build, Mach-O validation, packaging, tar roundtrip,
+   real cross-built XSH executed under Darling and on the native Mac oracle).
+2. "Pin Zig as the initial cross-toolchain (subject to provenance verification)".
+3. "Approve expanded F3 scope including Rust→Darwin and XSH cross-build" — add Rust→Darwin
+   cross-compilation (cargo build scripts and proc-macro host/target separation, C deps via Zig, and
+   a real cross-built XSH release binary executed under Darling and on the native Mac oracle) to the
+   F3 closing set; a synthetic C project is insufficient.
+
+Recorded consequence: `campaign/approved.tsv` F3 `approved` (source updated with this request);
+`campaign/preflight/F3-closing-set.md` carries the expanded closing set (runtime `packaging.tar_roundtrip.v1`
++ outbound `cli.net.{dns_public,https_cert,https_badcert,download_pinned}.v1`; cross
+`build.c_project.hello.v1`, `build.rust_mixed_proc_macro.v1`, `build.xsh_release.v1`); Zig provenance pin in
+`toolchain/zig.lock.tsv` (verified 2026-12-27); Rust target pin in `toolchain/rust.lock.tsv`.
+
+Steering carried: (1) Rust cross-compilation drives F3; (2) the Darwin 27 compat dylib is transitional —
+convergence plan in `campaign/preflight/compat-convergence.md`, page-size claims limited to
+interposer-tracked mappings (`runtime/compat/scope.json`, receipts carry `compat_page_size_scope`);
+(3) genuine outbound networking cases admitted (`cli.net.*` outbound, unit F3-03).
+The Darling license-closure review remains the release blocker.

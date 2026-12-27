@@ -1,12 +1,29 @@
 #!/bin/sh
 # CC wrapper over the pinned Zig toolchain for the frozen Darwin 27 cross-build contract.
-# - Apple clang triples (-target arm64-apple-macos27.0) are rewritten to Zig's spelling
-#   (aarch64-macos.27.0); with no -target the wrapper targets aarch64-macos.27.0.
-# - -arch <x> is dropped: the Zig target already selects the architecture.
+# - Apple clang target spellings (-target arm64-apple-macos27.0, --target=arm64-apple-macosx,
+#   ...) are rewritten to Zig's spelling (aarch64-macos.27.0); with no target the wrapper
+#   targets aarch64-macos.27.0.
+# - -arch <x> / -arch=<x> is dropped: the Zig target already selects the architecture.
 # All other arguments (including linker flags passed by rustc) pass through unchanged.
 set -eu
 zig=${ZIG:-zig}
 target=${ZIG_TARGET:-aarch64-macos.27.0}
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+stubs="$here/darwin-stubs"
+
+normalize_target() {
+    case "$1" in
+        arm64-apple-macosx|arm64-apple-macos|aarch64-apple-macosx|aarch64-apple-macos)
+            printf '%s' aarch64-macos.27.0 ;;
+        arm64-apple-macos*)
+            printf 'aarch64-macos.%s' "${1#arm64-apple-macos}" ;;
+        aarch64-apple-macos*)
+            printf 'aarch64-macos.%s' "${1#aarch64-apple-macos}" ;;
+        *)
+            printf '%s' "$1" ;;
+    esac
+}
+
 count=$#
 i=0
 while [ "$i" -lt "$count" ]; do
@@ -14,33 +31,29 @@ while [ "$i" -lt "$count" ]; do
     shift
     i=$((i + 1))
     case "$arg" in
-        -target)
+        -target|--target)
             if [ "$i" -lt "$count" ]; then
-                t=$1
+                target=$(normalize_target "$1")
                 shift
                 i=$((i + 1))
-                case "$t" in
-                    arm64-apple-macos*)
-                        target="aarch64-macos.${t#arm64-apple-macos}"
-                        ;;
-                    aarch64-apple-macos*)
-                        target="aarch64-macos.${t#aarch64-apple-macos}"
-                        ;;
-                    *)
-                        target=$t
-                        ;;
-                esac
             fi
             ;;
-        -arch)
+        -target=*|--target=*)
+            target=$(normalize_target "${arg#*=}")
+            ;;
+        -arch|--arch)
             if [ "$i" -lt "$count" ]; then
                 shift
                 i=$((i + 1))
             fi
+            ;;
+        -arch=*|--arch=*)
             ;;
         *)
             set -- "$@" "$arg"
             ;;
     esac
 done
-exec "$zig" cc -target "$target" "$@"
+exec "$zig" cc -target "$target" \
+    -F "$stubs/System/Library/Frameworks" -L "$stubs/usr/lib" \
+    -Wl,-undefined,dynamic_lookup "$@"

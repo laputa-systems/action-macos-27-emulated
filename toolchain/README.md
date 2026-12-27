@@ -12,7 +12,9 @@ Apple SDK/sysroot/Xcode content. The initial toolchain is **Zig 0.17.1** (MIT), 
 | `zig.lock.tsv` | Pinned Zig release tag/version, license, official tarball URL, SHA-256 and byte size per architecture (`aarch64-linux` host, `aarch64-macos` oracle/dev). Both rows were verified 2026-12-27 by downloading the tarball and comparing size+SHA-256 with `ziglang.org/download/index.json`. |
 | `verify_zig.sh` | Downloads the pinned tarball for an architecture, verifies size+SHA-256 against `zig.lock.tsv`, extracts it. `sh toolchain/verify_zig.sh aarch64-linux <dest>`. |
 | `rust.lock.tsv` | Rust target pin for Rust-to-Darwin cross-compilation: `rust-std 1.100.1 aarch64-apple-darwin` archive URL and SHA-256 from `channel-rust-1.100.1.toml`, matching the runners' `rustc 1.100.1` (host receipt). |
-| `zigcc` | `CC` wrapper over `zig cc` implementing the frozen cross-build contract: build scripts pass an Apple clang triple (`-target arm64-apple-macos27.0`) and the wrapper rewrites it to Zig's triple (`aarch64-macos.27.0`); everything else passes through unchanged. |
+| `zigcc` | `CC` wrapper over `zig cc` implementing the frozen cross-build contract: build scripts pass an Apple clang triple (`-target arm64-apple-macos27.0`, `--target=arm64-apple-macosx`) and the wrapper rewrites it to Zig's triple (`aarch64-macos.27.0`), defaults to `aarch64-macos.27.0`, drops `-arch <x>`, and adds the link-only Darwin stubs (`-F`/`-L`/`-Wl,-undefined,dynamic_lookup`); everything else passes through unchanged. |
+| `darwin-stubs/` | Hand-written text TBD stubs (Security, CoreFoundation, libiconv; no Apple content) so the Linux-host linker can resolve the framework/library names Darwin programs link against. Symbols resolve at runtime from Darling's guest frameworks; the guest oracle comparison still fails any unresolved symbol. |
+| `setup_cross.sh` | Runner setup: verifies/installs Zig 0.17.1 via `zig.lock.tsv`, rustup 1.100.1 and the XSH-pinned nightly-2026-11-09 with `aarch64-apple-darwin`. Used by `.github/workflows/f1-qualify.yml`. |
 
 ## Provenance verification (done)
 
@@ -71,14 +73,36 @@ with target `aarch64-apple-darwin`, host `cc` (Ubuntu 15.2.0) for host-side crat
   linker/cc. The source's cargo config uses a sparse registry mirror
   (`crates.17166969.xyz`, reachable, HTTP 200). Full cross-build run is the next F3-01/F3-02 step.
 
-## F3-01 remaining work (F3-01 is claimed; this directory is its start)
+## XSH release cross-build evidence (dev container, 2026-12-27)
 
-1. Run `verify_zig.sh` on the hosted runners (or the evaluator's toolchain setup step) and pin the
-   `rust-std 1.100.1 aarch64-apple-darwin` archive install (verify against `rust.lock.tsv`) in the
-   evaluator/action path.
-2. Run `toolchain/xsh-cross-build.sh` against a clean checkout of the pinned `workload-xsh`
-   reference on Linux arm64, record the artifact hash and run it under Darling and on the native Mac
-   oracle (F3-02 adds the cross oracle receipts and `cross.tsv` rows for `build.xsh_release.v1` and
-   `build.rust_mixed_proc_macro.v1`).
-3. Add the evaluator's candidate cross path (build with pinned toolchain, verify ARM64 Mach-O, run
-   in guest, negative controls) and the packaging/outbound fixes (F3-02, F3-03).
+`toolchain/xsh-cross-build.sh` (and the committed `campaign/cases/fixtures/buildxsh/build.sh`, which
+verifies the pinned `xsh-src.tar.gz` archive sha256 `48f54813…` and uses the same recipe) built the
+pinned `laputa-systems/xsh@cbfcff17…` release binary on Linux arm64:
+
+- Zig 0.17.1 as linker/cc (`zigcc`), rust nightly-2026-11-09 (from `rust-toolchain.toml`) with target
+  `aarch64-apple-darwin`, cargo registry mirror reachable; `cargo build --release --locked --target
+  aarch64-apple-darwin -p xsh --bin xsh` finished rc 0.
+- Artifact: 51,946,960-byte `Mach-O 64-bit arm64 executable` (`target/aarch64-apple-darwin/release/xsh`).
+- Run in the dev Darling guest through the loader with `workload.xsh` (the frozen XSH fs workload
+  script): output matched the Mac oracle receipt byte-exact (`write_read=true`, `alpha_size=16`,
+  `binary_len=4 binary_matches=true`, `symlink_read=true`, rename/children/dangling lines).
+- Link stubs: the final link needed `-framework Security -framework CoreFoundation -liconv`; Zig has
+  only `libSystem.tbd`, so `toolchain/darwin-stubs` provides text TBD stubs with no Apple content.
+- Mac oracle receipt: `campaign/cases/oracle/build.xsh_release.v1.json` (native nightly build on the
+  Mac oracle, `run_argv ["./out/workload.xsh"]`, artifact sha256 `ade0f7b1…`).
+
+## Open F3-01/F3-02 items
+
+1. First hosted qualification run at the integration SHA: confirm `toolchain/setup_cross.sh` works on
+   `ubuntu-24.04-arm`/`ubuntu-26.04-arm` and the three cross cases (`build.c_project.hello.v1`,
+   `build.rust_mixed_proc_macro.v1`, `build.xsh_release.v1`) build + run in the guest byte-exact.
+   Candidate cross results are evaluated by `tools/eval/run.py check --suite cross` (build with
+   `toolchain/zigcc`, verify ARM64 Mach-O, run under the launcher, compare receipts, record artifact
+   digest before/after); the reported `pass_cross` results must be validated by the coordinator's
+   ratchet (`make ratchet --update`) before acceptance.
+2. Packaging `packaging.tar_roundtrip.v1` root cause: `pkg_probe.c` wrote `write(fd, pad, 1024)`
+   into a 512-byte `pad` buffer, so the trailing 512 zero bytes came from uninitialized stack
+   (nondeterministic between macOS and Darling); fix the fixture to two 512-byte writes and re-record
+   its oracle receipt in the next epoch change (F3-02).
+3. F3-03 outbound networking: `cli.net.*` (DNS non-localhost, HTTPS, cert validation, pinned
+   download) still need a working guest resolver/trust path.

@@ -15,6 +15,7 @@ import os
 import re
 import shlex
 import shutil
+import struct
 import signal
 import subprocess
 import sys
@@ -110,6 +111,42 @@ CROSS_COLUMNS = [
     "required",
     "notes",
 ]
+CROSS_OPTIONAL_DEFAULTS = {
+    "out_path": "out/hello_build",
+    "run_argv_json": "[]",
+    "run_aux_files": "",
+    "build_timeout_sec": "120",
+    "run_timeout_sec": "30",
+}
+
+
+def cross_opt(row, key):
+    value = (row.get(key) or "").strip()
+    return value if value else CROSS_OPTIONAL_DEFAULTS[key]
+
+
+def cross_run_argv(row):
+    raw = cross_opt(row, "run_argv_json")
+    argv = json.loads(raw) if raw else []
+    if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
+        raise EvalError(f"{row.get('case_id')}: run_argv_json must be a list of strings")
+    return argv
+
+
+def artifact_kind(path):
+    with open(path, "rb") as handle:
+        header = handle.read(32)
+    if header[:4] == b"\x7fELF":
+        return "elf"
+    if len(header) >= 32 and header[:4] == MACHO_MAGIC_64_LE:
+        cputype = struct.unpack("<I", header[4:8])[0]
+        filetype = struct.unpack("<I", header[12:16])[0]
+        if cputype == 0x0100000C and filetype == 2:
+            return "macho_arm64"
+        return "macho_other"
+    return "other"
+
+
 EXCLUSION_COLUMNS = [
     "case_id",
     "profile",
@@ -531,11 +568,15 @@ def cmd_oracle(args):
                 benv["CC"] = "clang"
                 benv["TARGET"] = "arm64-apple-macos27.0"
                 benv.pop("SDKROOT", None)
-                binres = run_process(rendered, build_dir, benv, b"", 120)
+                binres = run_process(rendered, build_dir, benv, b"", float(cross_opt(row, "build_timeout_sec")))
                 if binres["timed_out"] or binres["rc"] != 0:
                     raise EvalError(f"{case_id}: oracle cross build failed rc={binres['rc']} {binres['stderr'][-300:]}")
-                out_bin = os.path.join(build_dir, "out", "hello_build")
-                runres = run_process([out_bin], build_dir, {}, b"", 30)
+                out_rel = cross_opt(row, "out_path").replace("\\", "/")
+                out_bin = os.path.join(build_dir, out_rel)
+                if not os.path.isfile(out_bin) or artifact_kind(out_bin) != "macho_arm64":
+                    raise EvalError(f"{case_id}: oracle cross artifact missing or not ARM64 Mach-O: {out_rel}")
+                run_argv = cross_run_argv(row)
+                runres = run_process([out_bin] + run_argv, build_dir, {}, b"", float(cross_opt(row, "run_timeout_sec")))
                 if runres["timed_out"]:
                     raise EvalError(f"{case_id}: oracle cross artifact timed out")
                 es = split_exit_signal(runres["rc"], [])
@@ -547,6 +588,8 @@ def cmd_oracle(args):
                     "oracle_identity_sha256": ident_sha,
                     "source_manifest_sha256": manifest_sha,
                     "build_argv": build_argv,
+                    "out_path": out_rel,
+                    "run_argv": run_argv,
                     "exit_code": es["exit_code"],
                     "signal": es["signal"],
                     "stdout_sha256": sha256_bytes(runres["stdout"]),
@@ -706,6 +749,9 @@ def compare_with_oracle(receipt, result, normalize, case_id):
 def candidate_command(launcher, row):
     env_items = sorted(oracle_env(row).items())
     cmd = [launcher, "run"]
+    timeout_sec = (row.get("timeout_sec") or "").strip()
+    if timeout_sec:
+        cmd += ["--timeout", str(max(1, int(float(timeout_sec))))]
     for k, v in env_items:
         cmd += ["--env", f"{k}={v}"]
     cmd += ["--"] + fixture_argv(row)
@@ -820,11 +866,15 @@ def check_cross_oracle(row, work):
         benv["CC"] = "clang"
         benv["TARGET"] = "arm64-apple-macos27.0"
         benv.pop("SDKROOT", None)
-        binres = run_process(rendered, build_dir, benv, b"", 120)
+        binres = run_process(rendered, build_dir, benv, b"", float(cross_opt(row, "build_timeout_sec")))
         if binres["timed_out"] or binres["rc"] != 0:
             return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": f"oracle cross build failed rc={binres['rc']}", "delegated": False}
-        out_bin = os.path.join(build_dir, "out", "hello_build")
-        runres = run_process([out_bin], build_dir, {}, b"", 30)
+        out_rel = cross_opt(row, "out_path").replace("\\", "/")
+        out_bin = os.path.join(build_dir, out_rel)
+        if not os.path.isfile(out_bin) or artifact_kind(out_bin) != "macho_arm64":
+            return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": "oracle cross artifact missing or not ARM64 Mach-O", "delegated": False}
+        run_argv = cross_run_argv(row)
+        runres = run_process([out_bin] + run_argv, build_dir, {}, b"", float(cross_opt(row, "run_timeout_sec")))
         if runres["timed_out"]:
             return {"case_id": case_id, "status": "reference_failure", "target": "oracle", "error": "oracle cross artifact timed out", "delegated": False}
         es = split_exit_signal(runres["rc"], [])
@@ -846,6 +896,115 @@ def check_cross_oracle(row, work):
             "delegated": False,
             "error": "" if ok else "cross oracle replay differs from receipt",
         }
+    finally:
+        shutil.rmtree(build_dir, ignore_errors=True)
+
+
+def check_cross_candidate(row, args, oracle_entry, oracle_rec, work, results):
+    case_id = row["case_id"]
+    base = {
+        "case_id": case_id,
+        "target": "candidate",
+        "kind": "cross",
+        "contract_sha256": sha256_bytes(row["oracle_receipt"].encode()),
+        "source_manifest_sha256": row["source_manifest_sha256"],
+        "oracle_receipt_sha256": oracle_entry["sha256"],
+        "delegated": False,
+    }
+    src_dir = os.path.join(FIXTURES_DIR, row["source_dir"])
+    if tree_digest(src_dir) != row["source_manifest_sha256"]:
+        results.append(dict(base, status="reference_failure", error="cross source manifest hash mismatch"))
+        return
+    build_dir = tempfile.mkdtemp(prefix="cross-cand-", dir=work)
+    try:
+        shutil.copytree(src_dir, os.path.join(build_dir, "src"))
+        build_argv = json.loads(row["build_argv_json"]) if row["build_argv_json"] else []
+        rendered = [a.replace("{build_dir}", build_dir) for a in build_argv]
+        benv = dict(os.environ)
+        benv["CC"] = os.path.join(ROOT, "toolchain", "zigcc")
+        benv["TARGET"] = "arm64-apple-macos27.0"
+        benv.pop("SDKROOT", None)
+        build_timeout = float(cross_opt(row, "build_timeout_sec"))
+        binres = run_process(rendered, build_dir, benv, b"", build_timeout)
+        if binres["timed_out"] or binres["rc"] != 0:
+            results.append(dict(base, status="incorrect", error=f"cross_build_failed rc={binres['rc']} timed_out={binres['timed_out']}", build_stderr_tail=binres["stderr"][-400:].decode("utf-8", "replace")))
+            return
+        out_rel = cross_opt(row, "out_path").replace("\\", "/")
+        if out_rel.startswith("/") or ".." in out_rel.split("/"):
+            results.append(dict(base, status="incorrect", error="cross_artifact_path_invalid"))
+            return
+        out_bin = os.path.join(build_dir, out_rel)
+        if not os.path.isfile(out_bin):
+            results.append(dict(base, status="incorrect", error="cross_artifact_missing"))
+            return
+        kind = artifact_kind(out_bin)
+        artifact_sha = sha256_file(out_bin)
+        if kind != "macho_arm64":
+            results.append(dict(base, status="incorrect", error=f"cross_artifact_not_macho_arm64 ({kind})", artifact_sha256=artifact_sha, artifact_macho_verified=False))
+            return
+        run_argv = cross_run_argv(row)
+        run_timeout = float(cross_opt(row, "run_timeout_sec"))
+        case_dir = tempfile.mkdtemp(prefix="cross-guest-", dir=work)
+        try:
+            staged_bin = os.path.join(case_dir, out_rel)
+            os.makedirs(os.path.dirname(staged_bin), exist_ok=True)
+            shutil.copyfile(out_bin, staged_bin)
+            os.chmod(staged_bin, 0o755)
+            for rel in [p for p in cross_opt(row, "run_aux_files").split(";") if p]:
+                src = os.path.join(build_dir, rel)
+                dst = os.path.join(case_dir, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+            env = {
+                "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+                "HOME": case_dir,
+                "TMPDIR": os.path.join(case_dir, "tmp"),
+                "LANG": "C.UTF-8",
+            }
+            os.makedirs(env["TMPDIR"], exist_ok=True)
+            cmd = [args.launcher, "run", "--timeout", str(int(run_timeout)), "--", "./" + out_rel] + run_argv
+            started = time.monotonic()
+            try:
+                result = run_process(cmd, case_dir, env, b"", run_timeout + 30.0)
+            except OSError as exc:
+                results.append(dict(base, status="incorrect", error=f"launcher_error: {exc}", artifact_sha256=artifact_sha, artifact_macho_verified=True))
+                return
+            problems, es, out_sha, err_sha = compare_with_oracle(oracle_rec, result, [], case_id)
+            staged_after = sha256_file(staged_bin) if os.path.exists(staged_bin) else "missing"
+            entry = dict(
+                base,
+                status=STATUS_CROSS_PASS,
+                exit_code=es["exit_code"],
+                signal=es["signal"],
+                stdout_sha256=out_sha,
+                stderr_sha256=err_sha,
+                stdout_len=len(result["stdout"]),
+                stderr_len=len(result["stderr"]),
+                artifact_sha256=artifact_sha,
+                artifact_size=os.path.getsize(out_bin),
+                artifact_macho_verified=True,
+                artifact_sha256_after=staged_after,
+                compat_sha256=compat_digest(),
+                compat_page_size_scope=compat_scope(),
+                build_duration_ms=binres["duration_ms"],
+                duration_ms=round((time.monotonic() - started) * 1000.0 + binres["duration_ms"], 3),
+                error="",
+            )
+            if result["timed_out"]:
+                entry["status"] = "incorrect"
+                entry["error"] = "timeout"
+            elif staged_after != artifact_sha:
+                entry["status"] = "incorrect"
+                entry["error"] = "artifact_modified_or_substituted"
+            elif problems:
+                entry["status"] = "incorrect"
+                entry["error"] = "; ".join(problems)
+            if entry["status"] != STATUS_CROSS_PASS:
+                entry["stdout_preview"] = result["stdout"][:400].decode("utf-8", "replace")
+                entry["stderr_preview"] = result["stderr"][:400].decode("utf-8", "replace")
+            results.append(entry)
+        finally:
+            shutil.rmtree(case_dir, ignore_errors=True)
     finally:
         shutil.rmtree(build_dir, ignore_errors=True)
 
@@ -1000,15 +1159,18 @@ def cmd_check(args):
                 else:
                     if row["required"] != "yes":
                         continue
-                    results.append(
-                        {
-                            "case_id": case_id,
-                            "status": "blocked",
-                            "target": "candidate",
-                            "error": "cross_toolchain_not_qualified",
-                            "delegated": False,
-                        }
-                    )
+                    entry = oracle_idx.get(case_id)
+                    if entry is None:
+                        results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "missing oracle receipt", "delegated": False})
+                        continue
+                    receipt, receipt_sha = load_oracle_receipt(case_id)
+                    if receipt_sha != entry["sha256"]:
+                        results.append({"case_id": case_id, "status": "reference_failure", "target": "candidate", "error": "oracle receipt hash mismatch", "delegated": False})
+                        continue
+                    if not args.launcher:
+                        results.append({"case_id": case_id, "status": "blocked", "target": "candidate", "error": "no_backend", "delegated": False})
+                        continue
+                    check_cross_candidate(row, args, entry, receipt, work, results)
     selected_ids = [r["case_id"] for r in results]
     if len(selected_ids) != len(set(selected_ids)):
         raise EvalError("duplicate case IDs selected")
@@ -1095,6 +1257,33 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
         return False, "cross source manifest digest mismatch"
     if res.get("delegated"):
         return False, "delegated result cannot count as pass"
+    entry = oracle_idx.get(case_id)
+    if not entry or res.get("oracle_receipt_sha256") != entry["sha256"]:
+        return False, "forged receipt: oracle receipt hash mismatch"
+    if res.get("artifact_macho_verified") is not True:
+        return False, "cross artifact is not verified ARM64 Mach-O"
+    asha = res.get("artifact_sha256")
+    if not isinstance(asha, str) or not re.fullmatch(r"[0-9a-f]{64}", asha):
+        return False, "cross artifact digest missing"
+    if res.get("artifact_sha256_after") != asha:
+        return False, "cross artifact modified or substituted"
+    if res.get("compat_sha256") != compat_digest():
+        return False, "compat library digest mismatch"
+    receipt, receipt_sha = load_oracle_receipt(case_id)
+    if receipt_sha != entry["sha256"]:
+        return False, "oracle receipt tampered"
+    if res.get("stdout_sha256") != receipt["stdout_sha256"]:
+        return False, "forged result: stdout hash differs from oracle"
+    if res.get("stderr_sha256") != receipt["stderr_sha256"]:
+        return False, "forged result: stderr hash differs from oracle"
+    if res.get("error"):
+        return False, f"result carries error: {res.get('error')}"
+    if res.get("signal") is not None:
+        es = {"exit_code": None, "signal": res.get("signal")}
+    else:
+        es = {"exit_code": res.get("exit_code"), "signal": None}
+    if es["exit_code"] != receipt["exit_code"] or es["signal"] != receipt["signal"]:
+        return False, "forged result: exit/signal differs from oracle"
     return True, ""
 
 
@@ -1514,6 +1703,17 @@ def cmd_preflight(args):
         check(os.path.isdir(src_dir), f"{cid}: cross source dir missing")
         if os.path.isdir(src_dir):
             check(tree_digest(src_dir) == row["source_manifest_sha256"], f"{cid}: cross source manifest hash mismatch")
+        out_rel = cross_opt(row, "out_path").replace("\\", "/")
+        check(not out_rel.startswith("/") and ".." not in out_rel.split("/"), f"{cid}: cross out_path must be relative inside the build dir")
+        try:
+            cross_run_argv(row)
+        except EvalError as exc:
+            check(False, str(exc))
+        for key in ("build_timeout_sec", "run_timeout_sec"):
+            try:
+                check(float(cross_opt(row, key)) > 0, f"{cid}: {key} must be positive")
+            except ValueError:
+                check(False, f"{cid}: {key} must be a number")
         entry = idx.get(cid)
         if entry:
             rec_path = os.path.join(ROOT, entry["receipt"])

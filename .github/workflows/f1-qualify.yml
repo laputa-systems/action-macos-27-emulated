@@ -47,6 +47,10 @@ jobs:
         with:
           profile: ${{ inputs.profile }}
 
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
       - name: Record host facts
         shell: sh
         run: python3 runtime/manifest/manifest_tool.py facts --out facts.json
