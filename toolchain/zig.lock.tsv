@@ -1,0 +1,3 @@
+arch	version	license	url	sha256	size_bytes	verified
+aarch64-linux	0.17.1	MIT	https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz	a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795	52977364	2026-12-27 download+sha256 against ziglang.org/download/index.json
+aarch64-macos	0.17.1	MIT	https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz	75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d	54001240	2026-12-27 download+sha256 against ziglang.org/download/index.json

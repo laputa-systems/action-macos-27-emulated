@@ -1,0 +1,7 @@
+{
+  "schema": "action-macos-27.compat-scope.v1",
+  "page_size_scope": "partial-tracked-mappings-v1",
+  "page_size_virtualization": "16 KiB guest page semantics are enforced only for address ranges created through the compat mmap interposer; host pages remain 4 KiB and mappings created before the layer loads or through other interfaces keep host 4 KiB behavior",
+  "transitional": true,
+  "convergence_plan": "campaign/preflight/compat-convergence.md"
+}

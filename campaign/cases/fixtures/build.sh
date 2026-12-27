@@ -42,6 +42,7 @@ compile dylib_dlopen
 compile svc_probe
 compile identity_alias_probe
 compile pagesize_probe
+compile net_public_probe
 compile hang_probe
 
 "$cc" -target "$target" -O2 -Wall -Wextra -dynamiclib \

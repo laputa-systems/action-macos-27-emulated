@@ -24,6 +24,10 @@ cli.macho.stdin_hash_binary.v1	campaign/cases/oracle/cli.macho.stdin_hash_binary
 cli.macho.stdin_hash_empty.v1	campaign/cases/oracle/cli.macho.stdin_hash_empty.v1.json	182d361cbf5e988a41eb6e5ca41447a09258c337894d6d9112b715d548dccd02	darwin27.3-26C62
 cli.macho.stdio_binary.v1	campaign/cases/oracle/cli.macho.stdio_binary.v1.json	23e06e9b42b09c1b8e0ef6e02661ddf677264dbd2dfe19e78690654a8cc3cef2	darwin27.3-26C62
 cli.net.dns_localhost.v1	campaign/cases/oracle/cli.net.dns_localhost.v1.json	70af1ef36b537cb1b2841f5d98c02c9c2d2294c6f40c29912756660a422ca2bd	darwin27.3-26C62
+cli.net.dns_public.v1	campaign/cases/oracle/cli.net.dns_public.v1.json	1fb5e5327202b597ecf5de6e8cad0c7d582f92a0927e7696a4bd91b4da4cea78	darwin27.3-26C62
+cli.net.download_pinned.v1	campaign/cases/oracle/cli.net.download_pinned.v1.json	f3ed01523e32d649e51c3eaf8e8df8f3fad7168de13b3d39190e8ba3086b9a3c	darwin27.3-26C62
+cli.net.https_badcert.v1	campaign/cases/oracle/cli.net.https_badcert.v1.json	1ac21b65e81eff04b319681a20548dc7ea2c7fa6535a5f24a38663398b7bcb30	darwin27.3-26C62
+cli.net.https_cert.v1	campaign/cases/oracle/cli.net.https_cert.v1.json	90a5b44aaf6c6a31d9340fb3c4706ac223577b3d39ab5f07736a6dc632ef87f2	darwin27.3-26C62
 cli.net.tcp_loopback.v1	campaign/cases/oracle/cli.net.tcp_loopback.v1.json	71d7370701b98020804dca9fccdfc5873b94d9ce0ba1ea3c516eb939554f055f	darwin27.3-26C62
 cli.net.unix_socket.v1	campaign/cases/oracle/cli.net.unix_socket.v1.json	7797d3a1687d5830cef605f2fd06f0315a04315bc3e0a9f5969000b9e3716bad	darwin27.3-26C62
 cli.pagesize.file_mmap_tail.v1	campaign/cases/oracle/cli.pagesize.file_mmap_tail.v1.json	91cc9dff258501e8319f21e5c0a5afa8c60d6f77aa087448de20c26c3a87ca8f	darwin27.3-26C62

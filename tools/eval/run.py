@@ -246,6 +246,17 @@ def compat_digest():
     return actual
 
 
+def compat_scope():
+    path = os.path.join(COMPAT_DIR, "scope.json")
+    if not os.path.exists(path):
+        raise EvalError(f"missing compat scope record: {rel_to_root(path)}")
+    with open(path, "r", encoding="utf-8") as f:
+        doc = json.load(f)
+    if not isinstance(doc, dict) or not isinstance(doc.get("page_size_scope"), str):
+        raise EvalError("compat scope record is malformed")
+    return doc["page_size_scope"]
+
+
 def evaluator_digest():
     parts = []
     for path in EVALUATOR_FILES:
@@ -756,6 +767,7 @@ def check_runtime_candidate(row, args, oracle_entry, oracle_rec, work, results):
             "fixture_sha256_after": after_sha,
             "duration_ms": result["duration_ms"],
             "compat_sha256": compat_digest(),
+            "compat_page_size_scope": compat_scope(),
             "error": "",
             "delegated": False,
         }
@@ -1612,6 +1624,7 @@ def cmd_info(args):
                 "fixtures_manifest_sha256": manifest_digest(),
                 "evaluator_sha256": evaluator_digest(),
                 "compat_sha256": compat_digest(),
+                "compat_page_size_scope": compat_scope(),
             },
             indent=2,
             sort_keys=True,

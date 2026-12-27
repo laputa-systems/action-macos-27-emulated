@@ -1,0 +1,33 @@
+#!/bin/sh
+# CC wrapper over the pinned Zig toolchain for the frozen cross-build contract.
+# build.sh passes an Apple clang triple (-target arm64-apple-macos27.0); Zig expects
+# its own triple spelling (aarch64-macos.27.0). All other arguments pass through.
+set -eu
+zig="${ZIG:-zig}"
+args=""
+set -- "$@"
+count=$#
+i=0
+while [ "$i" -lt "$count" ]; do
+    arg="$1"
+    shift
+    i=$((i + 1))
+    if [ "$arg" = "-target" ] && [ "$i" -lt "$count" ]; then
+        tgt="$1"
+        shift
+        i=$((i + 1))
+        case "$tgt" in
+            arm64-apple-macos*)
+                ver="${tgt#arm64-apple-macos}"
+                exec "$zig" cc -target "aarch64-macos.$ver" "$@"
+                ;;
+            aarch64-apple-macos*)
+                ver="${tgt#aarch64-apple-macos}"
+                exec "$zig" cc -target "aarch64-macos.$ver" "$@"
+                ;;
+        esac
+        exec "$zig" cc -target "$tgt" "$@"
+    fi
+    set -- "$@" "$arg"
+done
+exec "$zig" cc "$@"

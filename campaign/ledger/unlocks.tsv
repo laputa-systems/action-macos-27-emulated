@@ -12,3 +12,4 @@ F2-02	cli.process.*;cli.signal.*	process, PTY/termios and signals
 F2-05	cli.net.*;cli.identity.alias_policy.v1	sockets, DNS localhost, identity aliasing
 F2-06	cli.macho.abi_calls.v1;cli.macho.arm64e_pac.v1;cli.xsh.*	integrated ABI set, XSH smoke and XSH workloads
 F2-07	cli.xsh.*	XSH prebuilt smoke and workloads; causal split from F2-06
+F3-03	cli.net.dns_public.v1;cli.net.https_*.v1;cli.net.download_*.v1	outbound networking: DNS non-localhost, HTTPS, cert validation, dependency download

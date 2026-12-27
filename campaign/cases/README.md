@@ -67,3 +67,24 @@ owner decision).
 Counts at F2: runtime required **52** (`cli` 45, `packaging` 4, `services` 1, `swift` 2), host
 required 14, cross required 1, exclusions 8 (7 F0 native residuals + 1 identity policy exclusion).
 Oracle epoch unchanged: `darwin27.3-26C62`.
+
+## Epoch record — F3 corpus change (principal-directed, request 14583b30 / principal review 6e41e7af)
+
+Corpus digest: `f319aa37…` (F2) → F3 epoch with outbound networking cases (see `campaign/baseline/baseline.json`
+for the current `corpus_sha256`). Approval: principal opinion 3 in `campaign/preflight/owner-decisions.md`
+("Add explicit F3/F5 cases for DNS (non-localhost), HTTPS, cert validation and dependency download").
+
+Added (profile `cli`, gate `F3`, required, `requires_network=outbound`, fixture `bin/net_public_probe` from
+`src/net_public_probe.c`, oracle receipts recorded on the macOS oracle host 2026-12-27):
+- `cli.net.dns_public.v1` — non-localhost `getaddrinfo("github.com")` plus `AI_NUMERICHOST` checks;
+- `cli.net.https_cert.v1` — HTTPS GET `https://github.com/` with system trust (status 200, ssl verify 0);
+- `cli.net.https_badcert.v1` — certificate validation must reject `wrong.host.badssl.com` (curl exit 60);
+- `cli.net.download_pinned.v1` — download the pinned XSH release binary (23,699,056 B, sha256 `0db586ff…`)
+  in the guest and verify length+SHA-256 with CommonCrypto.
+
+Planned cross-profile cases (specified in `campaign/preflight/F3-closing-set.md`; added to `cross.tsv`
+with oracle receipts by F3-02): `build.rust_mixed_proc_macro.v1`, `build.xsh_release.v1`.
+
+Counts at F3 start: runtime required **56** (`cli` 49, `packaging` 4, `services` 1, `swift` 2), host
+required 14, cross required 1 (→ 3 with the two planned cross cases), exclusions 8. Oracle epoch
+unchanged: `darwin27.3-26C62`.

@@ -705,6 +705,30 @@ def _receipt_status(host_qualified, runtime_usable, action_sha, pending_runtime)
     return "pending_runtime_build" if pending_runtime else "built_runtime"
 
 
+def compat_receipt_block():
+    compat_dir = os.path.join(REPO_ROOT, "runtime", "compat")
+    sha_file = os.path.join(compat_dir, "binary.sha256")
+    scope_file = os.path.join(compat_dir, "scope.json")
+    block = {"transitional": True, "page_size_scope": "unknown", "sha256": None}
+    try:
+        with open(sha_file, "r", encoding="utf-8") as handle:
+            fields = handle.read().split()
+        if fields:
+            block["sha256"] = fields[0]
+    except OSError:
+        pass
+    try:
+        with open(scope_file, "r", encoding="utf-8") as handle:
+            scope = json.load(handle)
+        if isinstance(scope, dict) and isinstance(scope.get("page_size_scope"), str):
+            block["page_size_scope"] = scope["page_size_scope"]
+            if isinstance(scope.get("page_size_virtualization"), str):
+                block["page_size_virtualization"] = scope["page_size_virtualization"]
+    except (OSError, ValueError):
+        pass
+    return block
+
+
 def cmd_receipt(args):
     _ensure_modules(need_manifest=True)
     runtime_root = resolve_runtime_root(args.runtime_root)
@@ -761,6 +785,7 @@ def cmd_receipt(args):
     receipt["host_facts_source"] = facts_meta
     receipt["eval_marker"] = provenance.get("marker")
     receipt["fallback_count"] = 0
+    receipt["compat"] = compat_receipt_block()
     receipt["receipt_digest"] = manifest_tool.compute_receipt_digest(receipt)
     if host_qualified and runtime_usable and action_sha is not None:
         errors = manifest_tool.validate_receipt_doc(receipt, manifest=manifest)

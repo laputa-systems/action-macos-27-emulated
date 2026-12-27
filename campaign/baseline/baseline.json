@@ -69,7 +69,7 @@
     ]
   },
   "candidate_sha": null,
-  "corpus_sha256": "f319aa37004483d6d7f9c63c513f96c196a1dc8a631bdbde8d5f1d8934d7f245",
+  "corpus_sha256": "f4ad1c845ea4c2d6bdbf9a4bce32e3b8be1073e2dee4ae6a0c5e99cd6dc757da",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1"
@@ -116,6 +116,10 @@
         "cli.macho.stdin_hash_empty.v1",
         "cli.macho.stdio_binary.v1",
         "cli.net.dns_localhost.v1",
+        "cli.net.dns_public.v1",
+        "cli.net.download_pinned.v1",
+        "cli.net.https_badcert.v1",
+        "cli.net.https_cert.v1",
         "cli.net.tcp_loopback.v1",
         "cli.net.unix_socket.v1",
         "cli.pagesize.file_mmap_tail.v1",
@@ -154,10 +158,10 @@
     }
   },
   "epoch": "darwin27.3-26C62",
-  "evaluator_sha256": "d71c2e1e3307cbec764b90536d759a9ebce5010b15ae229b3d8d4f87f3bea3e9",
-  "fixtures_manifest_sha256": "8b412b1cbd484ab748beb8d9dd018c0ec6356c8f36f9759f8f4d51d51a5e624b",
+  "evaluator_sha256": "11ae3e60b0b952fd921dbc19a10a4569df3a7b7d7cce01f486a23be6f3b1c094",
+  "fixtures_manifest_sha256": "1cf57665b4c7837d987a001cc36ab5dcf06db00d17afa164e747329c5e230407",
   "generated_by": "tools/eval/run.py",
   "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
-  "oracle_index_sha256": "823ad027815fc55b1fb5d0010d87a0749f0cd41373259a61120267c7aae43369",
+  "oracle_index_sha256": "a38f61aa4ecc4dbea15f6208a7b894ddb5bb7f30c3e33294040ce16fd68f2503",
   "schema": "action-macos-27.baseline.v1"
 }
