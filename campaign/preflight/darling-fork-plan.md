@@ -125,3 +125,12 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   loader's `/opt/darling` runtime root needs either a `-DCMAKE_INSTALL_PREFIX=/opt/darling`
   rebuild or a relocation step, and a matching Mach-O side image from the same fork commit is
   still required before any runtime qualification (D1b/D4).
+- Fork `8d48384d4c92ba29ffee2a65d99aa948201aac44` adds `.github/workflows/laputa-macho.yml`
+  (fleet tools via buildlib/kache shims, debian/control build deps, full recursive submodule fetch
+  with upstream URL rewrite + `GIT_LFS_SKIP_SMUDGE=1`, CMake `-DCMAKE_INSTALL_PREFIX=/opt/darling`
+  (non-Debian packaging, so the installed layout is `/opt/darling/...` like the recorded nightly
+  archives), `COMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs`, Mach-O ON, `cmake --install`
+  into a DESTDIR stage, split into `darling-macho.tar.xz` (`libexec/darling`) and
+  `darling-host-arm64.tar.xz` (rest of `/opt/darling`), manifests + sha256, artifact
+  `darling-runtime-arm64-<sha>`). D1b attempt dispatched: run 52165562271 (ubuntu-26.04-arm,
+  300-min timeout). Pin advanced to `8d48384d4c92`.
