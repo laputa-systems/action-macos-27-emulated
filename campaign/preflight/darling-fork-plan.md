@@ -143,3 +143,14 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   icu and swift before configuring`): install `git-lfs`, add the LFS cache restore and
   `git -C src/external/icu lfs pull` / `git -C src/external/swift lfs pull` steps; pin advanced
   to `4ed89c2`. Attempt 2 re-dispatched.
+- D1b attempt 2 (run 52168402511 at `4ed89c2`): LFS pull worked; Configure passed; **Build** failed
+  at 3% in `src/external/swift` `OpenSwiftUIAliasLists`/`OpenSwiftUIiOSAliasLists`: swiftc batch
+  compile left no depfile (`src/external/swift/swift-objects/Darwin.arm64/0.d` missing; no swiftc
+  error line in the log — the compile died, most likely memory exhaustion: 16 GB runner, `-j4`,
+  several swiftc batch jobs plus the C/C++ build at once, and no compiler cache across runs,
+  unlike upstream's `tools/debian/make-deb`, which runs on a 320-min timeout with a 10 GB ccache
+  restore/save).
+- Fix on fork master `eaef3b3841fa9757fda977f233b9f6cb7858b13d` (`ci: add swap and persistent
+  Kache store to the runtime build`): 12 GB swap file before Configure, `actions/cache` for the
+  Kache store (`$RUNNER_TEMP/darling-kache`, save even on failure), job timeout 340 min; pin
+  advanced to `eaef3b3`. Attempt 3 re-dispatched.
