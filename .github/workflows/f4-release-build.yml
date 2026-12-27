@@ -1,0 +1,54 @@
+name: F4 release artifact build
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  release_build:
+    name: F4 release build (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Build, audit and package the strict release artifact
+        shell: sh
+        env:
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          python3 qualification/release/run-case.py --case xsh.release.pipeline.v1 \
+            --target candidate \
+            --work-dir .work/tmp/release-build \
+            --out "release-pipeline-$RUNNER_LABEL.json"
+
+      - name: Upload release artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-release-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            release-pipeline-${{ matrix.runner }}.json
+            .work/tmp/release-build/build.log
+            .work/tmp/release-build/closure-*.json
+            .work/tmp/release-build/src/dist/*
+            .work/tmp/release-build/src/target/aarch64-apple-darwin/dist/xsh
+            .work/tmp/release-build/src/target/aarch64-apple-darwin/dist/xsht
+          if-no-files-found: warn
+          retention-days: 30
