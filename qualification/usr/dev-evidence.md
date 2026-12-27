@@ -141,3 +141,83 @@ with `--cases usr.suite.hook_notices.v1,usr.suite.library_bootstrap.v1`; the oth
 receipts come from the native-host runs logged in `evidence/logs/oracle-*` and merged into
 `evidence/oracle-usr.json` (the runner's `--target oracle` path reproduces the same three
 commands natively).
+
+## F4-06 — `usr.suite.library_bootstrap.v1` and `usr.suite.hook_notices.v1` root causes and fixes
+
+Development evidence from hosted ARM diagnostic runs `52109426810` (`492fe96`) and `52110535684`
+(`e5b751a`), both `ubuntu-26.04-arm` and `ubuntu-24.04-arm`, on the F4-03-equipped compat dylib
+`26f2d40f…` and the pinned usr/usr-hook/XSH pins above:
+
+### `usr.suite.hook_notices.v1` — Darwin cargo HTTPS registry update SIGILLs in Darling
+
+- Observed before the fix (runs `52108123705`, `52107417345`): `xsh-run` downloads and verifies the
+  pinned XSH asset in the guest, `cargo --version` works (`cargo 1.100.1 (3acc79c0c 2026-11-05)`),
+  then `notices.xsh` fails with exit status `-1` on `cargo tree`; the direct `cargo tree` capture
+  gives rc `132` (SIGILL) with stderr `    Updating crates.io index` and guest shell message
+  `Illegal instruction: 4 (core dumped)` (run `52110535684`).
+- Probe results in the same guest run (`52110535684`, both runners): `rustc --version` rc 0 (`rustc
+  1.100.1 (20ddd0171 2026-11-25)`), `/usr/bin/curl` rc 0 (`curl 8.7.1 (x86_64-apple-darwin)
+  libcurl/8.7.1 LibreSSL/3.3.6 zlib/1.2.12 nghttp2/1.41.90`), `curl https://index.crates.io/config.json`
+  rc 0 HTTP 200, a cold-`CARGO_HOME` `cargo tree` rc 132, a cold `cargo metadata` fails the same way,
+  while a warm `CARGO_HOME` makes both `cargo tree` and `cargo metadata --format-version 1 --locked`
+  exit 0 (22-line tree, 108,019-byte metadata). So Darling's guest HTTPS works for curl; Darwin
+  cargo's own crates.io-index fetch path in Darling dies with SIGILL.
+- Fix (`run_cases.py` `candidate_hook_notices`): before the guest run, the host `cargo` (Linux
+  1.100.1 installed by `toolchain/setup_cross.sh`) runs `cargo metadata --format-version 1 --locked`
+  for `tools/usr-hook/Cargo.toml` with a fresh per-case `CARGO_HOME` (`case/.home/cargo-home`) and
+  `RUSTC_WRAPPER` cleared, filling the sparse index and all 25 locked crates from the runner's
+  network (27 MB, 0.4 s on the runner). The staged Darwin cargo wrapper points `CARGO_HOME` at that
+  tree through `/Volumes/SystemRoot`, so the guest `cargo tree`/`cargo metadata` need no network.
+  `cargo_prefetch` records the host prefetch rc/duration. No usr script, lock or oracle changed; the
+  upstream `sh bootstrap/xsh-run … notices.xsh --check` command is unchanged.
+- Verified: run `52110535684` candidate entry `status=pass_usr`, `notices_rc=0`, stdout/stderr empty,
+  `cargo_tree_rc=0`, `xsh_asset` 23,550,208 B sha256 `96d5cc12…` on both runners.
+
+### `usr.suite.library_bootstrap.v1` — XSH platform verifier hangs in the non-root guest
+
+- Observed before the fix (runs `52105987446`, `52109426810`): guest times out at 900 s with empty
+  stdout/stderr; cache has the verified XSH asset but no `buildlib-0b3d4c61…` library. Guest probes
+  (`52109426810` on 26.04; same on 24.04): shell startup ~10.6 s; a warm `sh bootstrap/xsh-run …
+  tools/sync/test_runtime_driver.xsh` runs XSH and exits in ~5.9 s with rc 3 only because
+  `XSH_MODULE_PATH` is unset (expected without the library); `sh -x bootstrap/xsh-library-run` hangs
+  after `exec sh xsh-run … sync_library.xsh -- archive …` (the last traced line), i.e. inside XSH's
+  `sync_fetch.download_https`.
+- Probe results (`52110535684`): with the buildlib zip preseeded through the upstream
+  `SYNC_XSH_LIBRARY_ASSET` override the whole `xsh-library-run` path completes rc 0 in 7.2 s, so the
+  hang is the in-guest HTTPS fetch from `sync_library.xsh`. With `SSL_CERT_FILE=/etc/ssl/cert.pem`
+  (the guest's own system CA bundle) the unchanged `xsh-library-run` downloads, verifies and runs in
+  7.4 s rc 0 on both runners. XSH at `52c07fa` uses `rustls-platform-verifier` on macOS unless an
+  explicit CA bundle is selected (`SSL_CERT_FILE` → `LazyTrustRootsVerifier` with rustls-webpki and
+  graviola); the native platform verifier path does not return in the non-root Darling guest.
+- Fix (`run_cases.py` `candidate_library`): export `SSL_CERT_FILE=/etc/ssl/cert.pem` in the guest
+  before running the upstream `xsh-library-run` command unchanged. The download still happens inside
+  the guest over HTTPS with certificate verification against the guest's system bundle; only the
+  verifier implementation changes (rustls/webpki instead of Security/trustd).
+- Also added `commands` entries for `usr.suite.library_bootstrap.v1` (`step: library_bootstrap`) and
+  `usr.suite.hook_notices.v1` (`step: notices_check`) with `rc`, `timed_out`, argv and stdout/stderr
+  digests, matching the oracle receipt step names the evaluator compares (`tools/eval/run.py`
+  `suite_oracle_compare`); without them both cases fail with `command steps differ`.
+- Workflow/ledger dependencies for the coordinator: the official candidate argv for
+  `usr.suite.hook_notices.v1` must pass `--darwin-toolchain .work/tmp/darwin-cargo` (or rely on the
+  new default detection of that path) and its job must run
+  `sh qualification/usr/fetch-darwin-cargo.sh .work/tmp/darwin-cargo`, plus the existing
+  `/Volumes/SystemRoot -> /` bridge and a host `cargo` with network for the registry prefetch.
+
+### Final hosted verification (`52112306863`, branch `lane/f4-06` at `c0d4abd`)
+
+`gh workflow run f4-usr-run.yml --ref lane/f4-06 -f cases=usr.suite.library_bootstrap.v1,usr.suite.hook_notices.v1`
+artifacts `f4-usr-<runner>-<case>-52112306863` downloaded and compared field-by-field with
+`campaign/cases/oracle/usr.suite.*.v1.json`:
+
+| case | ubuntu-24.04-arm | ubuntu-26.04-arm | compared to oracle |
+|---|---|---|---|
+| `usr.suite.library_bootstrap.v1` | `pass_usr`, guest 18.2 s, `library_rc=0`, stderr sha256 `e3b0c442…`, cache 31 modules | `pass_usr`, guest 16.4 s, same | `stdout_norm.sha256=9f2cb960…`, basenames and full `cache` object equal; command step `library_bootstrap` rc 0 |
+| `usr.suite.hook_notices.v1` | `pass_usr`, guest 19.6 s, `notices_rc=0`, stdout/stderr empty (`e3b0c442…`), XSH asset 23,550,208 B `96d5cc12…`, prefetch rc 0 (520.9 ms) | `pass_usr`, guest 18.3 s, same, prefetch rc 0 (333.1 ms) | XSH asset bytes/sha and command step `notices_check` rc 0 equal; `cargo_tree_rc=0`, `cargo_version_stdout` `cargo 1.100.1 (3acc79c0c 2026-11-05)\n` |
+
+No test, oracle, manifest, ledger, baseline or compat source was modified. Remaining coordinator
+wiring: the official candidate matrix must stage the Darwin toolchain for
+`usr.suite.hook_notices.v1` (`sh qualification/usr/fetch-darwin-cargo.sh .work/tmp/darwin-cargo`;
+`--darwin-toolchain` is auto-detected from that path) and keep the host `/Volumes/SystemRoot`
+bridge; `usr.suite.sync_fresh_home.v1` also runs XSH HTTPS (`github_release.xsh`, `sh sync`) and
+will need the same guest `SSL_CERT_FILE=/etc/ssl/cert.pem` treatment if it shows the platform
+verifier hang.
