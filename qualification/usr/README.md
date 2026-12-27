@@ -29,9 +29,9 @@ directory per run.
 | case ID | upstream command (unchanged) | candidate (Linux runner + Darling guest) | oracle (native macOS 27.3 arm64) |
 |---|---|---|---|
 | `usr.suite.hook_release.v1` | `.github/scripts/usr-hook-build-macos.sh` lines 8–11: in `tools/usr-hook`, `cargo test --locked --release --target-dir <root>/target`; `cargo build --locked --release --bin usr-hook --target-dir <root>/target --target aarch64-apple-darwin`; `<root>/target/aarch64-apple-darwin/release/usr-hook --version \| grep -q '^usr-hook [0-9]'` | `cargo test` and `cargo build --target aarch64-apple-darwin` run on the Linux arm64 host (rustc 1.100.1 from `tools/usr-hook/rust-toolchain.toml`, rust-std `aarch64-apple-darwin`, `toolchain/zigcc` as linker/cc — the same F3 cross-toolchain); the produced Mach-O arm64 `usr-hook` runs its `--version` stage inside the Darling guest | all three commands natively with rustc 1.100.1; `--version` prints `usr-hook 0.1.0` |
-| `usr.suite.hook_notices.v1` | `sh bootstrap/xsh-run aarch64-apple-darwin bootstrap/xsh-runtime.lock tools/usr-hook/notices.xsh --check` | inside the Darling guest with a fresh cache: guest `sh`/`curl` download and verify the pinned XSH release asset (`52c07fa`, 23,550,208 B, sha256 `96d5cc12…`), XSH runs `notices.xsh --check`; `cargo` (the Linux host toolchain, for `cargo tree`/`cargo metadata` only) is exposed through a guest wrapper over the host filesystem bridge | native host, rustc 1.100.1 cargo; rc 0, empty stdout/stderr |
+| `usr.suite.hook_notices.v1` | `sh bootstrap/xsh-run aarch64-apple-darwin bootstrap/xsh-runtime.lock tools/usr-hook/notices.xsh --check` | inside the Darling guest with a fresh cache: guest `sh`/`curl` download and verify the pinned XSH release asset (`52c07fa`, 23,550,208 B, sha256 `96d5cc12…`), XSH runs `notices.xsh --check`; the guest `cargo`/`rustc` are the pinned Darwin `1.100.1-aarch64-apple-darwin` rustup toolchain staged by `fetch-darwin-cargo.sh`, with a per-case `CARGO_HOME` whose registry cache is prefetched on the host before the guest run | native host, rustc 1.100.1 cargo; rc 0, empty stdout/stderr |
 | `usr.suite.sync_fresh_home.v1` | `.github/workflows/ci.yml` macOS job: `sh tools/sync/github-release.sh pnpm --github-output <out>`; then `HOME=<ws>/.work/ci-home XDG_CONFIG_HOME=<ws>/.work/ci-home/.config TMPDIR=<ws>/.work/tmp SYNC_TOLERATE="tool:agent-browser,tool:ffmpeg,tool:python3,tool:zzz,kache" USR_PNPM_RELEASE_METADATA=<resolved> sh sync` | both commands inside the Darling guest (pinned XSH download + HTTPS API in guest; `xsh-library-run` + buildlib modules; fresh home and workspace staged under the case `.home`) | both commands natively with a fresh HOME; `SYNC_APPLICATIONS_DIR`/`GHOSTTY_APPLICATIONS_DIR` point at an empty per-case directory to model a clean runner `/Applications` |
-| `usr.suite.library_bootstrap.v1` | `sh "$PWD/bootstrap/xsh-library-run" aarch64-apple-darwin "$PWD/bootstrap/xsh-runtime.lock" "$PWD/bootstrap/xsh-library.lock" tools/sync/test_runtime_driver.xsh` (the `RUNTIME_PROBE` usage in `tools/checks/check_driver.xsh`) | inside the Darling guest with a fresh cache: guest `sh` runs `xsh-library-run`, downloads the pinned XSH asset + `buildlib-xsh.zip` (316,606 B, sha256 `7f43a4db…`) over HTTPS, verifies all 31 module hashes, then runs the probe under XSH with `XSH_MODULE_PATH` | native host with a fresh cache; two stdout lines naming the cached XSH and `buildlib-<sha256(lock)>` |
+| `usr.suite.library_bootstrap.v1` | `sh "$PWD/bootstrap/xsh-library-run" aarch64-apple-darwin "$PWD/bootstrap/xsh-runtime.lock" "$PWD/bootstrap/xsh-library.lock" tools/sync/test_runtime_driver.xsh` (the `RUNTIME_PROBE` usage in `tools/checks/check_driver.xsh`) | inside the Darling guest with a fresh cache and `SSL_CERT_FILE=/etc/ssl/cert.pem`: guest `sh` runs `xsh-library-run`, downloads the pinned XSH asset + `buildlib-xsh.zip` (316,606 B, sha256 `7f43a4db…`) over HTTPS, verifies all 31 module hashes, then runs the probe under XSH with `XSH_MODULE_PATH` | native host with a fresh cache; two stdout lines naming the cached XSH and `buildlib-<sha256(lock)>` |
 
 The pnpm metadata step and fresh-home sync are the two upstream steps of the macOS CI job. The
 job's other steps are host-runner prep and out of scope: removing preinstalled Brewfile packages
@@ -91,14 +91,24 @@ like other cases. `--guest-backend exec` is a development-only shortcut that inv
 
 ## Candidate guest bridge for host tools
 
-The Darling guest sees the host filesystem under `/Volumes/SystemRoot`. `hook_notices` needs the
-Linux host `cargo` (`cargo tree`/`cargo metadata` only; it never compiles there) on the guest's
-PATH. The runner stages a `cargo` wrapper under the case `.home` that execs the host cargo binary
-through `/Volumes/SystemRoot` with the host `CARGO_HOME`/`RUSTUP_HOME`. The host must provide a
-`/Volumes/SystemRoot -> /` symlink so the Linux cargo resolves the `/Volumes/SystemRoot/...`
-manifest paths that XSH passes; when the symlink is missing the case reports `blocked`. No
-compilation happens through this bridge. XSH, its runtime and the buildlib modules are the pinned
-Mach-O binaries executed inside the guest.
+The Darling guest sees the host filesystem under `/Volumes/SystemRoot`. `hook_notices` runs `cargo
+tree` and `cargo metadata` inside the guest, so the runner stages the pinned Darwin
+`1.100.1-aarch64-apple-darwin` toolchain (`fetch-darwin-cargo.sh`): a `cargo`/`rustc` wrapper under
+the case workspace execs the real Darwin binaries through `/Volumes/SystemRoot`. Before the guest
+run the host `cargo` (`cargo metadata --locked` for the same manifest) fills a per-case
+`CARGO_HOME` under the case `.home` with the crates.io sparse index and crate cache; the guest
+wrapper points `CARGO_HOME` at that tree so `cargo tree`/`cargo metadata` need no network. This is
+required because Darwin `cargo` dies with SIGILL while updating the crates.io index over HTTPS in
+the non-root Darling guest (see `dev-evidence.md`, F4-06). The host must provide a
+`/Volumes/SystemRoot -> /` symlink so the staged binaries and manifest paths resolve inside the
+guest. No compilation happens through this bridge. XSH, its runtime and the buildlib modules are
+the pinned Mach-O binaries executed inside the guest.
+
+`library_bootstrap` runs the upstream `xsh-library-run` unchanged with `SSL_CERT_FILE=/etc/ssl/cert.pem`
+(the guest's own system CA bundle). XSH's macOS `rustls-platform-verifier` path (native Security
+framework/trustd trust evaluation) does not return in the non-root Darling guest; the explicit CA
+bundle selects XSH's rustls/webpki/graviola verifier and the HTTPS download of `buildlib-xsh.zip`
+still occurs inside the guest with certificate verification.
 
 ## Oracle policy and limitations
 
