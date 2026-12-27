@@ -1,0 +1,65 @@
+name: F4 guest filesystem probe
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: guest fs probe (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and recorded nightly runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Probe guest /tmp visibility
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: |
+          set -eu
+          rm -rf /tmp/probe && mkdir -p /tmp/probe/.home /tmp/probe/.tmp /tmp/probe/bin
+          cd /tmp/probe
+          cat > p.c <<'EOF'
+          #include <stdio.h>
+          #include <sys/stat.h>
+          #include <dirent.h>
+          #include <unistd.h>
+          int main(void){ char cwd[512]; if(getcwd(cwd,sizeof cwd)) printf("cwd=%s\n", cwd);
+           struct stat st; const char *paths[]={"/tmp","/private/tmp","/tmp/f4-01","/tmp/f4-01/xsh-src","/tmp/f4-01/xsh-src/src/lib.rs","/Volumes/SystemRoot/tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src/lib.rs",0};
+           for(int i=0; paths[i]; i++) printf("%s -> %d\n", paths[i], stat(paths[i], &st));
+           DIR *d=opendir("/tmp"); if(d){ struct dirent *e; printf("/tmp:"); while((e=readdir(d))) printf(" %s", e->d_name); printf("\n"); closedir(d);} 
+           return 0; }
+          EOF
+          zig cc -target aarch64-macos.27.0 -o bin/probe p.c
+          mkdir -p .home/.darling
+          HOME=/tmp/probe/.home TMPDIR=/tmp/probe/.tmp DARLING_NONROOT=1 "$RUNTIME_ROOT/bin/darling" prefix create >/dev/null 2>&1 || echo "prefix create rc=$?"
+          mkdir -p .home/.darling/private/tmp/f4-01/xsh-src/src && echo hi > .home/.darling/private/tmp/f4-01/xsh-src/src/lib.rs
+          echo "=== run 1 (after staging into prefix)"
+          HOME=/tmp/probe/.home TMPDIR=/tmp/probe/.tmp python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" --runtime-root "$RUNTIME_ROOT" --case-dir /tmp/probe --timeout 60 --mode nonroot -- ./bin/probe 2>&1 || true
+          echo "=== staged file still there?"
+          ls -la /tmp/probe/.home/.darling/private/tmp/f4-01/xsh-src/src 2>&1 || true
+          echo "=== run 2"
+          HOME=/tmp/probe/.home TMPDIR=/tmp/probe/.tmp python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" --runtime-root "$RUNTIME_ROOT" --case-dir /tmp/probe --timeout 60 --mode nonroot -- ./bin/probe 2>&1 || true
