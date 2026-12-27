@@ -27,7 +27,7 @@ oracle receipts unchanged (frozen).
 | xsh.suite.rust.linux_priv.v1 | pass_suite (0) | pass_suite (0) | exclusion, 0 IDs |
 | xsh.suite.rust.symbol_plateau.v1 | pass_suite (1) | pass_suite (1) | |
 | xsh.suite.rust.xshi_parity.v1 | incorrect (368 passed / 9 failed) | incorrect (368 / 9) | Darling-side IDs (below) |
-| xsh.suite.rust.integration.v1 | *pending* | *pending* | shard still running at 18:10Z |
+| xsh.suite.rust.integration.v1 | incorrect (332 passed / 9 failed / 1 missing; rc124 case cap) | incorrect (332 / 9 / 1) | 9 IDs + hanging `unix_connect_stream_full_backlog_is_refused_at_once` |
 | xsh.suite.crate.oxish-client.v1 | pass_suite (124+5) | pass_suite (124+5) | |
 | xsh.suite.crate.xsh-fs.v1 | pass_suite (61) | pass_suite (61) | F4-07a alt-stack reclaim |
 | xsh.suite.crate.xsh-root.v1 | pass_suite (31) | pass_suite (31) | |
@@ -83,6 +83,19 @@ Darwin's EPERM rule for other-user `PROC_PIDTBSDINFO` (required by
 returned other-user full records (which the xshi test rejects). Resolution: run the per-user
 session as the user (upstream 20a5aba launchd fix in the newer/fork runtime, retiring the
 `launchd.c` shim) — D2/D4 work, not a compat change.
+
+### xsh.suite.rust.integration.v1 (9 failed + 1 missing, both runners)
+`libc_hygiene::no_migratable_libc_calls`; `runtime::pipeline_job::*` 4 IDs
+(`pipeline_job_reports_exit_while_another_stage_stays_stopped`,
+`pipeline_job_stop_of_one_stage_stops_its_running_peer`,
+`pipeline_job_stops_and_resumes_three_stages`, `pipeline_job_stops_and_resumes_two_stages` —
+job-control); `runtime::signal_storm::signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`;
+`runtime::unix_*` 3 IDs (`unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness`,
+`sigterm_mid_frame_runs_cleanup_and_closes_the_socket`,
+`unix_stream_signal_during_deadline_wait_closes_peer`); missing:
+`runtime::unix_connect_stream::unix_connect_stream_full_backlog_is_refused_at_once` (hangs; case
+hits its 3600 s rc124 cap). Down from 146 failed / 1 missing at `aab0e4f` (the earlier
+`os_*`, `poll_fds_*`, `prepared_cache_*`, `net_module_*` clusters now pass). Darling-side.
 
 ## Follow-up lanes
 - F4-07 (runtime gaps; F4-07a/07b merged), F4-08 (host-provisioning), F4-09/10/11 (fork compliance,
