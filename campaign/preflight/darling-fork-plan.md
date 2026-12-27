@@ -172,3 +172,22 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
   `9b3855cdec3f61121a343eafec53af89f92c960a` (`ci: cat the artifacts checksum from its staged
   path`); pin advanced to `9b3855c`. Attempt 5 re-dispatched (Kache store from attempt 4 saved
   for reuse).
+
+## D1 artifact: fork-built runtime (attempt 5, run 52177942234 at `9b3855c`)
+
+Fork workflow `laputa-macho.yml` run **52177942234** (ubuntu-26.04-arm) **succeeded** at
+23:00Z and uploaded `darling-runtime-arm64-9b3855cdec3f61121a343eafec53af89f92c960a`:
+- `darling-macho.tar.xz` — 171,243,452 B, sha256
+  `f4034f1f91021f158d71fdcd3418736c12445eb12296ec08e5b1f4c55298cfc7` (55,042 files,
+  `./usr/...` layout under `opt/darling/libexec/darling`)
+- `darling-host-arm64.tar.xz` — 4,755,548 B, sha256
+  `dc05cac5f7c1718a7da1af08f44a134da283c42c1ec750fcf24ffe90734c0101` (29 files, `./opt/darling/...`)
+- `artifacts.sha256` + mode/size/path manifests; downloaded and verified locally
+  (`.work/tmp/forkrt`, sha256sum -c OK).
+Built with `-G Ninja -DCMAKE_INSTALL_PREFIX=/opt/darling -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDARLING_SWIFT_WMO=ON -DDARLING_NO_CCACHE=ON`, kache shims + restored Kache store (build ~50 min cold). Development artifact only (no redistribution claim).
+
+D4 side-by-side qualification harness added: `.github/workflows/f4-fork-runtime.yml`
+(installs `darling-runtime-arm64-<sha>` into `/opt/darling`, runs the launcher with
+`install-runtime: 'false'`, runs the selected frozen XSH and usr cases unchanged, uploads
+`f4-fork-xsh-<sha>-<run>` / `f4-fork-usr-<sha>-<run>` artifacts). Dispatched against fork run
+52177942234 / sha `9b3855cdec3f61121a343eafec53af89f92c960a`.

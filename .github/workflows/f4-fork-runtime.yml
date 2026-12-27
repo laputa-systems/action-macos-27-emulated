@@ -1,0 +1,212 @@
+name: F4 fork runtime qualification
+
+# Side-by-side qualification of the fork-built Darling runtime (laputa-systems/darling
+# darling-runtime-arm64-<sha> development artifact) against the recorded nightly runtime on the
+# same runner. Installs the fork artifact into /opt/darling instead of the nightly archives and
+# runs the selected frozen cases unchanged.
+
+on:
+  workflow_dispatch:
+    inputs:
+      fork_run_id:
+        description: laputa-systems/darling Actions run that produced darling-runtime-arm64-<fork_sha>
+        required: true
+        type: string
+      fork_sha:
+        description: Exact fork commit the artifact was built from
+        required: true
+        type: string
+      xsh_cases:
+        description: Comma-separated XSH case IDs to run on the fork runtime
+        required: false
+        default: 'xsh.suite.rust.core_compat_extra.v1,xsh.suite.rust.xshi_cli.v1,xsh.suite.rust.fs_transfer.v1'
+        type: string
+      usr_cases:
+        description: Comma-separated usr case IDs to run on the fork runtime
+        required: false
+        default: 'usr.suite.hook_notices.v1,usr.suite.library_bootstrap.v1'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  xsh:
+    name: fork runtime xsh cases (ubuntu-26.04-arm)
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 80
+    permissions:
+      contents: read
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install fork-built Darling runtime artifact
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_run_id }}
+          FORK_SHA: ${{ inputs.fork_sha }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/forkrt
+          gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
+            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
+          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
+          sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
+          sudo chown -R "$(id -u):$(id -g)" /opt/darling
+          sudo chmod -R a-s /opt/darling
+          mkdir -p /opt/darling/.macos27
+          printf 'fork_sha=%s\nfork_run_id=%s\n' "$FORK_SHA" "$FORK_RUN_ID" > /opt/darling/.macos27/fork-runtime.json
+          cat /opt/darling/.macos27/fork-runtime.json
+          ls -la /opt/darling/bin | head -10
+
+      - name: Set up macos27 launcher (fork runtime already installed)
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+          install-runtime: 'false'
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Prepare guest host-root bridge
+        shell: sh
+        run: |
+          set -eu
+          sudo mkdir -p /Volumes
+          sudo ln -sfn / /Volumes/SystemRoot
+          ls -ld /Volumes/SystemRoot
+
+      - name: Build XSH verification products
+        shell: sh
+        env:
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: sh qualification/xsh/scripts/candidate_run.sh build .work/tmp/prebuild
+
+      - name: Run selected XSH cases on the fork runtime
+        shell: sh
+        env:
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          CASES_INPUT: ${{ inputs.xsh_cases }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/xsh-diag
+          old_ifs=$IFS
+          IFS=,
+          for cid in $CASES_INPUT; do
+            IFS=$old_ifs
+            sh qualification/xsh/scripts/candidate_run.sh "$cid" .work/tmp/xsh-diag || true
+            IFS=,
+          done
+          IFS=$old_ifs
+
+      - name: Upload fork runtime XSH diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-fork-xsh-${{ inputs.fork_sha }}-${{ github.run_id }}
+          path: .work/tmp/xsh-diag/
+          if-no-files-found: warn
+          retention-days: 14
+
+  usr:
+    name: fork runtime usr cases (ubuntu-26.04-arm)
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install fork-built Darling runtime artifact
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_run_id }}
+          FORK_SHA: ${{ inputs.fork_sha }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/forkrt
+          gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
+            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
+          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
+          sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
+          sudo chown -R "$(id -u):$(id -g)" /opt/darling
+          sudo chmod -R a-s /opt/darling
+          mkdir -p /opt/darling/.macos27
+          printf 'fork_sha=%s\nfork_run_id=%s\n' "$FORK_SHA" "$FORK_RUN_ID" > /opt/darling/.macos27/fork-runtime.json
+          ls -la /opt/darling/bin | head -10
+
+      - name: Set up macos27 launcher (fork runtime already installed)
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+          install-runtime: 'false'
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Stage pinned usr source archive
+        shell: sh
+        run: |
+          set -eu
+          mkdir -p .work/usr-pin .work/tmp
+          git clone -q --filter=blob:none --no-checkout https://github.com/joshuarli/usr .work/tmp/usr-src
+          git -C .work/tmp/usr-src fetch -q --depth 1 origin 99ad59773c5ddd86c25909697e6512c576168c53
+          git -C .work/tmp/usr-src archive 99ad59773c5ddd86c25909697e6512c576168c53 > .work/usr-pin/usr-99ad5977.tar
+          echo "f2dae733f2bf0317975af246105fcacfdddbb15dec183d89b91a4d409d4c8b95  .work/usr-pin/usr-99ad5977.tar" | sha256sum -c -
+
+      - name: Prepare guest host-root bridge
+        shell: sh
+        run: |
+          set -eu
+          sudo mkdir -p /Volumes
+          sudo ln -sfn / /Volumes/SystemRoot
+          ls -ld /Volumes/SystemRoot
+
+      - name: Fetch pinned Darwin cargo for usr-hook notices
+        shell: sh
+        run: sh qualification/usr/fetch-darwin-cargo.sh .work/tmp/darwin-cargo
+
+      - name: Run selected usr cases on the fork runtime
+        shell: sh
+        env:
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          CASES_INPUT: ${{ inputs.usr_cases }}
+        run: |
+          set -eu
+          old_ifs=$IFS
+          IFS=,
+          for cid in $CASES_INPUT; do
+            IFS=$old_ifs
+            python3 qualification/usr/run_cases.py --target candidate \
+              --usr-archive .work/usr-pin/usr-99ad5977.tar \
+              --cases "$cid" \
+              --runtime-root "$MACOS27_RUNTIME_ROOT" \
+              --launcher launcher/macos27.py \
+              --darwin-toolchain .work/tmp/darwin-cargo \
+              --out "usr-fork-$cid.json" || true
+            IFS=,
+          done
+          IFS=$old_ifs
+
+      - name: Upload fork runtime usr results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-fork-usr-${{ inputs.fork_sha }}-${{ github.run_id }}
+          path: usr-fork-*.json
+          if-no-files-found: warn
+          retention-days: 14
