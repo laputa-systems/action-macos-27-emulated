@@ -91,3 +91,10 @@ Fork master `c4772cfc9a6ccb58ce9d1bd465ba0c0ffea89c21` now carries the fleet too
 - Action-side lane integration done the same day: main `820d5c792cd2` merges F4-08 identity/CF
   version, F4-07a proc/page-size reclaim and F4-07b execenv/sockets/fileio/ownership/priority/vol
   into one compat dylib (`sha256 b7dc3c64…`); `f4-qualify.yml` run 52134380954 validates the matrix.
+- Bring-up run 52134769955 (`ce278e16`, `build_native=true`): buildlib setup, Kache shims and
+  compiler probe passed; CMake configured; the native build failed at `src/libate` with
+  `astcenc.h` not found — upstream `nightly-native` only fetches 7 submodules, and our component
+  set (`stock,jsc,cli_extra,cli_dev_gui_stubs`) also builds `libate` whose encoder sources live in
+  the `src/external/astc-encoder` submodule (`../astc-encoder.git`, Apache-2.0).
+- Fix on fork master `cdeda478c83637a06d11145eb92de671b9ec8b0a` (`ci: fetch the astc-encoder
+  submodule for libate`); `open-runtime-fork` pin advanced to `cdeda47`; run re-dispatched.
