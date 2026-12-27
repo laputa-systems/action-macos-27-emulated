@@ -38,7 +38,7 @@ to fail through its own setup path with the same daemon-unreachable message.
 | `tool:claude` | applied | `RuntimeError: install claude skipped: official installer failed`; Bun `dlopen(Security)` fails (`Symbol not found: ___CFConstantStringClassReference`, ColorSync) then `panic: Cannot Load CoreServices` | **Blocked (loader dependency order).** With `DYLD_FORCE_FLAT_NAMESPACE=1`, opening Security/CoreServices binds ColorSync's undefined `___CFConstantStringClassReference` before CoreFoundation's export is in the flat namespace; in the dev container a fresh process that preloads CoreFoundation or ColorSync (`RTLD_NOW|RTLD_GLOBAL`) loads Security and CoreServices successfully, so the fault is binding order. A compat `dlopen` interposer that preloaded CoreFoundation for Security/CoreServices/ColorSync was tried (`f84588f`) and hung the guest in hosted run 52130056022 (canceled after ~20 min; the hook fires during loader/runtime initialization, where resolving the real `dlopen` and opening CoreFoundation deadlocks), so it was removed. The fix belongs in Darling's dyld/mldr (`runtime/compat/darling-patch/README.md` #3). |
 | `tool:ghostty-custom` | applied | `RuntimeError: install ghostty-custom skipped: release image is invalid` | **Blocked (darling-dmg).** `copy_application` runs `hdiutil attach -nobrowse -mountpoint … Ghostty-Custom-aarch64-apple-darwin.dmg` and captures its output; the attach exits non-zero (sync leaves the detached-image `hdiutil: detach failed - No such file or directory` on stderr). The oracle-side image is a read-only UDIF (zlib compressed) GPT image with an APFS partition (`hdiutil imageinfo`). The recorded `libdarling-dmg.dylib` (extracted from the runtime archive) is built with APFS support (contains `Unable to open the first APFS volume`, `NXSB`), so the failure is inside `darling-dmg`'s UDIF/APFS open or attach path; the exact `hdiutil: attach failed - …` message is hidden by sync's capture and needs a dev-container probe. Not fixable in the compat layer without fabricating the mount. |
 | `tool:mactop` | applied | `InstallError: command failed (1): launchctl bootstrap gui/<uid> …/com.mactop.plist` | **Blocked (launchd/launchctl).** Darling's `launchctl` (`src/launchd/support/launchctl.c` at 4f16480b) is the 2011 command set: `bootout` and `kickstart` are unknown subcommands and `bootstrap` only accepts `-S <session-type>` (observed stderr: `launchctl: unknown subcommand "bootout"`, `usage: launchctl bootstrap [-s] -S <session-type>`). Translating to the old `load -S Aqua` path would still need the per-user launchd check-in from `runtime/mach-bootstrap/darling-patch/0001-launchd-per-user-launchd-in-non-root-mode.patch` (non-root per-user launchd never checks in on the recorded runtime). Runtime-image change. |
-| `tool:python3` | applied | tolerated `RuntimeError: install python3 skipped: the cpython interpreter failed its sqlite3/ssl/subprocess smoke test (built for a newer OS?)` | **Open (Darling/CPython runtime).** In the dev container `$CACHE/cpython/<sha>/bin/python3.15 --version` segfaults in the guest (exit 139) although the same payload runs natively on the Mac (`Python 3.15.1`). The executable uses `LC_DYLD_CHAINED_FIXUPS` and `@rpath/libpython3.15.dylib` via `LC_RPATH @loader_path/../lib`; the non-compat (`darling exec` without `DYLD_INSERT_LIBRARIES`) and per-import (sqlite3/ssl/subprocess) checks remain to be run in a quiet dev container. The task must reach `applied`. |
+| `tool:python3` | applied | tolerated `RuntimeError: install python3 skipped: the cpython interpreter failed its sqlite3/ssl/subprocess smoke test (built for a newer OS?)` | **Open (Darling/CPython runtime).** Payload `cpython-3.15.1-aarch64-apple-darwin.tar.xz` (sha256 `1afacadb…`): runs natively on the Mac (`Python 3.15.1`), but in the dev-container guest `$CACHE/cpython/<sha>/bin/python3.15 --version` segfaults (exit 139) with the compat dylib loaded; the same failure underlies the sync smoke-test skip. The executable uses `LC_DYLD_CHAINED_FIXUPS` and loads `@rpath/libpython3.15.dylib` via `LC_RPATH @loader_path/../lib`; accepted `cli.macho.hello.v1`/`cli.macho.dylib_rpath.v1` show chained-fixup executables and rpath (`@executable_path`) work, so the remaining suspects are the `@loader_path` rpath or libpython's CoreFoundation/libSystem bindings. The non-compat (`darling exec` without `DYLD_INSERT_LIBRARIES`) and per-import (sqlite3/ssl/subprocess) checks remain to be run in a quiet dev container. The task must reach `applied`. |
 | `kache` | tolerated (own setup error) | tolerated `failed prerequisites: host:mac-packages` | **Blocked on `host:mac-packages`.** Once that is current, `kache` runs `setup-kache` and must fail with the oracle's `kache init --yes --no-shell` daemon-unreachable line; unobserved until then. |
 
 ## Compat changes (F4-08)
@@ -84,9 +84,24 @@ Commits (lane/f4-08):
    load a framework's dependency closure (CoreFoundation) before binding ColorSync's
    `___CFConstantStringClassReference`; the compat preload hook deadlocked and cannot be used.
 
+## Merge interaction with F4-05
+
+A simulated merge of `lane/f4-05` into `lane/f4-08` conflicts in
+`campaign/preflight/compat-convergence.md` (both lanes add/change rows in the same table),
+`runtime/compat/bin/libdarwin27compat.dylib` and `runtime/compat/binary.sha256` (both lanes rebuilt
+the dylib). `runtime/compat/README.md` auto-merges (both edit different rows). Resolution: keep both
+lanes' source files (`runtime/compat/src/{identity,version}.c` do not touch F4-05's
+`acl,clone,exfat,fsmeta,locale,pagesize,termios,xattrfds,xsh` files or `linuxsys.h`), combine the
+convergence/README rows, then rebuild once with `sh runtime/compat/build.sh` and commit the merged
+binary and digest.
+
 ## Verification
 
 Hosted diagnostic: commit + `git push origin lane/f4-08`, then
 `gh workflow run f4-usr-run.yml --ref lane/f4-08 -f cases=usr.suite.sync_fresh_home.v1`; inspect
 `report.summary_lines`, `report.task_lines` (digest `0237ada5…` in the oracle receipt),
 `launcher_count` (153), `progress_count` (45) and `body_sha256`.
+
+Run 52130056022 (commit `f84588f`, with the dlopen preload) was canceled after ~20 minutes with the
+candidate step hung; it is the evidence for removing `dlopen.c`. Run 52130721148 (commit
+`7e42a64`, identity/version only) is the verification run for the kept interposers.
