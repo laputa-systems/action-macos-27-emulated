@@ -132,6 +132,23 @@ strictcc: refusing permissive undefined-symbol option: -Wl,-undefined,dynamic_lo
 
 Container log identical in substance: `evidence/negative-container.log`.
 
+## 3b. Packaging and case-runner self-tests (Mac host)
+
+- `qualification/release/package-release.py` on a synthetic source tree (the Zig `hello` Mach-O
+  as `xsh`/`xsht`): `package: ok`, `validate: ok` (before core/archive, matching CI order),
+  `core: ok`, `archive: ok`; `verify-artifacts.py` reports `artifact set ok: 8 files` and
+  `tar -tvJf` of the platform archive shows `xsh` (0755, uid 0/gid 0, mtime 0), `xshi -> xsh`
+  symlink, `xsht`; the core archive holds `core/lib/foo.xsh`, `core/ls`, `core/applets.json`,
+  `core/xsht-config.ini`; `shasum -a 256 -c SHA256SUMS` OK. The core sidecar is named
+  `core-<tag>.sha256` containing `core-<tag>.tar.xz` (upstream `checksum_line` semantics).
+- `check-closure.py` exit codes: strict Zig-linked `hello` → 0; F3 permissive `xsh` → 1.
+- `run-case.py --case xsh.release.pipeline.v1 --target oracle` and
+  `run-case.py --case xsh.release.parity.v1 --target oracle` on this Mac host: `pass_release`
+  with every policy invariant true and allowlist digests
+  (`Security.txt` sha256 `bc45f639...`, 14; `CoreFoundation.txt` sha256 `87988f36...`, 23;
+  `libiconv.txt` sha256 `e41485d5...`, 0); evidence `evidence/oracle-pipeline.json`,
+  `evidence/oracle-parity.json`.
+
 ## 4. In progress: exact production release pipeline build
 
 Command (Linux arm64 dev container `f2-dev`, Ubuntu 26.04 arm64):
