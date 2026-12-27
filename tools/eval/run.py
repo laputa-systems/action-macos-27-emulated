@@ -1489,6 +1489,33 @@ def check_runtime_oracle(row, args, oracle_entry, oracle_rec, work, results):
         shutil.rmtree(case_dir, ignore_errors=True)
 
 
+def suite_runner_detail(runner, candidate):
+    detail = {"runner_error": str(candidate.get("error") or "")[:300]}
+    guest = candidate.get("guest")
+    if isinstance(guest, dict):
+        detail["guest"] = {k: guest.get(k) for k in ("rc", "duration_ms", "timed_out")}
+        detail["guest"]["stderr_preview"] = str(guest.get("stderr_preview") or "")[:400]
+    cmds = candidate.get("commands")
+    if isinstance(cmds, list):
+        detail["commands"] = [
+            {
+                "step": c.get("step"),
+                "rc": c.get("rc"),
+                "timed_out": c.get("timed_out"),
+                "stderr_tail": str(c.get("stderr_tail") or "")[:300],
+                "stdout_tail": str(c.get("stdout_tail") or "")[:200],
+            }
+            for c in cmds
+        ]
+    for key in ("notices_rc", "cargo_version_rc", "version_rc", "grep_rc", "step_a_rc", "step_b_rc", "metadata_problem", "cache", "xsh_asset_sha256"):
+        if key in candidate:
+            detail[key] = candidate[key]
+    for key in ("notices_stdout", "notices_stderr", "step_a_stderr_preview", "step_b_stderr_preview", "version_stdout", "stdout_norm"):
+        if key in candidate:
+            detail[key] = str(candidate.get(key))[:400]
+    return detail
+
+
 def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
     case_id = row["case_id"]
     runner = row["runner"]
@@ -1567,6 +1594,8 @@ def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
             missing_ids=(candidate.get("missing_ids") or [])[:50],
             extra_ids=(candidate.get("extra_ids") or [])[:50],
         )
+        if problems:
+            entry["runner_detail"] = suite_runner_detail(runner, candidate)
         results.append(entry)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
