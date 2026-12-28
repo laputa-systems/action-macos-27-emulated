@@ -1,0 +1,93 @@
+name: F4 deterministic reproducers
+
+# Runs the guest-side reproducers under qualification/repro/ inside the pinned runtime,
+# through the loader (GitHub-hosted only). Used to turn the intermittent F4 failures into
+# deterministic observations before source-level fixes in the fork.
+on:
+  workflow_dispatch:
+    inputs:
+      repro:
+        description: Comma-separated reproducer names under qualification/repro/ (without .c)
+        required: true
+        type: string
+      timeout:
+        description: Per-reproducer guest timeout in seconds
+        required: false
+        default: '60'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    name: repro (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+          - ubuntu-24.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and pinned runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Build and run reproducers
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          REPRO_INPUT: ${{ inputs.repro }}
+          REPRO_TIMEOUT: ${{ inputs.timeout }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          set -eu
+          root=/tmp/f4-repro
+          rm -rf "$root"
+          mkdir -p "$root/bin" "$root/.home" "$root/.tmp"
+          mkdir -p "$root/.home/.darling"
+          HOME="$root/.home" TMPDIR="$root/.tmp" DARLING_NONROOT=1 "$RUNTIME_ROOT/bin/darling" prefix create >/dev/null 2>&1 || echo "prefix create rc=$?"
+          out="repro-$RUNNER_LABEL.txt"
+          : > "$out"
+          old_ifs=$IFS
+          IFS=,
+          for name in $REPRO_INPUT; do
+            IFS=$old_ifs
+            echo "=== $name" | tee -a "$out"
+            echo "--- build" >> "$out"
+            zig cc -target aarch64-macos.27.0 -O1 -Wall -o "$root/bin/$name" "qualification/repro/$name.c" 2>&1 | tee -a "$out"
+            echo "--- run (timeout ${REPRO_TIMEOUT}s)" >> "$out"
+            rc=0
+            ( cd "$root" && HOME="$root/.home" TMPDIR="$root/.tmp" LANG=C.UTF-8 \
+              python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" \
+                --runtime-root "$RUNTIME_ROOT" --case-dir "$root" \
+                --timeout "$REPRO_TIMEOUT" --mode nonroot -- "./bin/$name" ) >> "$out" 2>&1 || rc=$?
+            echo "--- loader rc=$rc" >> "$out"
+            IFS=,
+          done
+          IFS=$old_ifs
+          cat "$out"
+
+      - name: Upload reproducer output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-repro-${{ matrix.runner }}-${{ github.run_id }}
+          path: repro-*.txt
+          if-no-files-found: warn
+          retention-days: 14
