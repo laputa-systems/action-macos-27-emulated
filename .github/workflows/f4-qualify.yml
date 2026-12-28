@@ -13,6 +13,16 @@ on:
         required: false
         default: 'false'
         type: string
+      fork_runtime_run_id:
+        description: Optional laputa-systems/darling run providing darling-runtime-arm64-<fork_runtime_sha>; when set the fork runtime is installed instead of the recorded nightly runtime
+        required: false
+        default: ''
+        type: string
+      fork_runtime_sha:
+        description: Exact fork commit the artifact was built from (required with fork_runtime_run_id)
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -50,11 +60,39 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install fork-built Darling runtime artifact
+        if: ${{ inputs.fork_runtime_run_id != '' }}
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_runtime_run_id }}
+          FORK_SHA: ${{ inputs.fork_runtime_sha }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/forkrt
+          gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
+            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
+          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
+          sudo mkdir -p /opt/darling
+          # The fork development artifact stores the Mach-O image relative to the install root
+          # (./libexec/darling/...); the recorded nightly archives store ./opt/darling/... .
+          if tar -tJf .work/tmp/forkrt/darling-macho.tar.xz 2>/dev/null | head -1 | grep -q '^\./libexec/'; then
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /opt/darling
+          else
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          fi
+          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
+          sudo chown -R "$(id -u):$(id -g)" /opt/darling
+          sudo chmod -R a-s /opt/darling
+          mkdir -p /opt/darling/.macos27
+          printf 'fork_sha=%s\nfork_run_id=%s\n' "$FORK_SHA" "$FORK_RUN_ID" > /opt/darling/.macos27/fork-runtime.json
+
       - name: Set up macos27 launcher and recorded nightly runtime
         id: macos27
         uses: ./
         with:
           profile: ${{ inputs.profile }}
+          install-runtime: ${{ inputs.fork_runtime_run_id == '' && 'true' || 'false' }}
 
       - name: Install pinned cross toolchain
         shell: sh
@@ -174,11 +212,39 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install fork-built Darling runtime artifact
+        if: ${{ inputs.fork_runtime_run_id != '' }}
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_runtime_run_id }}
+          FORK_SHA: ${{ inputs.fork_runtime_sha }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/forkrt
+          gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
+            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
+          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
+          sudo mkdir -p /opt/darling
+          # The fork development artifact stores the Mach-O image relative to the install root
+          # (./libexec/darling/...); the recorded nightly archives store ./opt/darling/... .
+          if tar -tJf .work/tmp/forkrt/darling-macho.tar.xz 2>/dev/null | head -1 | grep -q '^\./libexec/'; then
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /opt/darling
+          else
+            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          fi
+          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
+          sudo chown -R "$(id -u):$(id -g)" /opt/darling
+          sudo chmod -R a-s /opt/darling
+          mkdir -p /opt/darling/.macos27
+          printf 'fork_sha=%s\nfork_run_id=%s\n' "$FORK_SHA" "$FORK_RUN_ID" > /opt/darling/.macos27/fork-runtime.json
+
       - name: Set up macos27 launcher and recorded nightly runtime
         id: macos27
         uses: ./
         with:
           profile: ${{ inputs.profile }}
+          install-runtime: ${{ inputs.fork_runtime_run_id == '' && 'true' || 'false' }}
 
       - name: Install pinned cross toolchain
         shell: sh
