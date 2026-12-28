@@ -53,6 +53,15 @@ jobs:
           echo '--- pkg-config static'
           pkg-config --libs --static libxml2 2>&1 || true
           pkg-config --libs --static libcrypto 2>&1 || true
+          echo '--- libxml2 runtime dependencies'
+          ldd /usr/lib/aarch64-linux-gnu/libxml2.so.* 2>&1 || true
+          echo '--- libxml2.a external symbols (non-xml)'
+          nm -u /usr/lib/aarch64-linux-gnu/libxml2.a 2>/dev/null | awk '{print $2}' | grep -v '^xml' | sed 's/@.*//' | sort -u | head -60 || true
+          echo '--- icu static archives'
+          ls -la /usr/lib/aarch64-linux-gnu/libicu*.a 2>/dev/null || true
+          echo '--- icu pkg-config static'
+          pkg-config --libs --static icu-uc 2>&1 || true
+          find /usr/lib/aarch64-linux-gnu/pkgconfig -name 'libxml2.pc' -o -name 'icu-uc.pc' 2>/dev/null || true
 
   artifact:
     name: fork runtime artifact (ubuntu-26.04-arm)
