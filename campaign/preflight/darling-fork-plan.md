@@ -306,5 +306,5 @@ Full `f4-qualify.yml` matrix (both runners, 13 shards + baseline sweeps) on fork
   fork build entry point now lives in the campaign repo:
   `.github/workflows/fork-runtime-build.yml` (`fork_sha` input; checks out
   `laputa-systems/darling` at that commit, same build steps, uploaded artifact name
-  `darling-runtime-arm64-<fork_sha>`). Probe run 52114058256/52214335891; static-libxml2
+  `darling-runtime-arm64-<fork_sha>`). Probe runs 52214058256, 52214335891; static-libxml2
   build dispatched: run **52214580098** at `c4ba30f`.
