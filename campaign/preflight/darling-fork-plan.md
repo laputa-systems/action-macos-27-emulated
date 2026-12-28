@@ -332,3 +332,44 @@ host's `libz.so.1`, present at the same soname on 24.04/26.04). Rebuild run **52
   `darlingserver`/`darling` contain no `libxml2.so.16` soname string (static).
 The fork-runtime qualification workflows now download the artifact from the campaign repository
 (`${{ github.repository }}`) since the fork's Actions are disabled.
+
+## F4-10 pin move: pinned release `runtime-dev-9b3855c` (2026-12-28, CoS decision 7799ea9b)
+
+Durable hosting: the fork runtime is published as an immutable GitHub release asset on
+`laputa-systems/darling`, tag `runtime-dev-9b3855c` at `9b3855c…` (annotated tag created and
+pushed with git because the local gh token lacks the `workflow` scope for the API tag creation),
+prerelease `runtime-dev-9b3855c` with assets `darling-macho.tar.xz` (171,295,776 B, sha256
+`391b3716…`), `darling-host-arm64.tar.xz` (5,253,632 B, sha256 `d222e169…`), `artifacts.sha256`
+and both mode/size manifests; anonymous `curl -I` returns 200. The release notes name the source
+commit, the build workflow/run (`.github/workflows/fork-runtime-build.yml` run 52221344775 at
+`62f2643`), the component selection and digests, and state it is a development build with the
+GPL-3.0 license review open. ROADMAP.md records the pin/license-review gate (owner action
+pending); no further releases beyond this one until parity holds.
+
+Pin move on main (manifest/action/launcher):
+- `runtime/manifest/manifest.json`: `backend.repository` `laputa-systems/darling`, `backend.commit`
+  `9b3855cdec3f61121a343eafec53af89f92c960a`, `pin_provenance` the fork plan; license notice
+  blobs from the fork tree (`THIRD-PARTY-NOTICES.md` `8710c71d…`, `.gitmodules` `30dd5b39…`,
+  `LICENSE` unchanged `94a9ed02…`, `submodule_count` 187); `runtime.artifacts`
+  `darling-macos-side-image` and `darling-host-arm64` are `built` with the release digests and
+  immutable `https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/…`
+  coordinates; `darling-license-notices`, `runtime.toolchain` and `runtime.sdk_sysroot` stay
+  `pending_build` (honest pending → `runtime.build_status`/`runtime_digest.status` stay
+  `pending_build`); toolchain/SDK `source_commit` → the pin; digests refreshed; `trial_reference`
+  keeps the F0-05 nightly trial.
+- `runtime/manifest/manifest_tool.py`: approved backend repositories are `darlinghq/darling` and
+  `laputa-systems/darling`; `runtime.toolchain.source_repository` must equal
+  `backend.repository`. `runtime/manifest/test_manifest_tool.py` updated (27 tests pass).
+- `campaign/references.tsv`: `open-runtime-donor` row now `laputa-systems/darling@9b3855c…`;
+  `open-runtime-fork` purpose updated.
+- `action.yml`: `runtime-source` default `pinned-fork-release`; archive URL/sha256/size defaults
+  are the `runtime-dev-9b3855c` release assets.
+- `launcher/action_install_runtime.py`: accepts only `pinned-fork-release`; archive names
+  `darling-macho.tar.xz` / `darling-host-arm64.tar.xz`.
+  `launcher/action_provenance.py`: writes marker `source_pinned`, `source_pinned: true`,
+  `runtime_source: pinned-fork-release`, commit `9b3855c…`, `release: runtime-dev-9b3855c`.
+  `launcher/action_outputs.py`: fallback marker `source_pinned`.
+  `launcher/macos27.py`: unchanged (`source_pinned` marker accepted when the recorded commit
+  equals `backend.commit`; nightly trial commit still labelled trial).
+  `launcher/test_launcher.py` updated (17 tests pass; stub version commit `9b3855c`).
+  `launcher/README.md`, `runtime/manifest/README.md` updated.
