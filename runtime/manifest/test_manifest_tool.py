@@ -323,32 +323,26 @@ class ManifestValidationTests(unittest.TestCase):
             identity_sha = hashlib.sha256(handle.read()).hexdigest()
         self.assertEqual(identity["oracle_epoch"], doc["target"]["oracle_epoch"])
         self.assertEqual(doc["target"]["oracle_identity"]["sha256"], identity_sha)
-        self.assertEqual(doc["runtime_digest"]["status"], "pending_build")
-        self.assertIsNone(doc["runtime_digest"]["value"])
+        self.assertEqual(doc["runtime_digest"]["status"], "built")
+        self.assertEqual(doc["runtime_digest"]["value"], doc["runtime_digest"]["definition_digest"])
         self.assertTrue(doc["runtime_digest"]["definition_digest"].startswith("sha256:"))
-        built = {"darling-macos-side-image", "darling-host-arm64"}
+        self.assertEqual(doc["runtime"]["build_status"], "built")
+        self.assertEqual({a["name"] for a in doc["runtime"]["artifacts"]}, {"darling-macos-side-image", "darling-host-arm64", "darling-license-notices"})
         for art in doc["runtime"]["artifacts"]:
-            if art["name"] in built:
-                self.assertEqual(art["status"], "built")
-                self.assertIsInstance(art["size_bytes"], int)
-                self.assertEqual(len(art["sha256"]), 64)
-                self.assertEqual(art["retrieval"]["status"], "immutable")
-                self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-"))
-            else:
-                self.assertEqual(art["status"], "pending_build")
-                self.assertIsNone(art["size_bytes"])
-                self.assertIsNone(art["sha256"])
-                self.assertEqual(art["retrieval"]["status"], "pending_build")
-                self.assertIsNone(art["retrieval"]["coordinate"])
+            self.assertEqual(art["status"], "built")
+            self.assertIsInstance(art["size_bytes"], int)
+            self.assertEqual(len(art["sha256"]), 64)
+            self.assertEqual(art["retrieval"]["status"], "immutable")
+            self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/"))
         trial = doc["runtime"]["trial_reference"]
         self.assertEqual(trial["status"], "trial_only_not_pinned")
         self.assertNotEqual(trial["commit"], PINNED_DARLING)
         for art in trial["artifacts"]:
             self.assertEqual(art["status"], "trial_only_not_pinned")
-        self.assertEqual(doc["runtime"]["toolchain"]["status"], "pending_build")
-        self.assertIsNone(doc["runtime"]["toolchain"]["digest"])
-        self.assertIsNone(doc["runtime"]["toolchain"]["identity"])
-        self.assertEqual(doc["runtime"]["sdk_sysroot"]["status"], "pending_build")
+        self.assertEqual(doc["runtime"]["toolchain"]["status"], "built")
+        self.assertTrue(doc["runtime"]["toolchain"]["digest"].startswith("sha256:"))
+        self.assertIsInstance(doc["runtime"]["toolchain"]["identity"], dict)
+        self.assertEqual(doc["runtime"]["sdk_sysroot"]["status"], "built")
         self.assertFalse(doc["runtime"]["sdk_sysroot"]["apple_sdk"])
         self.assertEqual(doc["runtime"]["execution_modes"]["selection_order"], mt.EXECUTION_MODE_ORDER)
         self.assertEqual(doc["runtime"]["execution_modes"]["status"], "pending_launcher_selection")
@@ -453,12 +447,12 @@ class ManifestValidationTests(unittest.TestCase):
 
     def test_pending_marker_and_forbidden_content_rules(self):
         doc = clone_manifest()
-        pending = [a for a in doc["runtime"]["artifacts"] if a["status"] == "pending_build"][0]
-        pending["sha256"] = "a" * 64
+        doc["runtime"]["artifacts"][0]["status"] = "pending_build"
         refresh_digests(doc)
         errors, _ = mt.validate_manifest_doc(doc, root=None)
         self.assertTrue(any("sha256 must be null while status is pending_build" in err for err in errors), errors)
         doc = clone_manifest()
+        doc["runtime_digest"]["status"] = "pending_build"
         doc["runtime_digest"]["value"] = "sha256:" + "a" * 64
         refresh_digests(doc, bind_runtime_value=False)
         errors, _ = mt.validate_manifest_doc(doc, root=None)
@@ -687,12 +681,12 @@ class CapabilitiesTests(unittest.TestCase):
         facts = qualified_2604_facts()
         report = mt.build_capabilities(facts, load_manifest())
         self.assertTrue(report["host"]["qualified"])
-        self.assertIn("runtime_digest.value", report["runtime"]["pending_fields"])
+        self.assertEqual(report["runtime"]["pending_fields"], ["runtime.execution_modes.selected"])
         self.assertEqual(report["runtime"]["profile_qualification_evidence"], "none_recorded")
         for name, profile in report["profiles"].items():
             self.assertEqual(profile["status"], "unproven", name)
             self.assertFalse(profile["supported"])
-            self.assertIn("runtime_build_at_pinned_commit", profile["blocked_by"])
+            self.assertEqual(profile["blocked_by"], ["launcher_and_profile_qualification_evidence"])
             self.assertTrue(profile["reason"])
         self.assertNotIn('"supported": true', json.dumps(report, sort_keys=True))
         with tempfile.TemporaryDirectory() as tmp:
@@ -722,27 +716,22 @@ class ReceiptTests(unittest.TestCase):
             self.assertIn(key, receipt)
         self.assertEqual(receipt["action_sha"], ACTION_SHA)
         self.assertEqual(receipt["backend_sha"], PINNED_DARLING)
-        self.assertIsNone(receipt["runtime_digest"])
-        self.assertEqual(receipt["runtime_digest_status"], "pending_build")
-        self.assertEqual(receipt["receipt_status"], "pending_runtime_build")
+        self.assertEqual(receipt["runtime_digest"], load_manifest()["runtime_digest"]["value"])
+        self.assertEqual(receipt["runtime_digest_status"], "built")
+        self.assertEqual(receipt["receipt_status"], "built_runtime")
         self.assertEqual(receipt["fallback_count"], 0)
         self.assertEqual(receipt["target"]["oracle_epoch"], "darwin27.3-26C62")
         self.assertEqual(receipt["host_facts"]["schema"], mt.SCHEMA_FACTS)
         self.assertTrue(receipt["host_qualified"])
         self.assertFalse(receipt["sdk_sysroot_identity"]["apple_sdk"])
-        self.assertEqual(receipt["sdk_sysroot_identity"]["status"], "pending_build")
-        self.assertEqual(receipt["toolchain_digests"]["status"], "pending_build")
-        self.assertIsNone(receipt["toolchain_digests"]["digest"])
+        self.assertEqual(receipt["sdk_sysroot_identity"]["status"], "built")
+        self.assertEqual(receipt["toolchain_digests"]["status"], "built")
+        self.assertTrue(receipt["toolchain_digests"]["digest"].startswith("sha256:"))
         self.assertEqual([a["name"] for a in receipt["artifact_hashes"]], [a["name"] for a in load_manifest()["runtime"]["artifacts"]])
         for art in receipt["artifact_hashes"]:
-            if art["name"] == "darling-license-notices":
-                self.assertEqual(art["status"], "pending_build")
-                self.assertIsNone(art["sha256"])
-                self.assertIsNone(art["size_bytes"])
-            else:
-                self.assertEqual(art["status"], "built")
-                self.assertEqual(len(art["sha256"]), 64)
-                self.assertIsInstance(art["size_bytes"], int)
+            self.assertEqual(art["status"], "built")
+            self.assertEqual(len(art["sha256"]), 64)
+            self.assertIsInstance(art["size_bytes"], int)
         self.assertEqual(receipt["test_ids_results"], {"status": "pending", "results": []})
         self.assertIsNone(receipt["timings"])
         self.assertEqual(receipt["receipt_digest"], mt.compute_receipt_digest(receipt))
@@ -851,11 +840,14 @@ class ReceiptTests(unittest.TestCase):
         self.assertTrue(any("artifact_hashes mismatch" in err for err in errors), errors)
         tampered = copy.deepcopy(base)
         tampered["runtime_digest"] = "sha256:" + "5" * 64
-        tampered["runtime_digest_status"] = "built"
-        tampered["receipt_status"] = "built_runtime"
         refresh_receipt_digest(tampered)
         errors = mt.validate_receipt_doc(tampered, manifest=manifest)
         self.assertTrue(any("runtime_digest mismatch" in err for err in errors), errors)
+        tampered = copy.deepcopy(base)
+        tampered["runtime_digest_status"] = "pending_build"
+        tampered["receipt_status"] = "pending_runtime_build"
+        refresh_receipt_digest(tampered)
+        errors = mt.validate_receipt_doc(tampered, manifest=manifest)
         self.assertTrue(any("runtime_digest_status mismatch" in err for err in errors), errors)
         tampered = copy.deepcopy(base)
         tampered["host_facts"] = macos_facts()

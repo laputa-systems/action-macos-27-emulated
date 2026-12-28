@@ -134,7 +134,7 @@
       "require_unprivileged_userns": false
     }
   },
-  "manifest_digest": "sha256:1a2172e1bf9b9fabe2cbcda4510a8466c5b6bf6619c521ec866a57bd1c94cc3d",
+  "manifest_digest": "sha256:b6bb7eeb32cca401a9ed3fee80d05f6a8c1b8ac984224633496d69f8b761a4da",
   "manifest_version": 1,
   "runtime": {
     "artifacts": [
@@ -170,18 +170,18 @@
         "name": "darling-license-notices",
         "path": null,
         "retrieval": {
-          "coordinate": null,
+          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-license-notices-9b3855c.tar.xz",
           "immutable": true,
-          "status": "pending_build"
+          "status": "immutable"
         },
-        "role": "LICENSE and THIRD-PARTY-NOTICES bundle for GPL corresponding-source and notice compliance",
-        "sha256": null,
-        "size_bytes": null,
+        "role": "LICENSE and THIRD-PARTY-NOTICES bundle for GPL corresponding-source and notice compliance (darling-license-notices-9b3855c.tar.xz release asset: notices, per-submodule licence files, SOURCE-MANIFEST.tsv, SOURCE-OFFER.md, PROVENANCE.json)",
+        "sha256": "0575bf283d16b5e1043b037d5d67b58cfbbb8cc740fc392b6541180889df8245",
+        "size_bytes": 68140,
         "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
-        "status": "pending_build"
+        "status": "built"
       }
     ],
-    "build_status": "pending_build",
+    "build_status": "built",
     "execution_modes": {
       "host_toolchain_deletion": false,
       "note": "Host namespace policy: DARLING_NONROOT=1 (copy prefix, no namespaces/mounts) first, DARLING_ROOTLESS=1 if unprivileged user namespaces are usable, and only a narrow, explicit, reviewed sudo exception if neither passes the corpus; no silent privilege escalation and no host toolchain deletion.",
@@ -196,21 +196,63 @@
     },
     "sdk_sysroot": {
       "apple_sdk": false,
-      "digest": null,
-      "identity": null,
+      "digest": "sha256:391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b",
+      "identity": {
+        "archive": "darling-macho.tar.xz",
+        "kind": "darling-macos-side-image",
+        "release": "runtime-dev-9b3855c",
+        "sha256": "391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b"
+      },
       "kind": "darling-macos-side-image",
       "note": "SDK/sysroot identity is the Darling macOS-side image built from the pinned open source tree; it is never an Apple SDK/sysroot; digest recorded when built.",
       "path": null,
       "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
-      "status": "pending_build"
+      "status": "built"
     },
     "toolchain": {
-      "digest": null,
-      "identity": null,
-      "note": "Toolchain identity and digest used to build the pinned Darling artifacts are recorded when the pinned build produces them; the pinned artifacts were built by .github/workflows/fork-runtime-build.yml (ubuntu-26.04-arm) and their toolchain identity/digest stay pending until recorded.",
+      "digest": "sha256:40c79abec4f7bf7ad69069650c3a7aab7ef22aa49001bc029fbe5aa80167131c",
+      "identity": {
+        "c_compiler": "Clang 21.1.8 (Ubuntu clang 1:21.1.6-71)",
+        "cmake_options": [
+          "-G Ninja",
+          "-DCMAKE_INSTALL_PREFIX=/opt/darling",
+          "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+          "-DCMAKE_INSTALL_MESSAGE=NEVER",
+          "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+          "-DDARLING_SWIFT_WMO=ON",
+          "-DDARLING_NO_CCACHE=ON",
+          "-DLibXml2_USE_STATIC_LIBS=ON",
+          "-DLIBXML2_LIBRARIES=/usr/lib/aarch64-linux-gnu/libxml2.a;-lz"
+        ],
+        "components": "stock,jsc,cli_extra,cli_dev_gui_stubs",
+        "cxx_compiler": "Clang 21.1.8 (Ubuntu clang 1:21.1.6-71)",
+        "libxml2": "Ubuntu 26.04 libxml2-dev 2.15.2+dfsg-0.1ubuntu0.3 linked statically (libxml2.a with -lz)",
+        "os": "ubuntu-26.04-arm (GitHub runner image 20261213.214.1)",
+        "tools": {
+          "cmake": {
+            "asset": "cmake-4.4.5-aarch64-unknown-linux-musl.tar.xz",
+            "sha256": "b7dd9a8ea2420967fa63b4f8b2e1973d55e00c40f708e386622d15791219a27f"
+          },
+          "git": {
+            "asset": "git-2.56.0-aarch64-unknown-linux-musl.tar.xz",
+            "sha256": "637d15cf3383ceabcf141755b91f1da1806157e5880d29bc13fa3665d51fae6a"
+          },
+          "kache": {
+            "asset": "kache-aarch64-unknown-linux-musl-static.tar.xz",
+            "sha256": "83f976972a90340c359581a97b6596a4ee850a532df68080255e9e0d8eb43853"
+          },
+          "kache-engine": {
+            "asset": "kache-engine-aarch64-unknown-linux-musl-static.tar.xz",
+            "sha256": "f6ad93407fd012399e74d177973bee4bc120e6fc6a4d9277ce0ad4fb858993e6"
+          }
+        },
+        "tools_lock": ".github/tools.lock.json",
+        "tools_lock_sha256": "e6e1edbce45402ea8f081b8ae6c6d00626c8f2485180ec62015428ddfe1bcdaa"
+      },
+      "note": "Toolchain identity and digest used to build the pinned artifacts (fork-runtime-build.yml run 52221344775 on ubuntu-26.04-arm); digest is sha256 over canonical JSON of the identity statement.",
       "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
       "source_repository": "laputa-systems/darling",
-      "status": "pending_build"
+      "status": "built"
     },
     "trial_reference": {
       "artifacts": [
@@ -236,11 +278,11 @@
   },
   "runtime_digest": {
     "algorithm": "sha256",
-    "definition_digest": "sha256:799541f1a5313fe569160f5bf8eeaa7e23ebfcd4de5b946d03074d179b68e504",
+    "definition_digest": "sha256:9a712cc983e1d5a6fb8137a7db63574d899bbe538b36d3162a87d9aee6673084",
     "digest_rule": "sha256 over canonical JSON (UTF-8, sorted keys, separators ',' and ':', ensure_ascii) of {backend, target, runtime}; value is null while status is pending_build and must equal definition_digest once every artifact, toolchain and sdk_sysroot is built with recorded hashes",
     "pending_marker": "pending_build",
-    "status": "pending_build",
-    "value": null
+    "status": "built",
+    "value": "sha256:9a712cc983e1d5a6fb8137a7db63574d899bbe538b36d3162a87d9aee6673084"
   },
   "schema": "action-macos-27.runtime-manifest.v1",
   "target": {

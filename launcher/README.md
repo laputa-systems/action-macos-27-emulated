@@ -225,8 +225,9 @@ directly.
   `.github/workflows/fork-runtime-build.yml` run 52221344775). Receipts label it `source_pinned`
   with `runtime_provenance.source_pinned: true`. The manifest keeps `runtime_digest.status:
   "pending_build"` while the `darling-license-notices` artifact and the toolchain/SDK identities
-  remain pending. The earlier recorded F0-05 nightly trial (`20261225-4f16480bc4`) stays only in
-  `runtime.trial_reference`.
+  are recorded as `built` in the manifest (toolchain identity/digest, SDK/sysroot identity =
+  macho archive digest, `runtime_digest` = computed definition digest). The earlier recorded
+  F0-05 nightly trial (`20261225-4f16480bc4`) stays only in `runtime.trial_reference`.
 - Darling is the owner-approved redistributable candidate under GPL-3.0. F1 dev trials proceed
   under GPL-3.0 corresponding-source and notice obligations (ship `LICENSE` and
   `THIRD-PARTY-NOTICES`, source offer for Darling and its submodules). The recorded archives carry

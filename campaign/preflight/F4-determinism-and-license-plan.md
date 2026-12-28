@@ -113,3 +113,18 @@ release checklist afterwards:
    attached + indexed, source manifest current for the exact commit, provenance manifest, manifest
    artifacts built, legal-review status line; the `runtime-dev-9b3855c` release notes updated to
    link the notices/source bundle.
+
+## Status (2026-12-28T13:55Z)
+
+- **License bundle published** for `runtime-dev-9b3855c`: `darling-license-notices-9b3855c.tar.xz`
+  (68,140 B, sha256 `0575bf28…`; `LICENSE`, `THIRD-PARTY-NOTICES.md`, `SOURCE-MANIFEST.tsv` with
+  all 187 submodules + commits, `NOTICES-INDEX.tsv` with 70 submodule licence files fetched at
+  their pinned commits, `submodules/…`, `NOTICES-DIGESTS.tsv`, `PROVENANCE.json`, `SOURCE-OFFER.md`)
+  and `darling-source-9b3855c.tar.gz` (24,318,791 B, sha256 `77d8dfbb…`, GitHub snapshot of the
+  fork at `9b3855c`), with sha256 sidecars, attached to the release; release notes updated.
+  Generator + release checklist: `runtime/license/source_manifest.py`, `runtime/license/README.md`.
+  Manifest: `darling-license-notices` `built` (size/sha/immutable coordinate), `toolchain` and
+  `sdk_sysroot` `built` with identity/digest, `runtime_digest` `built`; `legal_review` stays
+  `open` (owner). 27 manifest + 17 launcher tests pass, preflight OK.
+- **Deterministic reproducers** not started yet (next: socket backlog, job control, teardown,
+  signal delivery, PTY naming as ordered above).

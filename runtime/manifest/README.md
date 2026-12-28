@@ -96,17 +96,28 @@ Digest rules (canonical JSON: UTF-8, sorted keys, separators `,` and `:`, `ensur
   `oracle_epoch`, `arch`, `page_size`, `os_product_version`, `os_build_version` must match
   `target.oracle_identity.must_match`.
 
-Honest pending fields (currently `null`, validated only under an explicit pending marker):
+Built state (the pinned fork build `runtime-dev-9b3855c`, commit
+`9b3855cdec3f61121a343eafec53af89f92c960a`):
 
-- `runtime.artifacts[darling-license-notices]` stays `status: "pending_build"` with
-  `.size_bytes`, `.sha256`, `.retrieval.coordinate`, `.path` `null` and `retrieval.status:
-  "pending_build"` (`retrieval.immutable: true`). `darling-macos-side-image` and
-  `darling-host-arm64` are `status: "built"` with the `runtime-dev-9b3855c` release asset digests
-  and immutable coordinates; the one pending artifact keeps `runtime.build_status` and
-  `runtime_digest.status` at `pending_build`.
+- `runtime.artifacts`: `darling-macos-side-image`, `darling-host-arm64` and
+  `darling-license-notices` are `status: "built"` with real `size_bytes`+`sha256` and immutable
+  coordinates under `https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/`.
+  `runtime.build_status` is `built`.
+- `runtime.toolchain` and `runtime.sdk_sysroot` are `built` with their recorded identity and
+  digest (`sdk_sysroot.kind: "darling-macos-side-image"`, `apple_sdk: false`).
+- `runtime_digest.status` is `built` with `value` equal to the computed definition digest.
+- The only remaining pending field is `runtime.execution_modes.selected` with
+  `status: "pending_launcher_selection"`.
+- `backend.license.legal_review` stays `open` until the owner signs off; the manifest status is
+  about artifact identity completeness, not legal approval.
+
+Honest pending fields (validated only under an explicit pending marker, still the rule for any
+artifact/toolchain/SDK identity that is not built):
+
+- `runtime.artifacts[*].size_bytes`, `.sha256`, `.retrieval.coordinate`, `.path` with
+  `status: "pending_build"` and `retrieval.status: "pending_build"` (`retrieval.immutable: true`).
 - `runtime.toolchain.identity`, `.digest` with `status: "pending_build"`.
-- `runtime.sdk_sysroot.identity`, `.digest` with `status: "pending_build"` (`kind:
-  "darling-macos-side-image"`, `apple_sdk: false`; never an Apple SDK/sysroot).
+- `runtime.sdk_sysroot.identity`, `.digest` with `status: "pending_build"`.
 - `runtime.execution_modes.selected` with `status: "pending_launcher_selection"`.
 - `runtime_digest.value` with `status: "pending_build"`.
 
@@ -206,12 +217,13 @@ The five `host.receipt.fields.v1` keys are `action_sha`, `backend_sha`, `runtime
 computed `receipt_digest` or the manifest (manifest digest, backend SHA, runtime digest/status/
 definition, target, artifact hashes, SDK/sysroot identity, toolchain digests, execution mode).
 
-While the manifest runtime is `pending_build`, a receipt records `runtime_digest: null`,
+With a `pending_build` manifest runtime, a receipt records `runtime_digest: null`,
 `runtime_digest_status: "pending_build"`, `receipt_status: "pending_runtime_build"` and the
-`runtime_definition_digest`; it is schema-valid but is not evidence of a built runtime or of any
-passing case (`test_ids_results: {"status": "pending", "results": []}`, `timings: null`). Once the
-pinned runtime is built, receipts carry the built `runtime_digest` and `receipt_status: "built_runtime"`.
-Receipts are never minted on an unqualified host.
+`runtime_definition_digest`; it is schema-valid but is not evidence of a built runtime. With the
+built pinned runtime (`runtime_digest.status: "built"`), receipts carry the built
+`runtime_digest` and `receipt_status: "built_runtime"`; `test_ids_results` stays
+`{"status": "pending", "results": []}` and `timings: null` until the qualified results are
+recorded. Receipts are never minted on an unqualified host.
 
 ## What F1-02/F1-03/F1-04 consume
 
@@ -236,9 +248,9 @@ Receipts are never minted on an unqualified host.
 No `macos27` launcher CLI (`run`, `shell`), no Mach-O loader/dylib/TLS/signal handling, no Darling
 build or pinned artifact production, no runtime download/verified acquisition/cache, no
 namespace/sandbox/workspace/env implementation, no composite `action.yml`, no evaluator/baseline/case
-ledger changes, no profile qualification claims, no Apple/owngoal content. `runtime.artifacts`,
-`runtime.toolchain`, `runtime.sdk_sysroot`, `runtime.execution_modes.selected` and
-`runtime_digest.value` remain honestly pending until the pinned build and launcher exist.
+ledger changes, no profile qualification claims, no Apple/owngoal content. The artifact/toolchain/SDK identities
+are built for `runtime-dev-9b3855c` (see above); `runtime.execution_modes.selected` remains
+pending until the launcher selects a mode.
 
 ## Design deviation note: Python 3 stdlib only
 
