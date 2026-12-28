@@ -110,3 +110,22 @@ Darling fork lane (plan: `darling-fork-plan.md`):
 - F4-10 next: full F4 matrix on the fork runtime via `f4-qualify.yml` inputs
   `fork_runtime_run_id`/`fork_runtime_sha` (dispatched at `70a2ecc`), then the runtime pin decision
   (artifact hosting and the license review are owner steps).
+
+## F4-10 pin move complete (2026-12-28T06:20Z)
+
+Main `f5b971ee36a7` (pin move `87b5190`, launchd shim retirement `c30aa49`, parity record `f5b971e`).
+- Runtime pinned to the fork release `runtime-dev-9b3855c` on `laputa-systems/darling`
+  (`9b3855cdec3f61121a343eafec53af89f92c960a`); `action.yml` defaults `pinned-fork-release` +
+  release asset URLs/digests/sizes; launcher writes the `source_pinned` marker; manifest
+  artifacts/backend/toolchain/SDK updated with honest pending fields; `runtime/manifest` 27 tests
+  and `launcher` 17 tests pass; preflight OK.
+- `runtime/compat/src/launchd.c` retired (dylib `d78eaf8d…`, convergence row deleted; F4-03
+  upstream check-in confirmed in the fork launchd source).
+- Parity: full matrix on the rebuilt (static-libxml2) fork runtime 52228983216 at `e05cdeb` is
+  206/208 runner×case identical to nightly matrix 52142550728; the 2 differences are the nightly
+  26.04 `xsh-net` SIGPIPE flake (passes on the fork runtime) and one known 24.04 `oxish-client`
+  flake (`connections_that_fail_or_close_release_their_descriptors`).
+- End-to-end validation of the default pinned-release action path: f4-qualify matrix run
+  52242996201 at `f5b971e` (queued).
+- Owner gates still open: Darling license review (`backend.license.legal_review = open`);
+  remaining F4 capability gaps unchanged.
