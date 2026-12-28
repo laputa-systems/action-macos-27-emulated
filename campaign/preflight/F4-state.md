@@ -89,3 +89,24 @@ diagnostics at `3f28510` (runs 52139396592, 52141511634) and `89fb2da`/`74f38b4`
   (the last spawns `/usr/bin/python3`, absent in the guest)) and `xsh.suite.crate.xsh-fuzz.v1`
   34/3 failing — Darling-side/guest-image gaps (wait status CONTINUED semantics, guest python3),
   recorded in F4-07-runtime-gaps.md.
+
+## Status after fork artifact qualification and D2 evidence (2026-12-28T02:00Z)
+
+Main `e8dc993ce4e7` (workflow change for the fork-runtime matrix: `70a2eccc6e3e`). F4 lanes
+F4-05/F4-07a/F4-07b/F4-08 are integrated on main; last full matrix is run 52142550728 at
+`6fb6914` (completed failure — known remaining gaps, recorded in `F4-qualification.md`).
+
+Darling fork lane (plan: `darling-fork-plan.md`):
+- D0 bring-up done; fork master `4b6e5818eb98` (`laputa-systems/darling`), the source-built
+  runtime artifact `darling-runtime-arm64-9b3855c…` exists (run 52177942234; verified digests in
+  the plan doc).
+- D4 side-by-side qualification: fork runtime `9b3855c` behaves on par with the nightly runtime on
+  the cases run (`core_compat_extra` 40+2, `fs_transfer` 85/85, `xshi_cli` 16/16, `xsh-net` 73/73,
+  `usr` hook_notices/library_bootstrap pass; `hook_release` 58/59; `xshi_parity` 368/9;
+  `integration` 332/9+1) — no regressions.
+- D2 launchd shim: `lane/f4-d2-launchd-retire` (`151e0cd`) removes `runtime/compat/src/launchd.c`
+  and passes on the fork runtime; the nightly runtime without it hangs `hook_release` to the 1800s
+  guest timeout (run 52201490953). The shim stays on main until the pin moves (F4-10).
+- F4-10 next: full F4 matrix on the fork runtime via `f4-qualify.yml` inputs
+  `fork_runtime_run_id`/`fork_runtime_sha` (dispatched at `70a2ecc`), then the runtime pin decision
+  (artifact hosting and the license review are owner steps).
