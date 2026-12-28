@@ -108,9 +108,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends build-essential file git git-lfs clang devscripts equivs debhelper ninja-build
-          ( cd darling && sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control )
+          # apt against a stalled mirror otherwise hangs the job until its 340-minute timeout
+          sudo timeout 600 apt-get update -q
+          sudo timeout 900 apt-get install -y --no-install-recommends build-essential file git git-lfs clang devscripts equivs debhelper ninja-build
+          ( cd darling && sudo timeout 1500 mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control )
       - name: Select Kache C and C++ shims
         shell: bash
         run: |
