@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download, verify and install the recorded nightly Darling trial runtime."""
+"""Download, verify and install the pinned fork-built Darling runtime release."""
 
 from __future__ import annotations
 
@@ -10,8 +10,9 @@ import subprocess
 import sys
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
-MACHO_NAME = "darling-20261225-4f16480bc4-macho.tar.xz"
-HOST_NAME = "darling-20261225-4f16480bc4-host-arm64.tar.xz"
+MACHO_NAME = "darling-macho.tar.xz"
+HOST_NAME = "darling-host-arm64.tar.xz"
+RUNTIME_SOURCE = "pinned-fork-release"
 DEFAULT_RUNTIME_ROOT = "/opt/darling"
 
 
@@ -60,8 +61,8 @@ def main():
     source = os.environ.get("INPUT_RUNTIME_SOURCE", "")
     runtime_root = os.environ.get("INPUT_RUNTIME_ROOT", DEFAULT_RUNTIME_ROOT)
     allow_raw = os.environ.get("INPUT_ALLOW_PRIVILEGED", "false")
-    if source != "recorded-nightly-trial":
-        _error("runtime-source must be recorded-nightly-trial (no pinned runtime build exists yet; no mutable refs): {}".format(source))
+    if source != RUNTIME_SOURCE:
+        _error("runtime-source must be {} (the immutable release asset of the pinned fork-built runtime; no mutable refs): {}".format(RUNTIME_SOURCE, source))
         return 1
     if allow_raw not in ("true", "false"):
         _error("allow-privileged must be true or false, got: {}".format(allow_raw))
@@ -105,7 +106,7 @@ def main():
         return 1
     launcher = os.path.join(runtime_root, "bin", "darling")
     if not os.path.isfile(launcher) or not os.access(launcher, os.X_OK):
-        _error("runtime launcher missing after extraction: {} (recorded archives extract to /opt/darling)".format(launcher))
+        _error("runtime launcher missing after extraction: {} (the runtime archives extract to /opt/darling)".format(launcher))
         return 1
     marker_dir = os.path.join(runtime_root, ".macos27")
     if allow_privileged:

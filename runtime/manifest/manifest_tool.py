@@ -26,6 +26,7 @@ SHA256_TAGGED = re.compile(r"^sha256:[0-9a-f]{64}$")
 ORACLE_IDENTITY_PATH = "probes/oracle/identity.json"
 REFERENCES_TSV_PATH = "campaign/references.tsv"
 OPEN_RUNTIME_DONOR_ROLE = "open-runtime-donor"
+APPROVED_BACKEND_REPOSITORIES = ("darlinghq/darling", "laputa-systems/darling")
 
 DEFAULT_MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest.json")
 
@@ -290,8 +291,8 @@ def _validate_backend(backend, errors):
         return
     if backend.get("name") != "darling":
         errors.append("backend.name must be 'darling' (the approved default redistributable candidate)")
-    if backend.get("repository") != "darlinghq/darling":
-        errors.append("backend.repository must be 'darlinghq/darling', got %r" % (backend.get("repository"),))
+    if backend.get("repository") not in APPROVED_BACKEND_REPOSITORIES:
+        errors.append("backend.repository must be one of %r, got %r" % (APPROVED_BACKEND_REPOSITORIES, backend.get("repository")))
     commit = backend.get("commit")
     if not isinstance(commit, str) or not HEX40.match(commit):
         errors.append("backend.commit must be 40 lowercase hex characters")
@@ -600,7 +601,7 @@ def _validate_trial_reference(trial, pinned_commit, artifact_names, errors):
             errors.append("%s.status must be 'trial_only_not_pinned'" % ap)
 
 
-def _validate_runtime(runtime, backend_commit, errors):
+def _validate_runtime(runtime, backend_commit, backend_repository, errors):
     state = {"pending": False, "built": 0, "toolchain_status": None, "sdk_status": None}
     if not _require_keys(runtime, ("build_status", "artifacts", "trial_reference", "toolchain", "sdk_sysroot", "execution_modes"), "runtime", errors):
         return state
@@ -617,8 +618,8 @@ def _validate_runtime(runtime, backend_commit, errors):
     toolchain = runtime.get("toolchain")
     tc_keys = ("status", "digest", "identity", "source_commit", "source_repository", "note")
     if _require_keys(toolchain, tc_keys, "runtime.toolchain", errors):
-        if toolchain.get("source_repository") != "darlinghq/darling":
-            errors.append("runtime.toolchain.source_repository must be 'darlinghq/darling'")
+        if toolchain.get("source_repository") != backend_repository:
+            errors.append("runtime.toolchain.source_repository must equal backend.repository %r" % (backend_repository,))
         if toolchain.get("source_commit") != backend_commit:
             errors.append("runtime.toolchain.source_commit must equal backend.commit")
         state["toolchain_status"] = _validate_build_component(toolchain, "runtime.toolchain", errors, "toolchain")
@@ -916,7 +917,9 @@ def validate_manifest_doc(doc, root=None):
         _validate_target(doc.get("target"), root, errors, summary)
     runtime_state = {}
     if "runtime" in doc and isinstance(doc.get("backend"), dict):
-        runtime_state = _validate_runtime(doc.get("runtime"), doc.get("backend", {}).get("commit"), errors)
+        runtime_state = _validate_runtime(
+            doc.get("runtime"), doc.get("backend", {}).get("commit"), doc.get("backend", {}).get("repository"), errors
+        )
     elif "runtime" in doc:
         errors.append("runtime cannot be validated without backend.commit")
     if "runtime_digest" in doc:

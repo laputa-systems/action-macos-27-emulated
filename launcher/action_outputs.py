@@ -36,8 +36,8 @@ def main():
         if isinstance(marker_doc, dict) and isinstance(marker_doc.get("marker"), str):
             marker = marker_doc["marker"]
     except (OSError, ValueError):
-        if os.environ.get("INPUT_INSTALL_RUNTIME") == "true" and os.environ.get("INPUT_RUNTIME_SOURCE") == "recorded-nightly-trial":
-            marker = "trial_runtime_not_source_pinned"
+        if os.environ.get("INPUT_INSTALL_RUNTIME") == "true" and os.environ.get("INPUT_RUNTIME_SOURCE") == "pinned-fork-release":
+            marker = "source_pinned"
     sha = (os.environ.get("ACTION_SHA_INPUT") or "").strip()
     if not HEX40.match(sha):
         try:

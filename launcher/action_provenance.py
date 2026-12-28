@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the runtime provenance marker for the recorded nightly trial runtime."""
+"""Write the runtime provenance marker for the pinned fork-built runtime release."""
 
 from __future__ import annotations
 
@@ -8,10 +8,11 @@ import os
 import subprocess
 import sys
 
-MACHO_NAME = "darling-20261225-4f16480bc4-macho.tar.xz"
-HOST_NAME = "darling-20261225-4f16480bc4-host-arm64.tar.xz"
-TRIAL_COMMIT = "4f16480bc4fa79c2dc51d000c416348980712863"
-TRIAL_NIGHTLY = "20261225-4f16480bc4"
+MACHO_NAME = "darling-macho.tar.xz"
+HOST_NAME = "darling-host-arm64.tar.xz"
+PINNED_COMMIT = "9b3855cdec3f61121a343eafec53af89f92c960a"
+PINNED_RELEASE = "runtime-dev-9b3855c"
+RUNTIME_SOURCE = "pinned-fork-release"
 
 
 def _ensure_marker_dir(runtime_root):
@@ -38,7 +39,7 @@ def main():
         return 0
     if os.environ.get("INPUT_INSTALL_RUNTIME", "true") != "true":
         return 0
-    if os.environ.get("INPUT_RUNTIME_SOURCE", "") != "recorded-nightly-trial":
+    if os.environ.get("INPUT_RUNTIME_SOURCE", "") != RUNTIME_SOURCE:
         return 0
     marker_dir = _ensure_marker_dir(runtime_root)
     if marker_dir is None:
@@ -53,11 +54,11 @@ def main():
     allow_privileged = os.environ.get("INPUT_ALLOW_PRIVILEGED", "false") == "true"
     document = {
         "schema": "action-macos-27.runtime-provenance.v1",
-        "runtime_source": "recorded-nightly-trial",
-        "marker": "trial_runtime_not_source_pinned",
-        "source_pinned": False,
-        "nightly": TRIAL_NIGHTLY,
-        "commit": TRIAL_COMMIT,
+        "runtime_source": RUNTIME_SOURCE,
+        "marker": "source_pinned",
+        "source_pinned": True,
+        "release": PINNED_RELEASE,
+        "commit": PINNED_COMMIT,
         "archives": [
             {
                 "name": MACHO_NAME,

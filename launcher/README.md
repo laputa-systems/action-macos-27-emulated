@@ -140,7 +140,7 @@ Prints exactly one JSON object on stdout and exits `0`. It carries the five
 
 - `action_sha` comes from `MACOS27_ACTION_SHA` (40 lowercase hex), else `git rev-parse HEAD` in the
   repository root, else `null`.
-- `backend_sha` is the manifest `backend.commit` (`bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0`).
+- `backend_sha` is the manifest `backend.commit` (`9b3855cdec3f61121a343eafec53af89f92c960a`, the pinned fork release `runtime-dev-9b3855c`).
 - `runtime_digest` follows the manifest receipt rules: `null` while
   `runtime_digest.status == "pending_build"` (with `runtime_digest_status`,
   `runtime_definition_digest` and `receipt_status: "pending_runtime_build"`), and the built digest
@@ -150,11 +150,13 @@ Prints exactly one JSON object on stdout and exits `0`. It carries the five
   provenance fields and refreshing `receipt_digest`. On an unqualified host (for example macOS
   development) it still emits the same keys with `host_qualified: false` and
   `receipt_status: "unqualified_host"` (or `runtime_unusable`), clearly not qualification evidence.
-- `runtime_provenance.marker` and `eval_marker` are `trial_runtime_not_source_pinned` when the
-  installed runtime is the recorded nightly archive (detected from the action-installed
-  `<runtime-root>/.macos27/runtime-provenance.json` marker, or from `<runtime>/bin/darling --version
-  --json` reporting commit `4f16480bc` when no marker exists). `source_pinned` is `false`;
-  `runtime_not_installed`/`unrecognized_runtime` are reported honestly otherwise.
+- `runtime_provenance.marker` and `eval_marker` are `source_pinned` (`source_pinned: true`) when
+  the installed runtime is the pinned release runtime `runtime-dev-9b3855c` (detected from the
+  action-installed `<runtime-root>/.macos27/runtime-provenance.json` marker, or from
+  `<runtime>/bin/darling --version --json` reporting commit `9b3855c` when no marker exists). A
+  runtime matching the recorded nightly trial commit `4f16480bc` is labelled
+  `trial_runtime_not_source_pinned` (`source_pinned: false`); `runtime_not_installed`/
+  `unrecognized_runtime` are reported honestly otherwise.
 
 ## Composite action contract (`action.yml`)
 
@@ -163,20 +165,20 @@ Inputs:
 | input | default | meaning |
 |---|---|---|
 | `profile` | `cli` | profile echoed to outputs/receipts |
-| `runtime-root` | `/opt/darling` | Darling install root; recorded archives extract to `/opt/darling` |
-| `runtime-source` | `recorded-nightly-trial` | only accepted source; no mutable refs or pinned build exists yet |
-| `macho-archive-url` | recorded nightly `20261225` `darling-20261225-4f16480bc4-macho.tar.xz` URL | archive retrieval coordinate |
-| `macho-archive-sha256` | `abcfe146e93379919de35c95ac1eab3ae59fd0c6ee2e04de89668e2f8060d1d7` | exact digest, verified |
-| `macho-archive-size` | `325100712` | exact byte size, verified |
-| `host-arm64-archive-url` | recorded nightly `20261225` `darling-20261225-4f16480bc4-host-arm64.tar.xz` URL | archive retrieval coordinate |
-| `host-arm64-archive-sha256` | `b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd4eb1` | exact digest, verified |
-| `host-arm64-archive-size` | `6207600` | exact byte size, verified |
+| `runtime-root` | `/opt/darling` | Darling install root; the runtime archives extract to `/opt/darling` |
+| `runtime-source` | `pinned-fork-release` | only accepted source: the immutable release asset of the pinned fork-built runtime; no mutable refs |
+| `macho-archive-url` | `runtime-dev-9b3855c` `darling-macho.tar.xz` release asset URL | archive retrieval coordinate |
+| `macho-archive-sha256` | `391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b` | exact digest, verified |
+| `macho-archive-size` | `171295776` | exact byte size, verified |
+| `host-arm64-archive-url` | `runtime-dev-9b3855c` `darling-host-arm64.tar.xz` release asset URL | archive retrieval coordinate |
+| `host-arm64-archive-sha256` | `d222e1697438f240eb584e04d7d1f8d9be6c375276443fd54d07a9874cb4d0ac` | exact digest, verified |
+| `host-arm64-archive-size` | `5253632` | exact byte size, verified |
 | `allow-privileged` | `false` | `true` keeps the setuid-root install and exports `MACOS27_ALLOW_PRIVILEGED=1`; the default installs a least-privilege nonroot layout |
-| `install-runtime` | `true` | download, verify and install the recorded archives |
+| `install-runtime` | `true` | download, verify and install the pinned release archives |
 
 Outputs: `launcher` (absolute path to `<action>/launcher/macos27`), `runtime_root`, `backend_sha`,
 `runtime_digest` (empty while `pending_build`), `action_sha`, `runtime_provenance`
-(`trial_runtime_not_source_pinned` for the recorded nightly) and `profile`.
+(`source_pinned` for the pinned release runtime) and `profile`.
 
 Steps (each a single `python3 "$GITHUB_ACTION_PATH/launcher/action_*.py"` command; no inline Python
 or workflow shell logic): verify Linux aarch64 (`os.uname()` plus `runner.os=Linux` and
@@ -216,13 +218,15 @@ directly.
 
 ## Runtime provenance, license and distribution boundary
 
-- The installed runtime is Darling nightly `20261225-4f16480bc4`, commit
-  `4f16480bc4fa79c2dc51d000c416348980712863`, from
-  `https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/`.
-  It is a recorded F0-05 trial artifact, **not** the source pin
-  (`darlinghq/darling@bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0`); every receipt labels it
-  `trial_runtime_not_source_pinned` and the manifest keeps `runtime_digest.status:
-  "pending_build"`.
+- The installed runtime is the pinned fork build `runtime-dev-9b3855c`:
+  `laputa-systems/darling` `9b3855cdec3f61121a343eafec53af89f92c960a` (upstream base
+  `20a5aba22f89`), published as GitHub release assets
+  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/` (built by
+  `.github/workflows/fork-runtime-build.yml` run 52221344775). Receipts label it `source_pinned`
+  with `runtime_provenance.source_pinned: true`. The manifest keeps `runtime_digest.status:
+  "pending_build"` while the `darling-license-notices` artifact and the toolchain/SDK identities
+  remain pending. The earlier recorded F0-05 nightly trial (`20261225-4f16480bc4`) stays only in
+  `runtime.trial_reference`.
 - Darling is the owner-approved redistributable candidate under GPL-3.0. F1 dev trials proceed
   under GPL-3.0 corresponding-source and notice obligations (ship `LICENSE` and
   `THIRD-PARTY-NOTICES`, source offer for Darling and its submodules). The recorded archives carry

@@ -1,6 +1,6 @@
 {
   "backend": {
-    "commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+    "commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
     "execution": {
       "default_unprivileged": true,
       "host_toolchain_deletion": false,
@@ -18,17 +18,17 @@
       "legal_review": "open",
       "redistribution_claim": false,
       "source_notice_blobs": {
-        ".gitmodules": "28e62887f062ab60b8d19e75c18181b60149d3a9",
+        ".gitmodules": "30dd5b39c817bcfecb2f039193bfe1fb66ea5a58",
         "LICENSE": "94a9ed024d3859793618152ea559a168bbcbb5e2",
-        "THIRD-PARTY-NOTICES.md": "0f6ce0e44b1173ceb6380073c418408e10dd9ec6"
+        "THIRD-PARTY-NOTICES.md": "8710c71d1d497fae730e52f0a3644a0e0a55fb92"
       },
       "spdx": "GPL-3.0",
-      "submodule_count": 184
+      "submodule_count": 187
     },
     "name": "darling",
-    "pin_provenance": "campaign/provenance/repin-delta.md",
+    "pin_provenance": "campaign/preflight/darling-fork-plan.md",
     "pin_reference": "campaign/references.tsv open-runtime-donor",
-    "repository": "darlinghq/darling"
+    "repository": "laputa-systems/darling"
   },
   "fallback_count": 0,
   "forbidden_content": [
@@ -134,7 +134,7 @@
       "require_unprivileged_userns": false
     }
   },
-  "manifest_digest": "sha256:ed5146886eebee08ab3b6674ae8c1ecc8479ce0d78c8afac8d594ee533121243",
+  "manifest_digest": "sha256:1a2172e1bf9b9fabe2cbcda4510a8466c5b6bf6619c521ec866a57bd1c94cc3d",
   "manifest_version": 1,
   "runtime": {
     "artifacts": [
@@ -142,29 +142,29 @@
         "name": "darling-macos-side-image",
         "path": null,
         "retrieval": {
-          "coordinate": null,
+          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-macho.tar.xz",
           "immutable": true,
-          "status": "pending_build"
+          "status": "immutable"
         },
-        "role": "Darling macOS-side root image for guest execution (corresponds to the F0-05 macho archive)",
-        "sha256": null,
-        "size_bytes": null,
-        "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
-        "status": "pending_build"
+        "role": "Darling macOS-side root image for guest execution (the fork-built darling-macho.tar.xz release asset runtime-dev-9b3855c)",
+        "sha256": "391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b",
+        "size_bytes": 171295776,
+        "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+        "status": "built"
       },
       {
         "name": "darling-host-arm64",
         "path": null,
         "retrieval": {
-          "coordinate": null,
+          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-host-arm64.tar.xz",
           "immutable": true,
-          "status": "pending_build"
+          "status": "immutable"
         },
-        "role": "Darling host-side ARM64 tools and loader archive",
-        "sha256": null,
-        "size_bytes": null,
-        "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
-        "status": "pending_build"
+        "role": "Darling host-side ARM64 tools and loader archive (the fork-built darling-host-arm64.tar.xz release asset runtime-dev-9b3855c)",
+        "sha256": "d222e1697438f240eb584e04d7d1f8d9be6c375276443fd54d07a9874cb4d0ac",
+        "size_bytes": 5253632,
+        "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+        "status": "built"
       },
       {
         "name": "darling-license-notices",
@@ -177,7 +177,7 @@
         "role": "LICENSE and THIRD-PARTY-NOTICES bundle for GPL corresponding-source and notice compliance",
         "sha256": null,
         "size_bytes": null,
-        "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+        "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
         "status": "pending_build"
       }
     ],
@@ -201,15 +201,15 @@
       "kind": "darling-macos-side-image",
       "note": "SDK/sysroot identity is the Darling macOS-side image built from the pinned open source tree; it is never an Apple SDK/sysroot; digest recorded when built.",
       "path": null,
-      "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
+      "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
       "status": "pending_build"
     },
     "toolchain": {
       "digest": null,
       "identity": null,
-      "note": "Toolchain identity and digest used to build the pinned Darling artifacts are recorded when the pinned build is produced; no build recipe or toolchain digest is pinned yet.",
-      "source_commit": "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0",
-      "source_repository": "darlinghq/darling",
+      "note": "Toolchain identity and digest used to build the pinned Darling artifacts are recorded when the pinned build produces them; the pinned artifacts were built by .github/workflows/fork-runtime-build.yml (ubuntu-26.04-arm) and their toolchain identity/digest stay pending until recorded.",
+      "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+      "source_repository": "laputa-systems/darling",
       "status": "pending_build"
     },
     "trial_reference": {
@@ -236,7 +236,7 @@
   },
   "runtime_digest": {
     "algorithm": "sha256",
-    "definition_digest": "sha256:07b70bfa742af4887cc0d51ac9f97f655015a02d24999ba3abb65d1204da46e3",
+    "definition_digest": "sha256:799541f1a5313fe569160f5bf8eeaa7e23ebfcd4de5b946d03074d179b68e504",
     "digest_rule": "sha256 over canonical JSON (UTF-8, sorted keys, separators ',' and ':', ensure_ascii) of {backend, target, runtime}; value is null while status is pending_build and must equal definition_digest once every artifact, toolchain and sdk_sysroot is built with recorded hashes",
     "pending_marker": "pending_build",
     "status": "pending_build",

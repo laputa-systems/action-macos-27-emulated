@@ -8,9 +8,12 @@ Owner constraints applied here (from `campaign/preflight/owner-decisions.md`):
 
 - No Apple proprietary content (firmware/IPSW, Xcode, SDK/sysroot, system libraries, shared caches) and
   no owngoal code/assets are ingested, cached or depended on. The Apple/iDroid path stays blocked.
-- Darling (`darlinghq/darling@bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0`) is the default redistributable
-  candidate. License is GPL-3.0; F1 dev trials run under corresponding-source/notice compliance
-  (ship `LICENSE` and `THIRD-PARTY-NOTICES`, source offer for Darling and its submodules). No
+- Darling is the default redistributable candidate. The pinned backend is the owner fork
+  `laputa-systems/darling@9b3855cdec3f61121a343eafec53af89f92c960a` (upstream base
+  `20a5aba22f89`; release `runtime-dev-9b3855c`); `darlinghq/darling` remains an approved backend
+  repository (the F0 donor pin was `darlinghq/darling@bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0`).
+  License is GPL-3.0; F1 dev trials run under corresponding-source/notice compliance (ship
+  `LICENSE` and `THIRD-PARTY-NOTICES`, source offer for Darling and its submodules). No
   redistribution or license-closure claim is made until legal review completes
   (`backend.license.redistribution_claim: false`, `legal_review: "open"`).
 - Oracle epoch stays `darwin27.3-26C62`. Oracle page size 16384 and the 4096 Linux host page are a
@@ -95,8 +98,12 @@ Digest rules (canonical JSON: UTF-8, sorted keys, separators `,` and `:`, `ensur
 
 Honest pending fields (currently `null`, validated only under an explicit pending marker):
 
-- `runtime.artifacts[*].size_bytes`, `.sha256`, `.retrieval.coordinate`, `.path` with
-  `status: "pending_build"` and `retrieval.status: "pending_build"` (`retrieval.immutable: true`).
+- `runtime.artifacts[darling-license-notices]` stays `status: "pending_build"` with
+  `.size_bytes`, `.sha256`, `.retrieval.coordinate`, `.path` `null` and `retrieval.status:
+  "pending_build"` (`retrieval.immutable: true`). `darling-macos-side-image` and
+  `darling-host-arm64` are `status: "built"` with the `runtime-dev-9b3855c` release asset digests
+  and immutable coordinates; the one pending artifact keeps `runtime.build_status` and
+  `runtime_digest.status` at `pending_build`.
 - `runtime.toolchain.identity`, `.digest` with `status: "pending_build"`.
 - `runtime.sdk_sysroot.identity`, `.digest` with `status: "pending_build"` (`kind:
   "darling-macos-side-image"`, `apple_sdk: false`; never an Apple SDK/sysroot).

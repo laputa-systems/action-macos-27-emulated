@@ -33,7 +33,7 @@ log() {
   printf '%s\t%s\t%s\n' "$1" "$$" "$PPID" >> "$LOG"
 }
 if [ "${1:-}" = "--version" ]; then
-  printf '%s\n' '{"schema":1,"darling":{"branch":"master","commit":"4f16480bc","install_prefix":"'"$ROOT"'","setuid":false},"mode":{"selected":"nonroot","reason":"DARLING_NONROOT","privilege":"unprivileged"}}'
+  printf '%s\n' '{"schema":1,"darling":{"branch":"master","commit":"9b3855c","install_prefix":"'"$ROOT"'","setuid":false},"mode":{"selected":"nonroot","reason":"DARLING_NONROOT","privilege":"unprivileged"}}'
   exit 0
 fi
 if [ "${1:-}" = "prefix" ] && [ "${2:-}" = "create" ]; then
@@ -370,7 +370,7 @@ class LauncherContractTests(unittest.TestCase):
         for profile in doc["profiles"].values():
             self.assertFalse(profile["supported"])
         self.assertTrue(doc["launcher"]["runtime"]["present"])
-        self.assertEqual(doc["launcher"]["runtime_provenance"]["marker"], "trial_runtime_not_source_pinned")
+        self.assertEqual(doc["launcher"]["runtime_provenance"]["marker"], "source_pinned")
 
     def test_receipt_required_fields_and_zero_fallback(self):
         case_dir = self.make_case_dir()
@@ -404,8 +404,8 @@ class LauncherContractTests(unittest.TestCase):
         self.assertEqual(doc["backend_sha"], self.manifest["backend"]["commit"])
         self.assertIsNone(doc["runtime_digest"])
         self.assertEqual(doc["target"]["oracle_epoch"], "darwin27.3-26C62")
-        self.assertEqual(doc["runtime_provenance"]["marker"], "trial_runtime_not_source_pinned")
-        self.assertFalse(doc["runtime_provenance"]["source_pinned"])
+        self.assertEqual(doc["runtime_provenance"]["marker"], "source_pinned")
+        self.assertTrue(doc["runtime_provenance"]["source_pinned"])
         self.assertIsInstance(doc["action_sha"], (str, type(None)))
         if doc["action_sha"] is not None:
             self.assertRegex(doc["action_sha"], r"^[0-9a-f]{40}$")
@@ -421,7 +421,7 @@ class LauncherContractTests(unittest.TestCase):
         self.assertFalse(doc["host_qualified"])
         self.assertTrue(doc["runtime"]["present"])
         self.assertTrue(doc["runtime"]["usable"])
-        self.assertEqual(doc["runtime_provenance"]["marker"], "trial_runtime_not_source_pinned")
+        self.assertEqual(doc["runtime_provenance"]["marker"], "source_pinned")
         if sys.platform == "darwin":
             self.assertFalse(doc["checks"]["host_os"]["ok"])
             self.assertFalse(doc["checks"]["page_size"]["ok"])
@@ -647,13 +647,13 @@ class LauncherContractTests(unittest.TestCase):
             self.assertIn("\n  {}:\n".format(name), "\n" + outputs_section + "\n", name)
             self.assertIn("steps.outputs.outputs.{}".format(name), outputs_section)
         for token in (
-            "https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/darling-20261225-4f16480bc4-macho.tar.xz",
-            "https://objectstorage.eu-frankfurt-1.oraclecloud.com/n/frkl6trjljgg/b/darlinghq/o/nightly/20261225/darling-20261225-4f16480bc4-host-arm64.tar.xz",
-            "abcfe146e93379919de35c95ac1eab3ae59fd0c6ee2e04de89668e2f8060d1d7",
-            "b2fef07bcfb8b4696ba9d69ea193527df7f059badabe8d7e1062e45b91dd4eb1",
-            "'325100712'",
-            "'6207600'",
-            "recorded-nightly-trial",
+            "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-macho.tar.xz",
+            "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-host-arm64.tar.xz",
+            "391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b",
+            "d222e1697438f240eb584e04d7d1f8d9be6c375276443fd54d07a9874cb4d0ac",
+            "'171295776'",
+            "'5253632'",
+            "pinned-fork-release",
             "launcher/action_host_check.py",
             "launcher/action_install_runtime.py",
             "launcher/action_provenance.py",
@@ -676,7 +676,7 @@ class LauncherContractTests(unittest.TestCase):
             self.assertIn(token, install_text)
         with open(os.path.join(HERE, "action_provenance.py"), "r", encoding="utf-8") as handle:
             provenance_text = handle.read()
-        for token in ("trial_runtime_not_source_pinned", "4f16480bc4fa79c2dc51d000c416348980712863", "recorded-nightly-trial", "sudo"):
+        for token in ("source_pinned", "9b3855cdec3f61121a343eafec53af89f92c960a", "pinned-fork-release", "sudo"):
             self.assertIn(token, provenance_text)
         with open(os.path.join(HERE, "action_doctor.py"), "r", encoding="utf-8") as handle:
             doctor_text = handle.read()
@@ -688,7 +688,7 @@ class LauncherContractTests(unittest.TestCase):
             self.assertIn(token, facts_text)
         with open(os.path.join(HERE, "action_outputs.py"), "r", encoding="utf-8") as handle:
             outputs_text = handle.read()
-        for token in ("backend_sha", "runtime_digest", "runtime_provenance", "GITHUB_OUTPUT", "trial_runtime_not_source_pinned"):
+        for token in ("backend_sha", "runtime_digest", "runtime_provenance", "GITHUB_OUTPUT", "source_pinned"):
             self.assertIn(token, outputs_text)
 
     def test_workflow_contract_text(self):
@@ -750,15 +750,15 @@ class LauncherContractTests(unittest.TestCase):
         marker_env = dict(
             helper_env,
             INPUT_RUNTIME_ROOT=runtime_root,
-            INPUT_RUNTIME_SOURCE="recorded-nightly-trial",
+            INPUT_RUNTIME_SOURCE="pinned-fork-release",
             INPUT_ALLOW_PRIVILEGED="false",
             INPUT_INSTALL_RUNTIME="true",
             MACHO_URL="https://example.invalid/macho.tar.xz",
             MACHO_SHA256="a" * 64,
-            MACHO_SIZE="325100712",
+            MACHO_SIZE="171295776",
             HOST_URL="https://example.invalid/host.tar.xz",
             HOST_SHA256="b" * 64,
-            HOST_SIZE="6207600",
+            HOST_SIZE="5253632",
         )
         prov = subprocess.run(
             [sys.executable, os.path.join(HERE, "action_provenance.py")],
@@ -769,9 +769,9 @@ class LauncherContractTests(unittest.TestCase):
         self.assertEqual(prov.returncode, 0, prov.stdout.decode("utf-8", "replace") + prov.stderr.decode("utf-8", "replace"))
         with open(os.path.join(runtime_root, ".macos27", "runtime-provenance.json"), "r", encoding="utf-8") as handle:
             marker = json.load(handle)
-        self.assertEqual(marker["marker"], "trial_runtime_not_source_pinned")
-        self.assertEqual(marker["commit"], "4f16480bc4fa79c2dc51d000c416348980712863")
-        self.assertFalse(marker["source_pinned"])
+        self.assertEqual(marker["marker"], "source_pinned")
+        self.assertEqual(marker["commit"], "9b3855cdec3f61121a343eafec53af89f92c960a")
+        self.assertTrue(marker["source_pinned"])
         self.assertEqual(len(marker["archives"]), 2)
         self.assertEqual(marker["install_mode"], "nonroot")
         output_path = os.path.join(tmp, "github-output.txt")
@@ -781,7 +781,7 @@ class LauncherContractTests(unittest.TestCase):
             GITHUB_OUTPUT=output_path,
             INPUT_PROFILE="cli",
             INPUT_RUNTIME_ROOT=runtime_root,
-            INPUT_RUNTIME_SOURCE="recorded-nightly-trial",
+            INPUT_RUNTIME_SOURCE="pinned-fork-release",
             INPUT_INSTALL_RUNTIME="true",
             ACTION_SHA_INPUT="0123456789abcdef0123456789abcdef01234567",
         )
@@ -803,7 +803,7 @@ class LauncherContractTests(unittest.TestCase):
         self.assertEqual(output_values["backend_sha"], self.manifest["backend"]["commit"])
         self.assertEqual(output_values["runtime_digest"], "")
         self.assertEqual(output_values["action_sha"], "0123456789abcdef0123456789abcdef01234567")
-        self.assertEqual(output_values["runtime_provenance"], "trial_runtime_not_source_pinned")
+        self.assertEqual(output_values["runtime_provenance"], "source_pinned")
         self.assertEqual(output_values["profile"], "cli")
         facts_temp = os.path.join(tmp, "runner-temp")
         os.makedirs(facts_temp)

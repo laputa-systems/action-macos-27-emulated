@@ -24,7 +24,7 @@ RECEIPT_2604 = os.path.join(REPO_ROOT, "probes", "host", "receipts", "ubuntu-26.
 RECEIPT_2404 = os.path.join(REPO_ROOT, "probes", "host", "receipts", "ubuntu-24.04-arm-51985285898.json")
 ORACLE_IDENTITY = os.path.join(REPO_ROOT, "probes", "oracle", "identity.json")
 REFERENCES_TSV = os.path.join(REPO_ROOT, "campaign", "references.tsv")
-PINNED_DARLING = "bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0"
+PINNED_DARLING = "9b3855cdec3f61121a343eafec53af89f92c960a"
 ACTION_SHA = "75247360b29105e74877642ceb8eb1087881ba92"
 
 
@@ -269,7 +269,7 @@ def make_built_manifest(root):
         "digest": "sha256:" + "1" * 64,
         "identity": {"name": "fixture-toolchain", "source_commit": PINNED_DARLING},
         "source_commit": PINNED_DARLING,
-        "source_repository": "darlinghq/darling",
+        "source_repository": doc["backend"]["repository"],
         "note": "fixture toolchain identity",
     }
     doc["runtime"]["sdk_sysroot"] = {
@@ -306,7 +306,7 @@ class ManifestValidationTests(unittest.TestCase):
     def test_manifest_structure_and_honest_pending_fields(self):
         doc = load_manifest()
         self.assertEqual(doc["schema"], "action-macos-27.runtime-manifest.v1")
-        self.assertEqual(doc["backend"]["repository"], "darlinghq/darling")
+        self.assertEqual(doc["backend"]["repository"], "laputa-systems/darling")
         self.assertEqual(doc["backend"]["commit"], PINNED_DARLING)
         self.assertEqual(doc["backend"]["license"]["spdx"], "GPL-3.0")
         self.assertFalse(doc["backend"]["license"]["redistribution_claim"])
@@ -326,12 +326,20 @@ class ManifestValidationTests(unittest.TestCase):
         self.assertEqual(doc["runtime_digest"]["status"], "pending_build")
         self.assertIsNone(doc["runtime_digest"]["value"])
         self.assertTrue(doc["runtime_digest"]["definition_digest"].startswith("sha256:"))
+        built = {"darling-macos-side-image", "darling-host-arm64"}
         for art in doc["runtime"]["artifacts"]:
-            self.assertEqual(art["status"], "pending_build")
-            self.assertIsNone(art["size_bytes"])
-            self.assertIsNone(art["sha256"])
-            self.assertEqual(art["retrieval"]["status"], "pending_build")
-            self.assertIsNone(art["retrieval"]["coordinate"])
+            if art["name"] in built:
+                self.assertEqual(art["status"], "built")
+                self.assertIsInstance(art["size_bytes"], int)
+                self.assertEqual(len(art["sha256"]), 64)
+                self.assertEqual(art["retrieval"]["status"], "immutable")
+                self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-"))
+            else:
+                self.assertEqual(art["status"], "pending_build")
+                self.assertIsNone(art["size_bytes"])
+                self.assertIsNone(art["sha256"])
+                self.assertEqual(art["retrieval"]["status"], "pending_build")
+                self.assertIsNone(art["retrieval"]["coordinate"])
         trial = doc["runtime"]["trial_reference"]
         self.assertEqual(trial["status"], "trial_only_not_pinned")
         self.assertNotEqual(trial["commit"], PINNED_DARLING)
@@ -445,7 +453,8 @@ class ManifestValidationTests(unittest.TestCase):
 
     def test_pending_marker_and_forbidden_content_rules(self):
         doc = clone_manifest()
-        doc["runtime"]["artifacts"][0]["sha256"] = "a" * 64
+        pending = [a for a in doc["runtime"]["artifacts"] if a["status"] == "pending_build"][0]
+        pending["sha256"] = "a" * 64
         refresh_digests(doc)
         errors, _ = mt.validate_manifest_doc(doc, root=None)
         self.assertTrue(any("sha256 must be null while status is pending_build" in err for err in errors), errors)
@@ -726,9 +735,14 @@ class ReceiptTests(unittest.TestCase):
         self.assertIsNone(receipt["toolchain_digests"]["digest"])
         self.assertEqual([a["name"] for a in receipt["artifact_hashes"]], [a["name"] for a in load_manifest()["runtime"]["artifacts"]])
         for art in receipt["artifact_hashes"]:
-            self.assertEqual(art["status"], "pending_build")
-            self.assertIsNone(art["sha256"])
-            self.assertIsNone(art["size_bytes"])
+            if art["name"] == "darling-license-notices":
+                self.assertEqual(art["status"], "pending_build")
+                self.assertIsNone(art["sha256"])
+                self.assertIsNone(art["size_bytes"])
+            else:
+                self.assertEqual(art["status"], "built")
+                self.assertEqual(len(art["sha256"]), 64)
+                self.assertIsInstance(art["size_bytes"], int)
         self.assertEqual(receipt["test_ids_results"], {"status": "pending", "results": []})
         self.assertIsNone(receipt["timings"])
         self.assertEqual(receipt["receipt_digest"], mt.compute_receipt_digest(receipt))
