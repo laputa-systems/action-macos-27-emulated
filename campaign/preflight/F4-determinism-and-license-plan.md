@@ -246,3 +246,14 @@ Run 52334715067 at `5185c28` (filter `unix_stream_signal_during_deadline_wait`):
 itself after the 1 s poll (`stdout: "unexpected\ncleanup\n"`) because the test's
 `while !blocked_in_poll(child.id())` loop never matched (same `pth_run_state` cause as
 `sigterm_mid_frame`). Both IDs should pass with the fork `34c71909` proc_info fix.
+
+### Diagnostic: libc_hygiene::no_migratable_libc_calls (guest cargo missing)
+
+Run 52334726406 at `5185c28` (filter `no_migratable_libc_calls`): fails at
+`tests/libc_hygiene.rs:149: cargo metadata failed: No such file or directory`. The test shells out
+to `cargo metadata --format-version=1` to locate the crate source; in guest mode `cargo` is the
+Linux-host rustup binary and no Mach-O cargo exists in the guest (`dev-evidence.md` notes the
+native-Mac oracle run adds the toolchain's cargo dir to PATH when cargo is missing — the guest has
+no equivalent). Not a Darling runtime defect: an environment gap for this one frozen ID (needs a
+guest-runnable cargo/rustc, or classifies as delegated/host-side lint). Recorded; not a
+signal/teardown fix.
