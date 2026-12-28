@@ -172,3 +172,29 @@ stop (`signal_process_group_checked(self.group, SIGSTOP)`), delivered after SIGC
 Reproducer `qualification/repro/unix_job_control.c` mirrors the test steps (SIGTSTP, wait
 WUNTRACED, SIGSTOP to the group, SIGCONT, wait WUNTRACED|WCONTINUED per stage) and prints each
 wait event. Source fix to follow after the reproducer confirms the sequence on the runtime.
+
+### Reproducer 2 result + source fix — SIGCONT-pending stop drop
+
+Reproducer run 52316296631 at `300cc7e` (pinned runtime, both runners) confirms the frozen
+failure deterministically:
+`SIGTSTP → wait: STOPPED sig=17 (×2) → kill(-pgid, SIGSTOP) → SIGCONT → wait: continued,
+STOPPED sig=17 (again), continued, exited code=4; repeated_stop=2`, loader rc 1. (17 is Darwin
+SIGSTOP: Darling's sigexc turns SIGTSTP/SIGSTOP into a self-sent LINUX_SIGSTOP stop.)
+
+Root cause: `signum_bsd_to_linux()` (xnu emulation `conversion/signal/duct_signals.c`) maps
+Darwin `SIGSTOP` to `LINUX_SIGSTKFLT` (16) so sigexc's handler runs; Linux does not treat STKFLT
+as a kernel stop signal (`SIG_KERNEL_STOP_MASK`), so a SIGCONT arriving while the stop is queued
+does not discard it. STKFLT (16) is delivered before SIGCONT (18); sigexc's default-effect
+branch then self-sends `LINUX_SIGSTOP`, stopping the process again right after SIGCONT. The xsh
+`PipelineJob::wait` sends `SIGSTOP` to the group as a safeguard on the first stop and `SIGCONT`
+on `resume()`, hitting exactly this.
+
+Fix: `laputa-systems/darling-xnu` branch `fix/sigstop-continued-restop`, commit
+`40e534b5fee8e0e3b1c326aee21cdf5753e64bb2` (on top of the backlog fix `c5eb8fd2`), file
+`darling/src/libsystem_kernel/emulation/src/linux_premigration/signal/sigexc.c`: in the
+SIGTSTP/SIGSTOP default-effect branch, query `rt_sigpending`; when `LINUX_SIGCONT` is pending,
+skip the emulated stop (as the kernel would discard a pending stop on SIGCONT).
+Pinned in fork master `laputa-systems/darling` `587fb69f4c8b7176094f2bc675261d8839479ac8`
+(xnu gitlink `40e534b5`; includes the AF_UNIX backlog fix). Combined rebuild dispatched: run
+52317841691 (`fork-runtime-build.yml`, fork `587fb69f`). Backlog-fix-only rebuild (fork
+`2eeb6d37`) succeeded: run 52310315496.
