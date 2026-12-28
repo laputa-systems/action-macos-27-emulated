@@ -216,3 +216,31 @@ Reproducers on `31e1434f` (`f4-repro` run 52369231714): `unix_backlog` `errno=61
 semantics and the SIGCONT handler delivery all work.
 
 Rebuild for `b4bc01d3` (revert included): incremental run 52370345191.
+
+### Third differential run — fork `b4bc01d3` (revert included; incremental run 52370345191, ~8.5 min)
+
+`f4-semantics` run 52371670503 (both runners, identical), `f4-repro` run 52371682841:
+- **PASS** `mach_exceptions`, `proc_thread_state`, `sigstop_wait_status`.
+- `sigstop_kill`: matches except the recorded continuation divergence (back-to-back SIGSTOP+SIGCONT).
+- `sigtstp_default_stop`: no longer hangs; `tstp stop: stopped SIGSTOP 0x117f` vs oracle
+  `SIGTSTP 0x127f` — the recorded divergence (a default SIGTSTP stop is emulated with
+  `LINUX_SIGSTOP`; re-raising SIGTSTP from sigexc hung, so this stays).
+- `spawn_suspended`: `spawn after continue: event=none` vs the continuation event — divergence.
+- `ptrace_attach`: `PT_ATTACHEXC` attach stop/continue work (`0x117f`), but the SIGTERM stage is
+  reported as a stop (`stopped SIGTERM 0xf7f`) instead of the oracle's immediate termination, and
+  `PT_ATTACH`'s `waitpid` hangs after the attach (`stop-wait` never resumes the tracee) —
+  the PT_ATTACH path (`sys_kill_sigexc_stop` → STKFLT → emulated SIGSTOP stop) is not reported to
+  the tracer's wait4. Pre-existing gap made visible by the test, not introduced by the SIGSTOP
+  change; recorded for follow-up.
+- `ptrace_traceme`: pre-existing gap (PT_TRACE_ME exec SIGTRAP stop unimplemented).
+- Reproducers: backlog `errno=61`, job-control `STOPPED sig=17` (emulated SIGSTOP stop),
+  `continued`, `exited code=0`, `repeated_stop=0`, rc 0.
+
+Gate status for the SIGSTOP change (kill(SIGSTOP) real kernel stop + `sys_kill_sigexc_stop` for
+attach): process-group stops (`sigstop_kill` group parts, `unix_job_control`), continuation
+(`sigstop_kill`, `sigstop_wait_status` PASS), SIGCONT handler delivery, waitid si_status,
+proc_info run state, Mach exception delivery (`mach_exceptions` PASS) all match the macOS
+oracle. Remaining diffs are pre-existing or recorded kernel-semantics divergences (SIGTSTP stop
+signal, continuation for a pending stop, PT_ATTACH tracer reporting, PT_TRACE_ME).
+Integration suite on `b4bc01d3`: `f4-fork-runtime` run 52372358082 (in flight) — the decisive
+check for `pipeline_job_reports_exit_while_another_stage_stays_stopped` and the other frozen IDs.
