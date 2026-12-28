@@ -372,3 +372,30 @@ disposition; POSIX orphaned-group rule). macOS 27.3 still stops the process (`0x
 repro (`unix_job_control.c`, children in their own group) upstream `a1cbca6f` stops with
 `sig=18 (SIGTSTP)` and resumes correctly. Recorded as an upstream/macOS divergence for the
 orphaned-group SIGTSTP case, not a regression of the sync.
+
+#### Synced pair integration (`f4-fork-runtime` run 52402878664, synced artifact from 52392970516)
+
+`xsh.suite.rust.integration.v1`: **336 passed / 6 failed / 0 missing / 2 skipped, 158.9 s.**
+Failed: `libc_hygiene::no_migratable_libc_calls` (guest cargo), `signal_storm_oracle_rejects…`
+(guest python3), `unix_pid1_wake_descriptor…` (FIFO POLLHUP) — the three known environment gaps —
+plus **`sigterm_mid_frame_runs_cleanup_and_closes_the_socket` (`client never entered its poll`)**,
+**`unix_stream_signal_during_deadline_wait_closes_peer` (`client did not enter poll`)** and
+`sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure` (`owned process
+group was not reaped`, timing-sensitive — passed on b4bc01d3).
+
+Root cause of the two `blocked_in_poll` failures (same as the `proc_thread_state` differential
+diff): upstream `PROC_PIDLISTTHREADS` returns Linux tids, while upstream `PROC_PIDTHREADINFO`
+(by handle) matches darlingserver's `pthread_handle` and `PROC_PIDTHREADID64INFO` (by id)
+matches the darlingserver thread NSID (`xnu_thread.thread_id`); darlingserver's
+`pthread_handle` is the guest pthread pointer and no Linux tid is stored. The frozen xsh helper
+`blocked_in_poll` pairs `PROC_PIDLISTTHREADS` with `PROC_PIDTHREADINFO`, which worked with the
+fork's `/proc`-based `pth_run_state` patch (`34c71909`) and now fails the lookup. A small fork
+patch is needed on the synced pair: have `PROC_PIDLISTTHREADS` return values accepted by
+`PROC_PIDTHREADINFO`/`PROC_PIDTHREADID64INFO` (e.g. darlingserver records the Linux tid at
+thread creation and `dtape_thread_user_info` accepts it, or listthreads returns pthread
+handles). Tracked as the next fix; not yet patched.
+
+Net vs `b4bc01d3`: synced pair gains `ptrace_attach`, `ptrace_traceme` (oracle PASS), SIGTSTP
+stop signal reported (`sig=18`), upstream classic-ptrace and darlingserver improvements
+(44 commits); loses 2 integration IDs from the `PROC_PIDLISTTHREADS`/`PROC_PIDTHREADINFO`
+mismatch until the small patch lands, plus `sigtstp_default_stop` orphaned-group divergence.
