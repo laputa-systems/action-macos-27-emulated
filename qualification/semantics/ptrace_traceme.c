@@ -6,7 +6,21 @@
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#if __has_include(<sys/ptrace.h>)
 #include <sys/ptrace.h>
+#else
+/* The cross toolchain's bundled macOS headers have no sys/ptrace.h; the ABI facts below are
+ * the Darwin values (xnu sys/ptrace.h): PT_TRACE_ME 0, PT_CONTINUE 7, PT_KILL 8, PT_ATTACH 10,
+ * PT_DETACH 11, PT_ATTACHEXC 14; int ptrace(int, pid_t, caddr_t, int). */
+#include <sys/types.h>
+#define PT_TRACE_ME 0
+#define PT_CONTINUE 7
+#define PT_KILL 8
+#define PT_ATTACH 10
+#define PT_DETACH 11
+#define PT_ATTACHEXC 14
+extern int ptrace(int request, pid_t pid, caddr_t addr, int data);
+#endif
 #include <sys/wait.h>
 #include <unistd.h>
 

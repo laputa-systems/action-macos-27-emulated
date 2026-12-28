@@ -146,3 +146,23 @@ user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of anoth
   as on Darwin). The ptrace attach paths call the new `sys_kill_sigexc_stop(pid)` (sends
   LINUX_SIGSTKFLT) so the tracer still gets its sigexc stop through darlingserver.
 - **Removal condition**: drop when `darlinghq/darling-xnu` carries the change.
+
+---
+
+## 0006 (F4 semantics differential) — SIGCONT handler, SIGTSTP stop signal, waitid si_status, proc_info status
+
+- **Where/fork**: `laputa-systems/darling-xnu` `9c5265ba36a24f76c23871108d74b549f8248b23`
+  (branch `fix/sigstop-continued-restop`); fork master `31e1434f9f2e796442c2ac920bbaf5c689608557`.
+- **Found by** `qualification/semantics` run 52357577633 against the macOS 27.3 oracle on fork
+  `2a4197b1` (differential gate for the SIGSTOP change).
+- **Changes**: `sigexc.c` — SIGCONT is no longer passed over (an installed application SIGCONT
+  handler runs; `runs_app_handler` treats it as a delivered signal); a default-disposition
+  SIGTSTP/SIGSTOP stop resets the disposition to SIG_DFL and re-raises its own signal so the
+  kernel stop reports SIGTSTP (Darwin `0x127f`; was always SIGSTOP `0x117f`). `waitid.c` —
+  `si_status` signal numbers translated Linux→Darwin for CLD_STOPPED/CONTINUED/KILLED/DUMPED/
+  TRAPPED (SIGSTOP 19→17, SIGCONT 18→19). `proc_info.c` — `pbi_status` SRUN while running or
+  sleeping, SSTOP only when stopped; `pth_run_state` TH_STATE_WAITING for a SIGSTOPped thread.
+- **Recorded divergence** (not fixed): Darwin reports a continuation event for a SIGCONT sent
+  while a SIGSTOP is still pending (stop applied synchronously in the sender's context); Linux
+  discards the pending stop without a continuation event.
+- **Removal condition**: drop when `darlinghq/darling-xnu` carries the changes.

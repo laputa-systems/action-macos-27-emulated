@@ -131,3 +131,42 @@ pass on the rebuilt artifact, `xsh.suite.rust.integration.v1` shows no new faili
 fork-runtime run 52346272243 (335 passed), and the full qualification matrix is re-run on the
 promoted artifact. Until then the fix stays on the development artifact only; the pinned
 release `runtime-dev-9b3855c` is unchanged.
+
+## Results (2026-12-28 evening)
+
+### Incremental candidate build (a) — working
+
+Run 52355856679 (`fork-runtime-build.yml` incremental mode, fork `2a4197b1` over baseline
+`375003d7`/run 52335930348): **8 min 0 s end-to-end** (was 56.5 min for the last full build):
+fetch submodules 3 min, configure 53 s, affected targets (`src/external/xnu/darling/
+src/libsystem_kernel/all`) 72 s, overlay+package 77 s, upload 5 s. `incremental_targets.py`
+derived the single target from the superproject diff (xnu submodule resolved); the overlay
+replaced 21 files: `libexec/darling/usr/lib/system/libsystem_kernel.dylib` and 20
+`xtrace-mig/*.dylib` (same directory), 177 MB artifact. First attempt (52354680470) failed
+because the artifact job did not check out the campaign repository for the script (fixed,
+`a66a756`).
+
+### Differential semantics (b) — first run, 8 programs
+
+`f4-semantics.yml` run 52357577633 on the incremental artifact (fork `2a4197b1`, both runners,
+same output): oracle in `qualification/semantics/oracle/`. `zig cc -target aarch64-macos.27.0`
+lacks `sys/ptrace.h` and `mach/exc.h` (the 4 ptrace/mach/spawn programs did not build; now
+guarded by `__has_include` with the Darwin ABI declarations inline; `spawn_suspended` uses
+argv[0] instead of `_NSGetExecutablePath`). Results for the 4 programs that ran:
+
+| program | oracle (macOS 27.3) | guest on fork `2a4197b1` | verdict |
+|---|---|---|---|
+| `sigstop_kill` | stop SIGSTOP, continued, exit 0; b continued=1 extra_stop=0; c back-to-back stopped=0 continued=1; group stop 2/2 continue 2 | same except: a/b end exited 5 (child's SIGCONT **handler never ran**); c continued=0 | diff (SIGCONT handler; back-to-back continue event) |
+| `sigstop_wait_status` | CLD_STOPPED status 17, CLD_CONTINUED status 19 | same codes/raw bits, but si_status **19** (Linux SIGSTOP) and **18** (Linux SIGCONT) — untranslated | diff (waitid si_status) |
+| `sigtstp_default_stop` | stop SIGTSTP 0x127f; group tstp=2 | stop **SIGSTOP** 0x117f; group tstp=0 | diff (SIGTSTP stop signal) |
+| `proc_thread_state` | sleeping: thread WAITING proc SRUN; stopped: sig 17 thread WAITING proc SSTOP; busy: RUNNING SRUN | sleeping proc **SSLEEP**; stopped thread **STOPPED** | diff (pbi_status, pth_run_state for T) |
+
+Source fixes in `laputa-systems/darling-xnu` `9c5265ba` (fork master `31e1434f9f`):
+`sigexc.c` SIGCONT reaches an installed application handler and counts as a delivered signal
+(`runs_app_handler`); default-disposition SIGTSTP/SIGSTOP re-raises its own signal with SIG_DFL
+so the kernel stop reports SIGTSTP; `waitid.c` translates si_status signal numbers for
+CLD_STOPPED/CONTINUED/KILLED/DUMPED/TRAPPED; `proc_info.c` pbi_status SRUN while running/sleeping
+(SSTOP only when stopped) and pth_run_state WAITING for a SIGSTOPped thread. Rebuild:
+incremental run 52359504148 (baseline `375003d7`). Known remaining difference to document:
+Darwin reports a continuation for SIGCONT to a process whose SIGSTOP is still pending (the
+asar-stop), Linux discards the pending stop without a continuation event.

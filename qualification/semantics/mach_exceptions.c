@@ -5,8 +5,29 @@
  * names the faulting thread; a KERN_SUCCESS reply is accepted.
  */
 #include <mach/mach.h>
-#include <mach/exc.h>
 #include <mach/exception_types.h>
+#if __has_include(<mach/exc.h>)
+#include <mach/exc.h>
+#else
+/* The cross toolchain's bundled macOS headers have no MIG-generated mach/exc.h. These are the
+ * ABI layouts of the exception_raise request and reply messages (verified with the macOS SDK:
+ * 76 and 36 bytes; body at 24, thread 28, task 40, NDR 52, exception 60, codeCnt 64, code 68). */
+typedef struct {
+    mach_msg_header_t Head;
+    mach_msg_body_t msgh_body;
+    mach_msg_port_descriptor_t thread;
+    mach_msg_port_descriptor_t task;
+    NDR_record_t NDR;
+    exception_type_t exception;
+    mach_msg_type_number_t codeCnt;
+    integer_t code[2];
+} __Request__exception_raise_t;
+typedef struct {
+    mach_msg_header_t Head;
+    NDR_record_t NDR;
+    kern_return_t RetCode;
+} __Reply__exception_raise_t;
+#endif
 #include <pthread.h>
 #include <stdio.h>
 #include <string.h>

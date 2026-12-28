@@ -8,10 +8,23 @@
 #include <spawn.h>
 #include <stdio.h>
 #include <string.h>
+#if __has_include(<sys/ptrace.h>)
 #include <sys/ptrace.h>
+#else
+/* The cross toolchain's bundled macOS headers have no sys/ptrace.h; the ABI facts below are
+ * the Darwin values (xnu sys/ptrace.h): PT_TRACE_ME 0, PT_CONTINUE 7, PT_KILL 8, PT_ATTACH 10,
+ * PT_DETACH 11, PT_ATTACHEXC 14; int ptrace(int, pid_t, caddr_t, int). */
+#include <sys/types.h>
+#define PT_TRACE_ME 0
+#define PT_CONTINUE 7
+#define PT_KILL 8
+#define PT_ATTACH 10
+#define PT_DETACH 11
+#define PT_ATTACHEXC 14
+extern int ptrace(int request, pid_t pid, caddr_t addr, int data);
+#endif
 #include <sys/wait.h>
 #include <unistd.h>
-#include <mach-o/dyld.h>
 
 extern char **environ;
 
@@ -44,19 +57,21 @@ int main(int argc, char **argv_main) {
             sleep(30);
         }
     }
-    char self[4096];
-    uint32_t self_size = sizeof self;
-    if (_NSGetExecutablePath(self, &self_size) != 0) {
-        printf("self path failed\n");
-        return 0;
-    }
+    /* Re-exec this program through its argv[0] path (the harness runs it with a usable path). */
+    const char *self = argv_main[0];
+#ifndef POSIX_SPAWN_START_SUSPENDED
+#define POSIX_SPAWN_START_SUSPENDED 0x0080
+#endif
+#ifndef POSIX_SPAWN_SETPGROUP
+#define POSIX_SPAWN_SETPGROUP 0x0002
+#endif
     posix_spawnattr_t attr;
     posix_spawnattr_init(&attr);
     short flags = POSIX_SPAWN_START_SUSPENDED | POSIX_SPAWN_SETPGROUP;
     posix_spawnattr_setflags(&attr, flags);
     posix_spawnattr_setpgroup(&attr, 0);
 
-    char *const argv[] = {self, "sleep", NULL};
+    char *const argv[] = {(char *)self, "sleep", NULL};
     pid_t pid = 0;
     int r = posix_spawn(&pid, self, NULL, &attr, argv, environ);
     printf("spawn: r=%d\n", r);
