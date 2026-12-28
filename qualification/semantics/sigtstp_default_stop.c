@@ -9,6 +9,22 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+/* Watchdog: the guest must never hang silently; a stage that blocks prints where and exits.
+ * On the macOS oracle the alarm never fires and the output is unchanged. */
+static const char *stage = "start";
+static void on_alarm(int sig) {
+    (void)sig;
+    char buf[160];
+    int n = snprintf(buf, sizeof buf, "WATCHDOG: blocked at %s\n", stage);
+    if (n > 0) {
+        ssize_t w = write(1, buf, (size_t)n);
+        (void)w;
+    }
+    _exit(3);
+}
+#define STEP(name) do { stage = (name); alarm(6); } while (0)
+#define STEP_END() alarm(0)
+
 static const char *signame(int sig) {
     switch (sig) {
     case SIGSTOP: return "SIGSTOP";
@@ -53,36 +69,55 @@ static pid_t spawn_looper(int ignore_tstp) {
 
 int main(void) {
     int st = 0;
+    struct sigaction wa;
+    memset(&wa, 0, sizeof wa);
+    wa.sa_handler = on_alarm;
+    sigaction(SIGALRM, &wa, NULL);
 
     /* default disposition: SIGTSTP stops, SIGCONT continues, SIGTERM ends */
+    STEP("a spawn");
     pid_t a = spawn_looper(0);
     usleep(80000);
+    STEP("a SIGTSTP stop wait");
     kill(a, SIGTSTP);
     waitpid(a, &st, WUNTRACED);
+    STEP_END();
     describe("tstp stop", st);
+    STEP("a SIGCONT continue wait");
     kill(a, SIGCONT);
     waitpid(a, &st, WUNTRACED | WCONTINUED);
+    STEP_END();
     describe("tstp continue", st);
+    STEP("a SIGTERM end wait");
     kill(a, SIGTERM);
     waitpid(a, &st, 0);
+    STEP_END();
     describe("tstp end", st);
 
     /* ignored: SIGTSTP does not stop the process */
+    STEP("b spawn");
     pid_t b = spawn_looper(1);
     usleep(80000);
+    STEP("b ignored SIGTSTP");
     kill(b, SIGTSTP);
     usleep(60000);
-    printf("ignored still running=%d\n", waitpid(b, &st, WNOHANG | WUNTRACED) == 0 ? 1 : 0);
+    int running = waitpid(b, &st, WNOHANG | WUNTRACED) == 0 ? 1 : 0;
+    STEP_END();
+    printf("ignored still running=%d\n", running);
+    STEP("b SIGTERM end wait");
     kill(b, SIGTERM);
     waitpid(b, &st, 0);
+    STEP_END();
     describe("ignored end", st);
 
     /* group: SIGTSTP to the group stops both members */
+    STEP("g spawn");
     pid_t g1 = spawn_looper(0);
     pid_t g2 = spawn_looper(0);
     setpgid(g1, g1);
     setpgid(g2, g1);
     usleep(80000);
+    STEP("g SIGTSTP stop waits");
     kill(-g1, SIGTSTP);
     int stopped = 0, tstp = 0;
     for (int i = 0; i < 2; i++) {
@@ -94,7 +129,9 @@ int main(void) {
             }
         }
     }
+    STEP_END();
     printf("group tstp: stopped=%d tstp=%d\n", stopped, tstp);
+    STEP("g SIGCONT continue waits");
     kill(-g1, SIGCONT);
     int cont = 0;
     for (int i = 0; i < 2; i++) {
@@ -103,11 +140,14 @@ int main(void) {
             cont++;
         }
     }
+    STEP_END();
     printf("group continue: continued=%d\n", cont);
+    STEP("g SIGTERM end waits");
     kill(-g1, SIGTERM);
     for (int i = 0; i < 2; i++) {
         waitpid(-g1, &st, 0);
     }
+    STEP_END();
     printf("group end: reaped\n");
     fflush(stdout);
     return 0;
