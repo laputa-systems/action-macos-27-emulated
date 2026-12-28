@@ -48,3 +48,29 @@ submodule `src/external/xnu` at `535b95f68690`) builds the full `proc_bsdinfo` f
 user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of another user fails with
 `EPERM` while `PROC_PIDT_SHORTBSDINFO` and `proc_listallpids` still succeed; tests such as XSH's
 `pk` ancestry fixture depend on that split. Patch attached.
+
+---
+
+## 0002 (F4 determinism) — AF_UNIX stream connect on a full backlog returns ECONNREFUSED
+
+- **Where**: `darlinghq/darling-xnu` submodule (`src/external/xnu`),
+  `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/network/connect.c`
+  (`sys_connect_common`).
+- **Fork branch**: `laputa-systems/darling-xnu` `fix/af-unix-full-backlog-econnrefused`,
+  commit `c5eb8fd2c8a4b0c7b5e2886a80ff8a328ab4429a`; pinned in `laputa-systems/darling` master
+  `2eeb6d37c0b43f5c4353d2d5051ed1c9d7a25886` (`.gitmodules` xnu URL →
+  `https://github.com/laputa-systems/darling-xnu.git`).
+- **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::unix_connect_stream::unix_connect_stream_full_backlog_is_refused_at_once`
+  hangs past the 60 s warning and the suite hits its rc 124 cap on every matrix run. Deterministic
+  reproducer `qualification/repro/unix_backlog.c` (campaign repo, run 52309684463): `connect#1: OK
+  (0 ms)` then `connect BLOCKED for >3s` on both runners; macOS returns `ECONNREFUSED` at once.
+- **Change**: for AF_UNIX `SOCK_STREAM` sockets, when the fd is blocking, issue the connect with
+  `O_NONBLOCK` temporarily and restore the flags; map Linux `EAGAIN` (full listener backlog) to
+  `ECONNREFUSED` (Darwin value 61). Other families/types and `EINPROGRESS` paths are unchanged.
+- **Removal condition**: drop the fork pin when `darlinghq/darling-xnu` carries the same fix.
+- **Draft upstream PR** (darlinghq/darling-xnu): net/unix: refuse a stream connect to a full
+  backlog like Darwin — Darwin returns `ECONNREFUSED` at once when an `AF_UNIX` `SOCK_STREAM`
+  listener's backlog is full; Linux sleeps in `connect()` until the listener accepts. Issue
+  blocking `AF_UNIX`/`SOCK_STREAM` connects non-blocking (restoring the file flags) and report
+  Linux's `EAGAIN` as `ECONNREFUSED`. Reproducer: listener `listen(fd, 0)`, one queued connect,
+  second connect → Darwin `ECONNREFUSED` in <1 ms; before, blocks >3 s.
