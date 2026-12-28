@@ -101,3 +101,26 @@ user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of anoth
 - **Removal condition**: drop the fork pin when `darlinghq/darling-xnu` carries the fix (LTP
   syntax fix only; prose draft: "sigexc: drop the emulated SIGTSTP/SIGSTOP when SIGCONT is
   pending").
+
+---
+
+## 0004 (F4 determinism) — report the thread run state in `PROC_PIDTHREADINFO`
+
+- **Where**: `darlinghq/darling-xnu` `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/misc/proc_info.c`
+  (`_proc_pidinfo_pidthreadinfo`).
+- **Fork branch**: `laputa-systems/darling-xnu` `fix/sigstop-continued-restop`,
+  commit `34c719090538f5b96a9da481e1ed7bc2f7859cc5` (parent SIGCONT fix `dca607b5`).
+- **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::unix_connect_stream::line_protocol::sigterm_mid_frame_runs_cleanup_and_closes_the_socket`
+  and `integration::runtime::unix_connect_stream::unix_stream_signal_during_deadline_wait_closes_peer`
+  fail; diagnostic run 52316548791 shows both failing (plus the backlog case, fixed in 0002). The
+  tests wait for the child to be `blocked_in_poll` (xsh `tests/runtime/common.rs`): `proc_pidinfo
+  (PROC_PIDLISTTHREADS)` then `PROC_PIDTHREADINFO` per thread, requiring
+  `pth_run_state == TH_STATE_WAITING`. Darling returned a zeroed `proc_threadinfo`
+  (`// TODO: Other proc_threadinfo fields`), so `blocked_in_poll` never became true.
+- **Change**: read `/proc/<pid>/task/<tid>/stat`, map the state letter to `pth_run_state`
+  (`R`→`TH_STATE_RUNNING`, `S`→`TH_STATE_WAITING`, `D`→`TH_STATE_UNINTERRUPTIBLE`,
+  `T`/`t`→`TH_STATE_STOPPED`, `Z`/`X`→`TH_STATE_HALTED`; default waiting).
+- **Builds**: `laputa-systems/darling` master `375003d7dbb25c01b42e3d42d53cd85a32afd834`
+  (xnu gitlink `34c71909`; also `93a15f9e98` fixes the Kache restore key so later builds reuse
+  the newest store). Rebuild dispatched: run 52335930348.
+- **Removal condition**: drop the fork pin when `darlinghq/darling-xnu` carries the fix.
