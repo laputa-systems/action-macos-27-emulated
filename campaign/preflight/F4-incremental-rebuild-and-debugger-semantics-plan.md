@@ -342,3 +342,23 @@ Unchanged: `xsh-net` 24.04 40/33 missing (SIGPIPE abort), `xsh-fuzz` 33–34/3�
 `scripts.top` (26.04 434 passed / 4833 not executed — xsht cancellation abort, 24.04 616/1/4650),
 `usr.hook_release` 58/59, `usr.sync_fresh_home` (host-provisioning), `swift.foundation`,
 `cli.process.fork_exec_spawn_fd`, all `cli.*`/`host.*`/`release` pass.
+
+### Synced pair verification — fork `59ea5af5` (full clean build 52392970516, xnu `caa1317a`, darlingserver `c7f8f017`)
+
+`f4-semantics` run 52402861349 (both runners identical; oracle `ptrace_attach.txt` restored from
+`15ddca9` after an accidental empty overwrite):
+
+| program | result | detail |
+|---|---|---|
+| `mach_exceptions` | PASS | |
+| `ptrace_attach` | **PASS** (new, upstream classic-ptrace) | PT_ATTACHEXC/PT_ATTACH attach stop `0x117f`, continue/detach, signal stages, sibling unaffected all equal the macOS oracle |
+| `ptrace_traceme` | **PASS** (new) | PT_TRACE_ME exec stop `0x57f`, PT_CONTINUE, PT_KILL, signal-on-continue |
+| `sigstop_wait_status` | PASS | |
+| `sigstop_kill` | diff: recorded divergence only | `c back-to-back: continued=0` vs 1 (pending stop discarded without continuation event) |
+| `proc_thread_state` | diff | `pbi_status` matches (SRUN/SSTOP — kept patch); `pth_run_state` now `other` for all: upstream `PROC_PIDTHREADINFO` (by handle) matches darlingserver's `pthread_handle`, `PROC_PIDTHREADID64INFO` (by id) matches the darlingserver thread NSID, while `PROC_PIDLISTTHREADS` returns Linux tids — a client pairing listthreads output fails. Upstream inconsistency, recorded (not patched) |
+| `sigtstp_default_stop` | **timeout** (30 s) | upstream `a1cbca6f` default-disposition SIGTSTP re-raise path (`rt_sigaction(SIGTSTP, SIG_DFL)` + `tgkill`) hangs in this scenario (the same construct we reverted in the fork). Watchdog probe run 52404051302 to pin the blocked stage |
+| `spawn_suspended` | diff | continuation event missing after SIGCONT (recorded divergence); `PT_ATTACHEXC` to a start-suspended child reports a SIGSTOP stop `0x117f` vs oracle `0x7f` (upstream ptrace detail) |
+
+`f4-repro` run 52402870185: `unix_backlog` `errno=61` 0 ms; `unix_job_control` `SIGTSTP` reported as
+**sig=18 (SIGTSTP)** (upstream `a1cbca6f`), `continued`, `exited code=0`, `repeated_stop=0`, rc 0.
+Integration (`f4-fork-runtime` run 52402878664) on the synced artifact: in flight.
