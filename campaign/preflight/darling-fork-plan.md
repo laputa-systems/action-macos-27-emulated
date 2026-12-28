@@ -413,8 +413,11 @@ reported (26.04 `rust-integration` timed out in the suite-runner, see below).
   645/10/824; pinned 26.04 1363/19); `scripts.top` partial progress differs (474 vs 666 passed on
   24.04; 606 vs 760 on 26.04 — same cancelled/timed-out shape).
 - `xsh.suite.rust.core_compat_boundaries.v1` on 26.04: 3 passed / 11 missing (`rc 139` SIGSEGV
-  after `test_broken_pipe`); passed 14/14 on 24.04 in the same run and on both runners in
-  52228983216 — targeted recheck dispatched (run 52255442998 at `05f29c9`).
+  after `test_broken_pipe`) in the matrix; targeted recheck (run 52255442998 at `05f29c9`)
+  gives **pass_native 14/14** → the matrix crash was a flake (it also passed 14/14 on 24.04 in
+  the matrix and on both runners in 52228983216). The recheck also reproduced `xshi_parity`
+  367/10 (the extra flaky `fatal_crash_signal_during_a_command_restores_the_outer_terminal`)
+  and `xsh-fuzz` 33/4 (the same four known generator/soundness IDs).
 - `xsh.suite.rust.integration.v1` on 26.04: `rc 124` at the suite timeout — the known hang
   `unix_connect_stream_full_backlog_is_refused_at_once` consumed the budget earlier, leaving
   247 passed / 6 failed / 89 missing (nightly 332/9+1 and fork matrix 330/11+1 all end `rc 124`
