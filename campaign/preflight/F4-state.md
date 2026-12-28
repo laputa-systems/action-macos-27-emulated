@@ -126,6 +126,10 @@ Main `f5b971ee36a7` (pin move `87b5190`, launchd shim retirement `c30aa49`, pari
   26.04 `xsh-net` SIGPIPE flake (passes on the fork runtime) and one known 24.04 `oxish-client`
   flake (`connections_that_fail_or_close_release_their_descriptors`).
 - End-to-end validation of the default pinned-release action path: f4-qualify matrix run
-  52242996201 at `f5b971e` (queued).
+  52242996201 at `05f29c9` completed: launcher receipt shows `marker: source_pinned`,
+  `runtime_source: pinned-fork-release`; `services.bootstrap.lookup.v1` now **pass_native** on
+  both runners (was `incorrect` on nightly: the fork runtime's per-user launchd check-in fixes
+  the bootstrap lookup); remaining per-case differences vs nightly are flake-level or the known
+  `unix_connect_stream` timeout (see `darling-fork-plan.md`).
 - Owner gates still open: Darling license review (`backend.license.legal_review = open`);
   remaining F4 capability gaps unchanged.
