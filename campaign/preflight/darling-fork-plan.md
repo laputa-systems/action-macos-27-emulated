@@ -238,3 +238,32 @@ one extra flaky ID `fatal_crash_signal_during_a_command_restores_the_outer_termi
 nightly). The remaining F4 failures are shared Darling capability gaps (job control / wait status,
 `/dev/pts` naming, no `/usr/bin/bg`, git pager, `/usr/bin/python3` absent, proc/uid population, and
 the `unix_connect_stream` backlog hang), not fork regressions.
+
+## D2 — launchd bootstrap shim retirement (2026-12-28)
+
+Experiment branch `lane/f4-d2-launchd-retire` (`151e0cd42ab8`): `runtime/compat/src/launchd.c`
+deleted, compat dylib rebuilt (`f8bb92f80c7e9ae07e8571adb97de8925eec41b9cf3ff6c12a1b1c3cca282ef0`,
+same other sources), rest of the tree unchanged.
+
+- **Fork runtime `9b3855c`, no shim** (`.github/workflows/f4-fork-runtime.yml` on the branch,
+  runs 52198668736 and 52201480303): `xsh.suite.rust.core_compat_extra.v1` pass_native 40+2 skipped,
+  `xsh.suite.rust.fs_transfer.v1` 85/85, `xsh.suite.rust.xshi_cli.v1` 16/16,
+  `xsh.suite.crate.xsh-net.v1` 73/73 (pass_native), `usr.suite.hook_notices.v1` pass_usr,
+  `usr.suite.library_bootstrap.v1` pass_usr, `usr.suite.hook_release.v1` completed in 0.65s
+  (58/59, same known `matches_ps_for_every_readable_process` ID, no hang).
+- **Nightly runtime `4f16480bc4`, no shim** (negative control `f4-usr-run.yml` on the branch, run
+  52201490953): `usr.suite.hook_release.v1` on both runners hangs to the 1800 s guest timeout
+  (`rc 124`, `timed_out: true`, guest `duration_ms` 1800102); `hook_notices`, `sync_fresh_home`,
+  `library_bootstrap` still pass.
+
+Root cause confirmation in the fork tree: `src/launchd/src/runtime.c` (`9b3855c`) `do_file_init()`
+now sets `pid1_magic` only when `getpid() == 1 || (bootstrap_port == MACH_PORT_NULL && nonroot
+== "1")`, with a comment that a per-user launchd inherits its parent's bootstrap port and must
+check in on it in `jobmgr_new()`; `core.c` launchd.c accept `DARLING_NONROOT` without a PID
+namespace. That is the F4-03 proposed patch, so the F4-11 patch item is superseded (already in
+the fork base).
+
+Decision: the shim stays on main while the runtime pin is the recorded nightly
+(`4f16480bc4`); when F4-10 moves the pin to a fork-built runtime, delete
+`runtime/compat/src/launchd.c` and the `compat-convergence.md` row in the same change (and
+re-check `src/spawn.c`, whose justification references the same hang).
