@@ -112,7 +112,7 @@ jobs:
           path: ${{ runner.temp }}/darling-kache
           key: kache-macho-${{ inputs.fork_sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            kache-macho-9b3855c-
+            kache-macho-
       - name: Add swap
         shell: bash
         run: |
