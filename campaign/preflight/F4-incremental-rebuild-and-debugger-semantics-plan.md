@@ -318,3 +318,27 @@ the mapped libsystem_kernel directories, so the derivation refuses it by design)
 the oracle), `f4-repro`, `f4-fork-runtime` integration, and the full `f4-qualify` matrix.
 Earlier candidate matrix for `b4bc01d3` (run 52388841037) is still recorded as the b4bc01d3
 baseline.
+
+### Full matrix on `b4bc01d3` (full clean build 52379479627; `f4-qualify` run 52388841037, both runners)
+
+Aggregate: fail as expected (known gaps). Exact-ID comparison with the previous pinned-release matrix
+(run 52242996201, fork runtime `9b3855c`) and nightly `52142550728`:
+
+| case | nightly 52142550728 | pinned 52242996201 | b4bc01d3 52388841037 |
+|---|---|---|---|
+| `xsh.suite.rust.integration.v1` (26.04) | 332 / 9 / 1 missing | 332 / 8 / 1 | **337 / 5 / 0** |
+| `xsh.suite.rust.integration.v1` (24.04) | — | — | **338 / 4 / 0** |
+| `xsh.suite.rust.xshi_parity.v1` (both) | 368 / 9 | 368 / 9 | **371 / 6** |
+| `xsh.suite.rust.integration.v1` failed (26.04) | 9 IDs | 8 IDs | `no_migratable_libc_calls`, `native_xsh_net_runtime_descriptors_do_not_survive_exec`, `signal_storm_leaves_no_orphans…`, `signal_storm_oracle_rejects…`, `unix_pid1_wake_descriptor…` |
+| `xshi_parity` failed (both) | 9 IDs | 9 IDs | `bg_is_not_a_builtin`, `fatal_crash_signal_during_a_command_restores_the_outer_terminal`, `git_log_pages_on_a_converged_terminal`, `single_command_sees_one_terminal_for_all_standard_streams`, `native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable`, `exit_code_wraps_modulo_256` |
+
+Cleared by the source fixes: all four frozen `pipeline_job::*` IDs in integration (real-kernel
+SIGSTOP/SIGCONT), `unix_connect_stream_full_backlog_is_refused_at_once` (AF_UNIX backlog),
+`sigterm_mid_frame…` and `unix_stream_signal_during_deadline_wait…` (proc_info run state,
+blocked_in_poll), and the four `pipeline_*`/`pipeline_suspend_and_resume_*` IDs in xshi_parity;
+`fatal_crash_signal…` appeared newly in xshi_parity (flake-class, terminal restore).
+Unchanged: `xsh-net` 24.04 40/33 missing (SIGPIPE abort), `xsh-fuzz` 33–34/3–4, `crate.xsh` 3736/2,
+`xsht` 639/2, `scripts.stdlib` (26.04 cancelled, 704 passed / 751 not executed; 24.04 1362/19),
+`scripts.top` (26.04 434 passed / 4833 not executed — xsht cancellation abort, 24.04 616/1/4650),
+`usr.hook_release` 58/59, `usr.sync_fresh_home` (host-provisioning), `swift.foundation`,
+`cli.process.fork_exec_spawn_fd`, all `cli.*`/`host.*`/`release` pass.
