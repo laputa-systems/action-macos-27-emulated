@@ -207,3 +207,13 @@ Next: run the remaining F4 cases on the fork runtime (`xshi_parity`, `integratio
 `hook_release`) — the fork runtime contains upstream `20a5aba`'s per-user launchd fix, so D2
 (launchd shim retirement) and the `usr.suite.hook_release.v1` process-population question are
 testable there.
+
+### D4 fork runtime: usr `hook_release` (run 52189452587)
+
+`usr.suite.hook_release.v1` on the fork runtime (`9b3855c`): incorrect 58/59, the same
+`matches_ps_for_every_readable_process` failure as nightly — guest `ps` still lists the system
+daemons (`launchd`, `securityd`, …) as uid 0 with only the per-invocation `shellspawn`/`sh`/`ps`
+as uid 1001 (21 lines), so the upstream `20a5aba` per-user launchd change does not change the
+non-root daemon ownership picture. Follow-up item for F4-07/F4-11 (Darling should run the user
+session's agents under the user or the test's expectation must be reconciled upstream — not a
+compat change).
