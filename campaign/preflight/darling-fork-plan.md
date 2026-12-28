@@ -391,3 +391,31 @@ No other regression: 24.04 now behaves identically to 26.04/nightly for every ca
 libxml2.so.16 failure is gone). Parity holds → the pin move to `runtime-dev-9b3855c` is recorded.
 Follow-up: a full matrix on main through the default action inputs (release-asset download,
 `pinned-fork-release`), dispatched at `c30aa49`.
+
+### Pinned-release matrix through the default action path (run 52242996201 at `05f29c9`)
+
+`f4-qualify.yml` dispatched with no fork inputs at `05f29c9` (action defaults now
+`runtime-source: pinned-fork-release`, release asset URLs/digests, launcher writes the
+`source_pinned` marker) — the end-to-end validation of the pinned runtime path. Launcher receipt
+in the `usr-library` shard confirms `marker: source_pinned`, `runtime_source:
+pinned-fork-release`, `source_pinned: true`, `runtime_usable: true`.
+
+Compared per-case with the nightly matrix 52142550728 at `6fb6914`: 207/208 runner×case entries
+reported (26.04 `rust-integration` timed out in the suite-runner, see below).
+- **Improvement**: `services.bootstrap.lookup.v1` pass_native on both runners (was `incorrect`
+  on nightly) — the fork runtime's per-user launchd check-in (and the retired shim) gives the
+  oracle's `bootstrap_port_kr=0`, `lookup_system_logger=1102`, `lookup_nonexistent_nonzero=1`.
+- Flake-level differences: `xsh.suite.crate.xsh-net.v1` 26.04 pass (nightly flake) / 24.04
+  flake here; `xsh.suite.rust.xshi_parity.v1` 367/10 vs 368/9 (one extra flake ID);
+  `xsh.suite.crate.xsh.v1` 3734/4 and 3732/5+1 vs 3732/5 and 3736/2; `xsht` 638/3 and 639/2 vs
+  639/2 and 638/3; `xsh-fuzz` 33/4 and 32/5 vs 34/3 and 33/4; `scripts.stdlib` 24.04 early
+  abort (82 passed, 1494 missing) vs nightly full 1361/20 (nightly 26.04 was the early abort
+  645/10/824; pinned 26.04 1363/19); `scripts.top` partial progress differs (474 vs 666 passed on
+  24.04; 606 vs 760 on 26.04 — same cancelled/timed-out shape).
+- `xsh.suite.rust.core_compat_boundaries.v1` on 26.04: 3 passed / 11 missing (`rc 139` SIGSEGV
+  after `test_broken_pipe`); passed 14/14 on 24.04 in the same run and on both runners in
+  52228983216 — targeted recheck dispatched (run 52255442998 at `05f29c9`).
+- `xsh.suite.rust.integration.v1` on 26.04: `rc 124` at the suite timeout — the known hang
+  `unix_connect_stream_full_backlog_is_refused_at_once` consumed the budget earlier, leaving
+  247 passed / 6 failed / 89 missing (nightly 332/9+1 and fork matrix 330/11+1 all end `rc 124`
+  at the same hanging test) — not a regression.
