@@ -263,3 +263,23 @@ check for `pipeline_job_reports_exit_while_another_stage_stays_stopped` and the 
 Promotion path: full clean build for `b4bc01d3` dispatched (run 52374820007, no incremental
 baseline) — the artifact to qualify with the full `f4-qualify` matrix on both runners before the
 pin decision; `runtime-dev-9b3855c` remains the pinned release until then.
+
+### Promotion-source full clean build for `b4bc01d3` and matrix
+
+- Full clean build (`fork-runtime-build.yml` without a baseline) for fork
+  `b4bc01d3ab7eac09ca3c69384601a687420d07de`: run **52379479627** succeeded (20:30→21:25Z, 55 min;
+  apt prerequisites 1 min on this runner, submodules 2.5 min, Configure 1 min, Build ~46 min,
+  Install/package 2 min). Artifacts: `darling-macho.tar.xz` sha256
+  `d565aacc91db0d6bab6d35bd83473e872363e166b44036843740e89ab1655cb1`, `darling-host-arm64.tar.xz`
+  sha256 `68daf1879b4bf4da569b52a55139c7a6a1c057a3666005d42dc97d23197a30d2` (artifact
+  `darling-runtime-arm64-b4bc01d3ab7eac09ca3c69384601a687420d07de`, 177,281,665 B; Clang 21.1.8,
+  same toolchain identity as `runtime-dev-9b3855c`).
+- An earlier attempt (52374820007) failed in the apt prerequisites step at the 25-minute
+  `mk-build-deps` bound while the azure mirror was throttled (~230 packages in 25 min); the
+  bound was widened (`7ab7803`: update 900 s, install 1200 s, build-deps 2700 s).
+- Qualification matrix on the full-build artifact: `f4-qualify.yml` run **52388841037** (profile
+  cli, `fork_runtime_run_id=52379479627`, `fork_runtime_sha=b4bc01d3…`, both runners, all shards).
+  This is the record for the F4-10 promotion decision; `runtime-dev-9b3855c` stays pinned until
+  the owner's legal review and the matrix comparison.
+- License notices bundle for `b4bc01d3` pre-generated with `runtime/license/source_manifest.py`
+  (`.work/tmp/license-bundle-b4bc`, disposable) for the promotion release.
