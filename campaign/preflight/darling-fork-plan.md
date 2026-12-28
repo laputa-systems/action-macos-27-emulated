@@ -279,3 +279,32 @@ run **52205902838** at `70a2ecc` (ubuntu-26.04-arm + ubuntu-24.04-arm, 13 shards
 sweep). Compare its exact passing IDs per case with matrix run 52142550728 at `6fb6914`
 (nightly `4f16480bc4`) before deciding whether the runtime pin can move (pin move also needs
 the durable hosting + license review owner steps).
+
+## F4-10 full matrix on the fork runtime (run 52205902838 at `70a2ecc`)
+
+Full `f4-qualify.yml` matrix (both runners, 13 shards + baseline sweeps) on fork runtime
+`9b3855c` via the new `fork_runtime_run_id`/`fork_runtime_sha` inputs:
+
+- **ubuntu-26.04-arm**: identical to the nightly matrix `52142550728` at `6fb6914`, except
+  `xsh.suite.crate.xsh-net.v1` pass_suite (the nightly run flaked there with the SIGPIPE
+  abort). No regressions: same passing IDs and the same known failing sets
+  (`rust-compat` 368/9 + 332/9+1, `scripts-*`, `usr hook_release` 58/59, `usr sync`).
+- **ubuntu-24.04-arm**: every case incorrect — host `darlingserver` fails at startup:
+  `darlingserver: error while loading shared libraries: libxml2.so.16: cannot open shared
+  object file`. Root cause: the fork build links Ubuntu 26.04's `libxml2.so.16` (2.15.2);
+  24.04 has `libxml2.so.2` (2.9.14) and 26.04 ships no `.so.2` compat. The recorded nightly
+  `4f16480bc4` host binary needed no libxml2 at all (upstream darlingserver gained
+  `find_package(LibXml2 REQUIRED)` after that commit; the ELF DT_NEEDED of nightly
+  `darlingserver` is libstdc++/libm/libgcc_s/libc only). `libcrypto.so.3` exists on both
+  runners (3.0.13 on 24.04, 3.5.5 on 26.04) so OpenSSL stays dynamic.
+- Fix: link libxml2 statically in the fork runtime build (`-DLIBXML2_USE_STATIC_LIBS=ON`;
+  probe run 52214335891: 26.04's libxml2 2.15 depends only on z/m/c and `libxml2.a` is in
+  `libxml2-dev`; 24.04's libxml2 would pull ICU 74, hence building on 26.04 is the right base).
+  Because GitHub disabled Actions on `laputa-systems/darling` after 2026-12-27T23:18Z (the
+  fork's own workflow runs no longer trigger; `workflow_dispatch` returns 422 "Actions has
+  been disabled for this repository" while `actions/permissions` still reads enabled), the
+  fork build entry point now lives in the campaign repo:
+  `.github/workflows/fork-runtime-build.yml` (`fork_sha` input; checks out
+  `laputa-systems/darling` at that commit, same build steps, uploaded artifact name
+  `darling-runtime-arm64-<fork_sha>`). Probe run 52114058256/52214335891; static-libxml2
+  build dispatched: run **52214580098** at `c4ba30f`.
