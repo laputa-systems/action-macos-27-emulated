@@ -124,3 +124,25 @@ user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of anoth
   (xnu gitlink `34c71909`; also `93a15f9e98` fixes the Kache restore key so later builds reuse
   the newest store). Rebuild dispatched: run 52335930348.
 - **Removal condition**: drop the fork pin when `darlinghq/darling-xnu` carries the fix.
+
+---
+
+## 0005 (F4 determinism) — `kill(SIGSTOP)` sends a real kernel stop; STKFLT only for ptrace attach
+
+- **Where**: `darlinghq/darling-xnu` `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/signal/kill.c`
+  (`sys_kill`, new `sys_kill_sigexc_stop`), `include/xnu_syscall/bsd/impl/signal/kill.h`,
+  `src/xnu_syscall/bsd/impl/misc/ptrace.c` (PT_ATTACHEXC / PT_ATTACH).
+- **Fork branch**: `laputa-systems/darling-xnu` `fix/sigstop-continued-restop`,
+  commit `191d38e0d775f995d90b7b23e388724676a819e3`; fork master `2a4197b143f954b6fd4d8850b3bcc82b7d0301b5`.
+- **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::process::pipeline_job_reports_exit_while_another_stage_stays_stopped`
+  still fails on the fork runtime with `expected exited pipeline job stage, got Stopped { signal: 17 }`
+  after `job.resume()` (run 52346272243). `signum_bsd_to_linux` maps BSD SIGSTOP to LINUX_SIGSTKFLT
+  (16) for sigexc; a regular `kill(-pgid, SIGSTOP)` therefore queues STKFLT, which Linux does not
+  discard on SIGCONT (not a kernel stop signal); it is delivered before SIGCONT and sigexc's
+  default branch self-kills LINUX_SIGSTOP, re-stopping the resumed stage. The earlier
+  `rt_sigpending` check (0003) misses it because a default-disposition SIGCONT is consumed by the
+  kernel immediately and is never pending.
+- **Change**: `sys_kill` maps SIGSTOP to `LINUX_SIGSTOP` (real kernel stop; SIGCONT discards it
+  as on Darwin). The ptrace attach paths call the new `sys_kill_sigexc_stop(pid)` (sends
+  LINUX_SIGSTKFLT) so the tracer still gets its sigexc stop through darlingserver.
+- **Removal condition**: drop when `darlinghq/darling-xnu` carries the change.

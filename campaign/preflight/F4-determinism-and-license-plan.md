@@ -284,3 +284,36 @@ Reproductor run 52338658054 (both runners, artifact `darling-runtime-arm64-b97fb
   below is the decisive check.
 - Build 52335930348 (fork `375003d7db`, adds 0004 `pth_run_state` in `PROC_PIDTHREADINFO`) was in
   progress; next: `f4-fork-runtime` with `xsh.suite.rust.integration.v1`.
+
+### Integration suite on the all-fixes runtime (build 52335930348, fork `375003d7db`)
+
+`f4-fork-runtime` run 52346272243 (`xsh_cases=xsh.suite.rust.integration.v1`, ubuntu-26.04-arm):
+**335 passed / 7 failed / 0 missing, finished in 123 s** (the suite no longer hits the 3600 s cap;
+the backlog hang is gone). Cleared vs the nightly matrix `52142550728` (9 failed + 1 missing):
+`unix_connect_stream_full_backlog_is_refused_at_once` (missing), `pipeline_job_stops_and_resumes_two_stages`,
+`pipeline_job_stops_and_resumes_three_stages`, `pipeline_job_stop_of_one_stage_stops_its_running_peer`,
+`sigterm_mid_frame_runs_cleanup_and_closes_the_socket`,
+`unix_stream_signal_during_deadline_wait_closes_peer` — 6 IDs.
+
+Remaining 7:
+- `libc_hygiene::no_migratable_libc_calls` — guest cargo missing (environment).
+- `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` — guest python3 missing (environment).
+- `unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness` — FIFO POLLHUP pass-through
+  (candidate 0005, not patched).
+- `pipeline_job_reports_exit_while_another_stage_stays_stopped` — still `got Stopped { signal: 17 }`
+  after `job.resume()`: the mixed test has stage 0 exited + stage 1 stopped; `resume()` sends
+  SIGCONT; the queued STKFLT (from the earlier group SIGSTOP) is delivered before SIGCONT and
+  re-stops stage 1. The SIGCONT-pending check misses it because SIGCONT with default disposition
+  is consumed by the kernel immediately (never pending). Fix 0005: make `kill(SIGSTOP)` a real
+  kernel stop (`LINUX_SIGSTOP`) and keep `LINUX_SIGSTKFLT` only for the ptrace attach paths that
+  consume the sigexc stop — `laputa-systems/darling-xnu` `191d38e0d775f995d90b7b23e388724676a819e3`,
+  fork master `2a4197b143f954b6fd4d8850b3bcc82b7d0301b5`, rebuild run 52350266761.
+- `runtime::modules::net_wait_on_a_stalled_https_body_exits_three_after_a_close_signal_pair`
+  (`timed out waiting for canceled xsh process: signal: 9`),
+  `runtime::process::sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure`
+  (`owned process group was not reaped`),
+  `runtime::signal_storm::signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`
+  (`seed 10 LiveStream did not exit: no progress for 10.37s … cap 60s`): timing-sensitive tests;
+  the last one also failed on the earlier fork matrix `52228983216`, the middle one on the pinned
+  matrix `52242996201` (neither in the nightly matrix `52142550728`). Suspected load/timing
+  flakes, to be confirmed by the rebuild run and targeted reruns; not attributed to the fixes yet.
