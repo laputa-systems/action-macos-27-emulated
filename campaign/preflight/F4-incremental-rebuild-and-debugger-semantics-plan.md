@@ -283,3 +283,38 @@ pin decision; `runtime-dev-9b3855c` remains the pinned release until then.
   the owner's legal review and the matrix comparison.
 - License notices bundle for `b4bc01d3` pre-generated with `runtime/license/source_manifest.py`
   (`.work/tmp/license-bundle-b4bc`, disposable) for the promotion release.
+
+## Upstream sync 2026-12-28 (owner steering e05640f7): darling-xnu + darlingserver
+
+Upstream moved while our patches were in flight (owner found `54793fc` real-kernel SIGSTOP with
+debugger-aware routing and `d9755f6` classic `PT_ATTACH`/`PT_TRACE_ME`). Synchronized both
+submodules to upstream main and kept only still-applicable patches.
+
+| component | old pin | new pin | delta |
+|---|---|---|---|
+| `src/external/xnu` (darling-xnu) | `e3ae7a55` (branch `fix/sigstop-continued-restop`) | `caa1317a88a82707743e8820c88ec2116901255a` (branch `sync/upstream-20261228` = upstream `d8aa7d96` + kept patches) | upstream 59 commits ahead of base `78f7e0ab`; 3 kept patches on top |
+| `src/external/darlingserver` | `4f715d71` | `c7f8f0171a70a26c8c0e4ef000bf72f460bdc2d1` (upstream main) | 44 commits ahead (fast-forward; supplies `proc_thread_info` RPC the new xnu calls, thread names, exec-keeps-sigexc, tracee exit status, …) |
+| superproject `laputa-systems/darling` master | `b4bc01d3` | `59ea5af5b7510caaef448338f19f0505707d6c45` | pins both |
+
+**Patch ledger (darling-xnu):**
+
+| our patch | upstream counterpart | disposition |
+|---|---|---|
+| `6ae0ec74` AF_UNIX full backlog returns ECONNREFUSED at once (`connect.c`) | none | **kept** (re-applied on upstream main) |
+| `9c5265ba`/`e3ae7a55` waitid `si_status` signal numbers translated Linux→Darwin | none (upstream `siginfo_linux_to_bsd` still raw) | **kept** |
+| `9c5265ba` `pbi_status` SRUN while running or sleeping, SSTOP only when stopped | none (upstream still S/D→SSLEEP) | **kept** |
+| `dca607b5` SIGCONT-pending stop drop; `191d38e0` `kill(SIGSTOP)`→`LINUX_SIGSTOP` + `sys_kill_sigexc_stop`; `e3ae7a55` revert of SIGTSTP re-raise | `54793fc` real-kernel SIGSTOP with debugger-aware routing, classic-ptrace (`d9755f6`), `a1cbca6f` SIGTSTP stops with SIGTSTP, `ce89aa37` SIGCONT handler, `818685a0` signal-without-handler wait semantics | **dropped** (superseded) |
+| `34c71909` `pth_run_state` via `/proc` `stat` | `17b247e7` PROC_PIDTHREADINFO run state via darlingserver `proc_thread_info` (thread names, `PROC_PIDTHREADID64INFO`) | **dropped** (superseded; darlingserver reports `TH_STATE_STOPPED` for a SIGSTOPped-level stop and `TH_STATE_WAITING` for interruptible wait — re-checked against the `proc_thread_state` oracle) |
+
+darlingserver: no laputa patches were ever carried; pin moved to upstream main. `src/external/xnu`
+`.gitmodules` URL stays `https://github.com/laputa-systems/darling-xnu.git` (fork branch
+`sync/upstream-20261228`); darlingserver keeps the relative upstream URL (resolved to
+`darlinghq/darlingserver` by the build's insteadOf rewrite).
+
+Sync verification: full clean build `fork-runtime-build.yml` run **52392970516** for fork
+`59ea5af5` (a 59+44-commit sync is not an incremental candidate: the changed xnu tree is outside
+the mapped libsystem_kernel directories, so the derivation refuses it by design). Then
+`f4-semantics` (all 8; expects PT_ATTACH/PT_TRACE_ME/SIGTSTP/continuation cases to move toward
+the oracle), `f4-repro`, `f4-fork-runtime` integration, and the full `f4-qualify` matrix.
+Earlier candidate matrix for `b4bc01d3` (run 52388841037) is still recorded as the b4bc01d3
+baseline.
