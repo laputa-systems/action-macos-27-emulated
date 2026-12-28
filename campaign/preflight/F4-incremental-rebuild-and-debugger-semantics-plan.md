@@ -244,3 +244,22 @@ oracle. Remaining diffs are pre-existing or recorded kernel-semantics divergence
 signal, continuation for a pending stop, PT_ATTACH tracer reporting, PT_TRACE_ME).
 Integration suite on `b4bc01d3`: `f4-fork-runtime` run 52372358082 (in flight) — the decisive
 check for `pipeline_job_reports_exit_while_another_stage_stays_stopped` and the other frozen IDs.
+
+### Integration on `b4bc01d3` (run 52372358082, ubuntu-26.04-arm, incremental artifact from 52370345191)
+
+`xsh.suite.rust.integration.v1`: **339 passed / 3 failed / 0 missing / 2 skipped, 104.7 s**
+(was 335 / 7 / 0 on fork `375003d7` run 52346272243; nightly matrix `52142550728`: 332 / 9 / 1).
+- **`integration::runtime::process::pipeline_job_reports_exit_while_another_stage_stays_stopped`
+  now passes** — the mixed stop/resume case the real-kernel `kill(SIGSTOP)` fix targeted.
+  All four `pipeline_job::*` IDs that failed nightly now pass.
+- The three timing-sensitive tests that failed in the previous run
+  (`net_wait_on_a_stalled_https_body…`, `sigterm_after_stream_output…`,
+  `signal_storm_leaves_no_orphans…`) passed here — load-related flakes, not regressions.
+- Remaining 3 failures are the known environment/emulation gaps: `libc_hygiene::no_migratable_libc_calls`
+  (guest has no cargo), `runtime::unix::unix_pid1_wake_descriptor…` (FIFO POLLHUP pass-through),
+  `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` (guest has no python3).
+- No regressions from the SIGCONT/waitid/proc_info changes; the suite finished in 104.7 s (no hang).
+
+Promotion path: full clean build for `b4bc01d3` dispatched (run 52374820007, no incremental
+baseline) — the artifact to qualify with the full `f4-qualify` matrix on both runners before the
+pin decision; `runtime-dev-9b3855c` remains the pinned release until then.
