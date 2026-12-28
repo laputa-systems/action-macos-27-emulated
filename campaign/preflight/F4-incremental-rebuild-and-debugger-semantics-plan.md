@@ -362,3 +362,13 @@ Unchanged: `xsh-net` 24.04 40/33 missing (SIGPIPE abort), `xsh-fuzz` 33–34/3�
 `f4-repro` run 52402870185: `unix_backlog` `errno=61` 0 ms; `unix_job_control` `SIGTSTP` reported as
 **sig=18 (SIGTSTP)** (upstream `a1cbca6f`), `continued`, `exited code=0`, `repeated_stop=0`, rc 0.
 Integration (`f4-fork-runtime` run 52402878664) on the synced artifact: in flight.
+
+#### `sigtstp_default_stop` timeout pin (watchdog probe 52404051302, both runners)
+
+`WATCHDOG: blocked at a SIGTSTP stop wait` — the first stage: `kill(a, SIGTSTP)` where child `a`
+was not moved to its own process group (it shares the test process's group, whose only parent is
+the test itself → Linux treats the group as orphaned and discards SIGTSTP for a default
+disposition; POSIX orphaned-group rule). macOS 27.3 still stops the process (`0x127f`). In the
+repro (`unix_job_control.c`, children in their own group) upstream `a1cbca6f` stops with
+`sig=18 (SIGTSTP)` and resumes correctly. Recorded as an upstream/macOS divergence for the
+orphaned-group SIGTSTP case, not a regression of the sync.
