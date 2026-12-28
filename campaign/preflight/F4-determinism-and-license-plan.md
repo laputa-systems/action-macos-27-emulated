@@ -128,3 +128,28 @@ release checklist afterwards:
   `open` (owner). 27 manifest + 17 launcher tests pass, preflight OK.
 - **Deterministic reproducers** not started yet (next: socket backlog, job control, teardown,
   signal delivery, PTY naming as ordered above).
+
+### Reproducer 1 — AF_UNIX full backlog (deterministic, fixed in fork source)
+
+- Reproducer: `qualification/repro/unix_backlog.c`, run via `.github/workflows/f4-repro.yml`
+  (run 52309684463 at `94a03b4`, both runners, pinned runtime `runtime-dev-9b3855c`):
+  `connect#1: OK (0 ms)`, then `connect BLOCKED for >3s` (SIGALRM watchdog; loader rc 3) on both
+  ubuntu-26.04-arm and ubuntu-24.04-arm → deterministic, matches the frozen case
+  `xsh.suite.rust.integration.v1::integration::runtime::unix_connect_stream::unix_connect_stream_full_backlog_is_refused_at_once`
+  which hangs past the 60 s per-test warning in every matrix run (rc 124 at the suite cap).
+- Root cause (source): Darling's xnu emulation `sys_connect_common` in
+  `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/network/connect.c`
+  (`darlinghq/darling-xnu` submodule) passes AF_UNIX stream `connect` straight to the Linux
+  kernel, where a blocking connect on a full `listen()` backlog sleeps until the queue drains.
+  Darwin returns `ECONNREFUSED` at once.
+- Fix: `laputa-systems/darling-xnu` branch `fix/af-unix-full-backlog-econnrefused`
+  (`c5eb8fd2c8a4b0c7b5e2886a80ff8a328ab4429a`): for AF_UNIX `SOCK_STREAM`, issue the connect
+  non-blocking when the fd is blocking (restore the flags afterwards) and map Linux `EAGAIN`
+  (full backlog) to `ECONNREFUSED`.
+- Fork pin: `laputa-systems/darling` master `2eeb6d37c0b43f5c4353d2d5051ed1c9d7a25886` updates
+  `src/external/xnu` to `c5eb8fd2…`, its `.gitmodules` URL to
+  `https://github.com/laputa-systems/darling-xnu.git`, and the build workflows add a longer
+  self-map so the blanket `laputa-systems → darlinghq` insteadOf does not rewrite it.
+  Rebuild dispatched: run 52310315496 (fork `2eeb6d37`, `fork-runtime-build.yml` at `f1106a1`).
+- Upstream: draft PR text for `darlinghq/darling-xnu` to be recorded under
+  `runtime/process/darling-patch/` (posting needs Joshua's consent).
