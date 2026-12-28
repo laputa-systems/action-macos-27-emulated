@@ -164,7 +164,10 @@ jobs:
             -DCOMPONENTS="${{ inputs.components }}" \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DDARLING_SWIFT_WMO=ON \
-            -DDARLING_NO_CCACHE=ON
+            -DDARLING_NO_CCACHE=ON \
+            -DLIBXML2_USE_STATIC_LIBS=ON \
+            -DCMAKE_CXX_STANDARD_LIBRARIES=-lz \
+            -DCMAKE_C_STANDARD_LIBRARIES=-lz
       - name: Build
         shell: bash
         run: |
