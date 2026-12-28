@@ -209,3 +209,21 @@ BSD `EAGAIN`. Corrected to `-LINUX_EAGAIN` (xnu commit `6ae0ec74efc6ea0df7a5ac24
 amended backlog branch). The SIGCONT-pending fix (`dca607b50432714e079b485688d8968bde772c41`) is
 cherry-picked on top; fork superproject `laputa-systems/darling` master
 `b97fbc81de38c0bfc09fc298f02d6b4f50ca0b55` pins both; rebuild dispatched: run 52319841424.
+
+### Diagnostic: signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup
+
+Run 52316523393 at `453a856` (pinned runtime, filter `signal_storm_oracle_rejects`):
+1 passed, 1 failed in 60.07 s:
+`seed 9000001 HandlesAndPipeline did not exit: no progress for 33 ms after 60.000 s (cap 60 s,
+signal 9 (SIGKILL)); last progress … processes: [22782, 22787, 24655]`.
+
+Cause: the macOS variant of the test (`ESCAPED_DESCENDANT`, `#[cfg(target_os = "macos")]`) runs
+`python3 -c 'import os,sys; os.setsid(); open(sys.argv[1],"w").close(); os.execlp("sleep","sleep","30")' …`
+and then `while [ ! -e "$0" ]; do sleep 0.01; done`. The guest image ships `/usr/bin/python` (2.7)
+and **no `python3`** (Darling packages `python2` only; `python3` is absent from the
+`runtime-dev-9b3855c` macho manifest). The command fails, the detached marker file never appears,
+and the shell loop spins until the 60 s cap. Same guest gap as
+`xsh.suite.crate.xsh.v1::xsh::runtime::process::tests::child_close_preserves_redirection_order_and_parent_stdio`
+(records `/usr/bin/python3` absent). Not a signal/teardown defect: **fix direction = ship a guest
+python3 (runtime image component), or an upstream-supported `/usr/bin/python3` in the CLI-dev
+component**, which clears two frozen IDs. Recorded as an image gap next to the signal work.
