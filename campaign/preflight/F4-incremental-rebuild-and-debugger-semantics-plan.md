@@ -399,3 +399,16 @@ Net vs `b4bc01d3`: synced pair gains `ptrace_attach`, `ptrace_traceme` (oracle P
 stop signal reported (`sig=18`), upstream classic-ptrace and darlingserver improvements
 (44 commits); loses 2 integration IDs from the `PROC_PIDLISTTHREADS`/`PROC_PIDTHREADINFO`
 mismatch until the small patch lands, plus `sigtstp_default_stop` orphaned-group divergence.
+
+### Follow-up patch: darlingserver accepts a Linux thread id as `proc_thread_info` key
+
+Forked `darlinghq/darlingserver` → `laputa-systems/darlingserver` (name kept); branch
+`sync/upstream-20261228` = upstream `c7f8f0171a70` + one patch
+`f407c5b4e067086d67ba28de6bdd4134b7d77cf4` (`src/call.cpp`, `Call::ProcThreadInfo::processCall`):
+when the handle/NSID lookup fails, match a candidate thread by its Linux tid (`_tid`, the value
+`PROC_PIDLISTTHREADS` lists) and resolve it through its darlingserver NSID. Superproject master
+`029e442b739fd565e9cfc282db81653b79b59c5c` pins it
+(`.gitmodules` darlingserver URL → `https://github.com/laputa-systems/darlingserver.git`; the build
+workflows add a self-map so the blanket `laputa-systems → darlinghq` rewrite leaves it alone).
+Incremental candidate build (baseline `59ea5af5`/run 52392970516): run 52406767641, derived target
+`src/external/darlingserver/all`.
