@@ -170,3 +170,19 @@ CLD_STOPPED/CONTINUED/KILLED/DUMPED/TRAPPED; `proc_info.c` pbi_status SRUN while
 incremental run 52359504148 (baseline `375003d7`). Known remaining difference to document:
 Darwin reports a continuation for SIGCONT to a process whose SIGSTOP is still pending (the
 asar-stop), Linux discards the pending stop without a continuation event.
+
+### Follow-ups
+
+- `zig cc -target aarch64-macos.27.0` (pinned zig 0.17.1) lacks `sys/ptrace.h` and `mach/exc.h`:
+  the four ptrace/mach/spawn programs now guard those includes with `__has_include` and carry the
+  Darwin ABI declarations inline (ptrace request numbers, the 76/36-byte exception_raise message
+  layouts verified against the macOS SDK); `spawn_suspended` uses argv[0] instead of
+  `_NSGetExecutablePath`. All eight compile with the pinned zig locally and the zig-built
+  binaries reproduce the oracle natively.
+- Repeat fork-runtime integration run 52350541038 (fork `375003d7`, same runtime as 52346272243
+  which finished in 141 s) hung in the suite step and hit the 80-minute job timeout (cancelled).
+  One-off nondeterministic hang on the pre-semantics-fix runtime; to be re-checked on the
+  `31e1434f` artifact (and the 3600 s per-case cap hides such hangs — a shorter cap for the
+  integration binary is worth considering).
+- Full clean build of `2a4197b1` (52350266761) succeeded; latest full clean build remains the
+  promotion source, incremental artifacts are for iteration.
