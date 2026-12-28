@@ -257,3 +257,15 @@ native-Mac oracle run adds the toolchain's cargo dir to PATH when cargo is missi
 no equivalent). Not a Darling runtime defect: an environment gap for this one frozen ID (needs a
 guest-runnable cargo/rustc, or classifies as delegated/host-side lint). Recorded; not a
 signal/teardown fix.
+
+### Diagnostic: unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness
+
+Run 52334737583 at `5185c28` (filter `unix_pid1_wake_descriptor`): 2 passed, 1 failed in 0.25 s.
+The failing assertion is the FIFO hangup check (`tests/runtime/unix.rs:127`:
+`unix.wait_pid1_event(timeout: 0ms, wake_fd: reader)?.kind == "timeout"` on macOS):
+`err: unix-wait-pid1-event: wake descriptor is closed or has a terminal condition`. Linux
+`poll()` reports `POLLHUP` on a FIFO read end after its last writer closes; macOS poll never
+reports `POLLHUP` for a FIFO whose writer closed (the test's own comment), so on macOS the same
+call times out. Darling passes the Linux `POLLHUP` through — a poll emulation divergence
+(`sys_poll` in the xnu emulation), candidate fix 0005: suppress `POLLHUP` for FIFO/pipes as
+macOS does. Not yet patched.
