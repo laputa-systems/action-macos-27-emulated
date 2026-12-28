@@ -373,3 +373,21 @@ Pin move on main (manifest/action/launcher):
   equals `backend.commit`; nightly trial commit still labelled trial).
   `launcher/test_launcher.py` updated (17 tests pass; stub version commit `9b3855c`).
   `launcher/README.md`, `runtime/manifest/README.md` updated.
+
+### F4-10 parity result: full matrix on the rebuilt fork runtime (run 52228983216 at `e05cdeb`)
+
+Full `f4-qualify.yml` matrix (both runners, 13 shards + baseline sweeps) installing
+`darling-runtime-arm64-9b3855c…` from the static-libxml2 rebuild (run 52221344775), compared
+per-case with the nightly matrix 52142550728 at `6fb6914`: **206/208 runner×case entries identical**.
+The two differences:
+- ubuntu-26.04-arm `xsh.suite.crate.xsh-net.v1`: pass_suite 73/73 here; nightly matrix flaked
+  (`incorrect 40 passed/33 missing`, the known SIGPIPE abort; a targeted retry at `6fb6914` also
+  gives pass_native 73/73).
+- ubuntu-24.04-arm `xsh.suite.crate.oxish-client.v1`: 123 passed / 1 failed
+  (`descriptors::connections_that_fail_or_close_release_their_descriptors`) here vs pass_suite
+  124 in the nightly matrix — a known 24.04 flake class (earlier matrices flaked on oxish-client
+  and xsh-root on 24.04); the same case passes on 26.04 in this run.
+No other regression: 24.04 now behaves identically to 26.04/nightly for every case (the earlier
+libxml2.so.16 failure is gone). Parity holds → the pin move to `runtime-dev-9b3855c` is recorded.
+Follow-up: a full matrix on main through the default action inputs (release-asset download,
+`pinned-fork-release`), dispatched at `c30aa49`.
