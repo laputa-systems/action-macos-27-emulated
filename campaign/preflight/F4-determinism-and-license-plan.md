@@ -227,3 +227,16 @@ and the shell loop spins until the 60 s cap. Same guest gap as
 (records `/usr/bin/python3` absent). Not a signal/teardown defect: **fix direction = ship a guest
 python3 (runtime image component), or an upstream-supported `/usr/bin/python3` in the CLI-dev
 component**, which clears two frozen IDs. Recorded as an image gap next to the signal work.
+
+### Diagnostic: sigterm_mid_frame_runs_cleanup_and_closes_the_socket (blocked_in_poll)
+
+Run 52334703809 at `5185c28` (pinned runtime, filter `sigterm_mid_frame`): fails at
+`tests/runtime/unix_connect_stream.rs:691: client never entered its poll`. The test waits for the
+child to satisfy `blocked_in_poll()` (`tests/runtime/common.rs`): `proc_pidinfo(PROC_PIDLISTTHREADS)`
+then `PROC_PIDTHREADINFO` per thread, requiring `pth_run_state == TH_STATE_WAITING`. Darling's
+`_proc_pidinfo_pidthreadinfo` returned a zeroed `proc_threadinfo` (`// TODO: Other proc_threadinfo
+fields`), so `pth_run_state` was always 0 and the check never matched — the test kills the child
+and panics. Same for `unix_stream_signal_during_deadline_wait_closes_peer`. Source fix in the fork:
+`laputa-systems/darling-xnu` `34c71909` fills `pth_run_state` from the thread's
+`/proc/<pid>/task/<tid>/stat` state letter (0004 in `runtime/process/darling-patch/README.md`);
+fork master `375003d7db`, rebuild run 52335930348.
