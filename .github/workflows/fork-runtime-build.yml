@@ -22,6 +22,18 @@ on:
         description: Only run the linkage probe (no build)
         default: 'false'
         type: string
+      baseline_sha:
+        description: Incremental candidate - fork commit of the artifact carried forward (empty = full build)
+        default: ''
+        type: string
+      baseline_run_id:
+        description: Incremental candidate - campaign-repo run that produced darling-runtime-arm64-<baseline_sha>
+        default: ''
+        type: string
+      build_targets:
+        description: Incremental candidate - space-separated ninja targets to rebuild (empty = derive from baseline_sha..fork_sha)
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -170,11 +182,36 @@ jobs:
             -DLibXml2_USE_STATIC_LIBS=ON \
             "-DLIBXML2_LIBRARIES=/usr/lib/aarch64-linux-gnu/libxml2.a;-lz"
       - name: Build
+        if: ${{ inputs.baseline_sha == '' }}
         shell: bash
         run: |
           set -euo pipefail
           cmake --build "$RUNNER_TEMP/darling-build" -j "$(nproc)"
+      - name: Build affected targets (incremental)
+        if: ${{ inputs.baseline_sha != '' }}
+        shell: bash
+        env:
+          FORK_SHA: ${{ inputs.fork_sha }}
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+          BUILD_TARGETS: ${{ inputs.build_targets }}
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/darling-build"
+          if [ -n "$BUILD_TARGETS" ]; then
+            targets="$BUILD_TARGETS"
+          else
+            git -C darling fetch -q --depth 1 origin "$BASELINE_SHA" || true
+            git -C darling cat-file -e "$BASELINE_SHA^{commit}"
+            git -C darling diff --name-only "$BASELINE_SHA" "$FORK_SHA"
+            targets="$(python3 tools/runtime/incremental_targets.py --darling darling \
+              --baseline-sha "$BASELINE_SHA" --fork-sha "$FORK_SHA")"
+          fi
+          echo "incremental targets: $targets"
+          test -n "$targets"
+          ninja -C "$build" -k 0 $targets
+          printf '%s\n' "$targets" > "$RUNNER_TEMP/incremental-targets.txt"
       - name: Install and package
+        if: ${{ inputs.baseline_sha == '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -199,6 +236,100 @@ jobs:
             echo "- host files: $(wc -l < "$RUNNER_TEMP/darling-host-arm64-manifest.txt")"
             echo "- development artifact only: not a public release (license closure open)"
           } >> "$GITHUB_STEP_SUMMARY"
+          printf '{"incremental": false, "fork_sha": "%s"}\n' "${{ inputs.fork_sha }}" > "$RUNNER_TEMP/incremental.json"
+      - name: Overlay rebuilt files onto the baseline and package (incremental)
+        if: ${{ inputs.baseline_sha != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_SHA: ${{ inputs.fork_sha }}
+          BASELINE_SHA: ${{ inputs.baseline_sha }}
+          BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+        run: |
+          set -euo pipefail
+          prefix="${{ inputs.install_prefix }}"
+          stage="$RUNNER_TEMP/darling-stage"
+          inst="$RUNNER_TEMP/darling-install"
+          base_art="$RUNNER_TEMP/darling-base"
+          rm -rf "$stage" "$inst" "$base_art"
+          mkdir -p "$stage" "$inst" "$base_art"
+          # The baseline runtime artifact (same format this workflow uploads).
+          gh run download "$BASELINE_RUN_ID" -R "${{ github.repository }}" \
+            -n "darling-runtime-arm64-$BASELINE_SHA" -D "$base_art"
+          ( cd "$base_art" && sha256sum -c artifacts.sha256 )
+          tar -xJf "$base_art/darling-macho.tar.xz" -C "$stage"
+          tar -xJf "$base_art/darling-host-arm64.tar.xz" -C "$stage"
+          test -d "$stage$prefix"
+          # Install only the directories whose targets were rebuilt.
+          for t in $(cat "$RUNNER_TEMP/incremental-targets.txt"); do
+            dir="${t%/all}"
+            script="$RUNNER_TEMP/darling-build/$dir/cmake_install.cmake"
+            if [ ! -f "$script" ]; then
+              echo "incremental: no install script for $dir (target $t)" >&2
+              exit 1
+            fi
+            DESTDIR="$inst" cmake -DCMAKE_INSTALL_PREFIX="$prefix" -P "$script"
+          done
+          test -d "$inst$prefix"
+          # Overlay: replace only files whose content differs (or is new); everything else stays the baseline's.
+          python3 - "$inst$prefix" "$stage$prefix" "$RUNNER_TEMP/incremental-files.txt" <<'EOF'
+          import hashlib, os, shutil, sys
+          inst, stage, out = sys.argv[1:4]
+          def sha(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1 << 20), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+          changed = []
+          for dirpath, _dirs, files in os.walk(inst):
+              for name in sorted(files):
+                  src = os.path.join(dirpath, name)
+                  rel = os.path.relpath(src, inst)
+                  dst = os.path.join(stage, rel)
+                  if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src) and sha(dst) == sha(src):
+                      continue
+                  os.makedirs(os.path.dirname(dst), exist_ok=True)
+                  shutil.copy2(src, dst)
+                  changed.append(rel)
+          with open(out, "w") as fh:
+              fh.write("\n".join(changed) + ("\n" if changed else ""))
+          print("overlay: %d file(s) replaced" % len(changed))
+          for rel in changed[:80]:
+              print("  " + rel)
+          EOF
+          test -s "$RUNNER_TEMP/incremental-files.txt"
+          ( cd "$stage" && tar -cJf "$RUNNER_TEMP/darling-macho.tar.xz" "./$prefix/libexec/darling" )
+          ( cd "$stage" && tar -cJf "$RUNNER_TEMP/darling-host-arm64.tar.xz" --exclude="./$prefix/libexec/darling" "./$prefix" )
+          ( cd "$stage" && find "./$prefix" -type f -not -path "./$prefix/libexec/darling/*" -printf '%m %s %p\n' | LC_ALL=C sort ) > "$RUNNER_TEMP/darling-host-arm64-manifest.txt"
+          ( cd "$stage$prefix/libexec/darling" && find . -type f -printf '%m %s %p\n' | LC_ALL=C sort ) > "$RUNNER_TEMP/darling-macho-manifest.txt"
+          ( cd "$RUNNER_TEMP" && sha256sum darling-macho.tar.xz darling-host-arm64.tar.xz > artifacts.sha256 )
+          cat "$RUNNER_TEMP/artifacts.sha256"
+          python3 - "$RUNNER_TEMP/incremental.json" "$RUNNER_TEMP/incremental-files.txt" "$RUNNER_TEMP/incremental-targets.txt" <<'EOF'
+          import json, os, sys
+          out, files, targets = sys.argv[1:4]
+          changed = open(files).read().splitlines()
+          with open(out, "w") as fh:
+              json.dump({
+                  "incremental": True,
+                  "fork_sha": os.environ["FORK_SHA"],
+                  "baseline_sha": os.environ["BASELINE_SHA"],
+                  "baseline_run_id": os.environ["BASELINE_RUN_ID"],
+                  "targets": open(targets).read().split(),
+                  "changed_files": changed,
+                  "changed_file_count": len(changed),
+              }, fh, indent=2, sort_keys=True)
+              fh.write("\n")
+          EOF
+          {
+            echo "### Laputa runtime INCREMENTAL candidate artifact"
+            echo
+            echo "- fork_sha: \`${{ inputs.fork_sha }}\`"
+            echo "- baseline_sha: \`${{ inputs.baseline_sha }}\` (run ${{ inputs.baseline_run_id }})"
+            echo "- targets rebuilt: $(cat "$RUNNER_TEMP/incremental-targets.txt")"
+            echo "- files replaced in the baseline prefix: $(wc -l < "$RUNNER_TEMP/incremental-files.txt")"
+            echo "- incremental candidate: for iteration only; promotion needs a full clean build"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload runtime development artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -209,6 +340,7 @@ jobs:
             ${{ runner.temp }}/artifacts.sha256
             ${{ runner.temp }}/darling-host-arm64-manifest.txt
             ${{ runner.temp }}/darling-macho-manifest.txt
+            ${{ runner.temp }}/incremental.json
           if-no-files-found: error
           retention-days: 30
       - name: Save Kache store
