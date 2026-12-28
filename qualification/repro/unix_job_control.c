@@ -1,20 +1,29 @@
-/* Deterministic reproducer: process-group stop/resume wait status (job control).
+/* Deterministic reproducer: process-group stop/resume/continue wait status (job control).
  *
  * Frozen cases: xsh.suite.rust.integration.v1::
- *   integration::runtime::pipeline_job_stops_and_resumes_two_stages (etc.)
- * and xsh.suite.rust.xshi_parity.v1 pipeline/job-control IDs.
+ *   integration::runtime::process::pipeline_job_stops_and_resumes_{two,three}_stages,
+ *   pipeline_job_stop_of_one_stage_stops_its_running_peer,
+ *   pipeline_job_reports_exit_while_another_stage_stays_stopped
+ * and the xsh.suite.rust.xshi_parity.v1 pipeline/job-control IDs.
  *
- * The frozen test spawns a two-stage pipeline job (its own process group), sends
- * SIGTSTP to -pgid, expects waitpid(WUNTRACED) to report WIFSTOPPED with SIGTSTP/SIGSTOP
- * for each stage, then SIGCONT the group and expects the stages to finish with exit 0.
+ * Observed failure (run 52313030761, pinned runtime): after the job is resumed the next
+ * wait still reports `Stopped { signal: SIGSTOP }` (17) instead of `Exited`.
+ *
+ * What the frozen test does (xsh ProcessGroup::spawn_pipeline_job + PipelineJob::wait):
+ *   1. spawn two stages in one process group
+ *   2. kill(-pgid, SIGTSTP); wait4(WUNTRACED) must report Stopped{SIGTSTP}
+ *   3. the wait observes the stop and sends kill(-pgid, SIGSTOP) as a safeguard
+ *   4. kill(-pgid, SIGCONT) resumes the job
+ *   5. the next wait4(WUNTRACED|WCONTINUED) must report Exited (never another Stopped)
+ *
+ * This reproducer mirrors steps 1-5 and prints every wait event, so the re-stop after
+ * SIGCONT is visible deterministically.
  *
  * Runs inside the guest (zig cc -target aarch64-macos.27.0).
- * Expected on macOS: stopped=SIGTSTP for both, resume exit=0.
  */
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -26,90 +35,111 @@ static void on_cont(int signo) {
     got_cont = 1;
 }
 
-static pid_t spawn_stage(const char *name) {
-    (void)name;
+static pid_t spawn_stage(void) {
     pid_t pid = fork();
     if (pid != 0)
         return pid;
-    /* child: default SIGTSTP stops it; a SIGCONT handler makes it exit 0 once resumed */
     struct sigaction act;
     memset(&act, 0, sizeof act);
     act.sa_handler = on_cont;
     sigaction(SIGCONT, &act, NULL);
-    for (int i = 0; i < 60; i++) {
+    for (int i = 0; i < 100; i++) {
         if (got_cont)
             _exit(0);
-        usleep(50000);
+        usleep(20000);
     }
-    _exit(0);
+    _exit(4);
+}
+
+static void describe(const char *who, int status) {
+    if (WIFEXITED(status))
+        printf("%s: exited code=%d\n", who, WEXITSTATUS(status));
+    else if (WIFSIGNALED(status))
+        printf("%s: signaled sig=%d\n", who, WTERMSIG(status));
+    else if (WIFSTOPPED(status))
+        printf("%s: STOPPED sig=%d\n", who, WSTOPSIG(status));
+    else if (WIFCONTINUED(status))
+        printf("%s: continued\n", who);
+    else
+        printf("%s: other status=0x%x\n", who, status);
+    fflush(stdout);
 }
 
 int main(void) {
     pid_t pids[2];
     for (int i = 0; i < 2; i++) {
-        pids[i] = spawn_stage(i == 0 ? "a" : "b");
+        pids[i] = spawn_stage();
         if (pids[i] < 0) {
             perror("fork");
             return 2;
         }
-        setpgid(pids[i], pids[0]); /* join stage a's group */
+        setpgid(pids[i], pids[0]);
     }
     pid_t pgid = pids[0];
-    usleep(100000);
-
+    usleep(150000);
     printf("pgid=%d pids=%d,%d\n", (int)pgid, (int)pids[0], (int)pids[1]);
-    fflush(stdout);
 
+    printf("-- step 2: kill(-pgid, SIGTSTP)\n");
     if (kill(-pgid, SIGTSTP) != 0) {
-        printf("kill(-pgid, SIGTSTP) failed: errno=%d (%s)\n", errno, strerror(errno));
+        printf("kill failed errno=%d (%s)\n", errno, strerror(errno));
         return 3;
     }
-
     int stopped = 0;
     for (int i = 0; i < 2; i++) {
-        int status = 0;
-        pid_t w = waitpid(pids[i], &status, WUNTRACED);
+        int st = 0;
+        pid_t w = waitpid(pids[i], &st, WUNTRACED);
         if (w < 0) {
-            printf("waitpid(%d, WUNTRACED) errno=%d (%s)\n", (int)pids[i], errno, strerror(errno));
-        } else if (WIFSTOPPED(status)) {
-            printf("stage %d stopped by signal %d\n", (int)pids[i], WSTOPSIG(status));
-            stopped++;
-        } else if (WIFEXITED(status)) {
-            printf("stage %d EXITED (%d) instead of stopping\n", (int)pids[i], WEXITSTATUS(status));
-        } else if (WIFSIGNALED(status)) {
-            printf("stage %d SIGNALED (%d) instead of stopping\n", (int)pids[i], WTERMSIG(status));
-        } else {
-            printf("stage %d unexpected status 0x%x\n", (int)pids[i], status);
-        }
-        fflush(stdout);
-    }
-    printf("stopped=%d of 2\n", stopped);
-
-    kill(-pgid, SIGCONT);
-    int resumed_ok = 0;
-    for (int i = 0; i < 2; i++) {
-        int status = 0;
-        pid_t w = 0;
-        for (int t = 0; t < 100 && w == 0; t++) {
-            w = waitpid(pids[i], &status, WNOHANG);
-            if (w == 0)
-                usleep(20000);
-        }
-        if (w == 0) {
-            /* still running after SIGCONT: ask it to finish */
-            kill(pids[i], SIGTERM);
-            w = waitpid(pids[i], &status, 0);
-        } else if (w < 0 && errno == ECHILD) {
-            printf("stage %d already reaped\n", (int)pids[i]);
+            printf("waitpid(%d) errno=%d (%s)\n", (int)pids[i], errno, strerror(errno));
             continue;
         }
-        if (w > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-            resumed_ok++;
-        } else if (w > 0) {
-            printf("stage %d resume status 0x%x\n", (int)pids[i], status);
+        if (WIFSTOPPED(st)) {
+            printf("stop-wait stage %d: STOPPED sig=%d\n", (int)pids[i], WSTOPSIG(st));
+            stopped++;
+        } else {
+            describe("stop-wait stage", st);
         }
         fflush(stdout);
     }
-    printf("resumed_and_finished=%d of 2\n", resumed_ok);
-    return (stopped == 2) ? 0 : 1;
+    printf("stopped=%d\n", stopped);
+
+    printf("-- step 3: kill(-pgid, SIGSTOP) (xsh safeguard)\n");
+    kill(-pgid, SIGSTOP);
+    usleep(50000);
+
+    printf("-- step 4: kill(-pgid, SIGCONT)\n");
+    kill(-pgid, SIGCONT);
+
+    printf("-- step 5: wait4(WUNTRACED|WCONTINUED) per stage\n");
+    int repeated_stop = 0;
+    int exited = 0;
+    for (int i = 0; i < 2; i++) {
+        for (int round = 0; round < 300; round++) {
+            int st = 0;
+            pid_t w = waitpid(pids[i], &st, WUNTRACED | WCONTINUED);
+            if (w < 0) {
+                if (errno == EINTR)
+                    continue;
+                printf("resume-wait(%d) errno=%d (%s)\n", (int)pids[i], errno, strerror(errno));
+                break;
+            }
+            char who[48];
+            snprintf(who, sizeof who, "resume-wait stage %d", (int)pids[i]);
+            describe(who, st);
+            if (WIFSTOPPED(st)) {
+                repeated_stop++;
+                /* if the stage is stopped again, resume it so the loop ends */
+                kill(pids[i], SIGCONT);
+                continue;
+            }
+            if (WIFEXITED(st) || WIFSIGNALED(st)) {
+                if (WIFEXITED(st) && WEXITSTATUS(st) == 0)
+                    exited++;
+                break;
+            }
+        }
+    }
+    printf("resume: exited=%d repeated_stop=%d\n", exited, repeated_stop);
+    if (repeated_stop > 0)
+        return 1;
+    return (exited == 2) ? 0 : 5;
 }

@@ -153,3 +153,22 @@ release checklist afterwards:
   Rebuild dispatched: run 52310315496 (fork `2eeb6d37`, `fork-runtime-build.yml` at `f1106a1`).
 - Upstream: draft PR text for `darlinghq/darling-xnu` to be recorded under
   `runtime/process/darling-patch/` (posting needs Joshua's consent).
+
+### Reproducer 2 — job control stop/resume (deterministic failure detail)
+
+Diagnostic run 52313030761 at `b6fac70` (pinned runtime, filter `runtime::process::pipeline_job`):
+4 passed / 4 failed in 10.2 s — same four IDs the matrices report:
+`pipeline_job_reports_exit_while_another_stage_stays_stopped`,
+`pipeline_job_stop_of_one_stage_stops_its_running_peer`,
+`pipeline_job_stops_and_resumes_three_stages`, `pipeline_job_stops_and_resumes_two_stages`.
+
+The three "stops/resumes" tests all fail identically:
+`expected exited pipeline job stage, got Stopped { signal: 17 }` (17 = SIGSTOP after
+Linux→BSD signal translation). The mixed test fails at
+`pipeline job stage did not become ready: …/done-fast` (the continued fast stage never finishes).
+So after `job.resume()` (SIGCONT to the group) a stage is still reported stopped with SIGSTOP —
+the SIGSTOP the `PipelineJob::wait` sends to the process group when it observes the job's first
+stop (`signal_process_group_checked(self.group, SIGSTOP)`), delivered after SIGCONT on Linux.
+Reproducer `qualification/repro/unix_job_control.c` mirrors the test steps (SIGTSTP, wait
+WUNTRACED, SIGSTOP to the group, SIGCONT, wait WUNTRACED|WCONTINUED per stage) and prints each
+wait event. Source fix to follow after the reproducer confirms the sequence on the runtime.
