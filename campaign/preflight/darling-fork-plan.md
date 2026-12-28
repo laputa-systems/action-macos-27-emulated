@@ -267,3 +267,15 @@ Decision: the shim stays on main while the runtime pin is the recorded nightly
 (`4f16480bc4`); when F4-10 moves the pin to a fork-built runtime, delete
 `runtime/compat/src/launchd.c` and the `compat-convergence.md` row in the same change (and
 re-check `src/spawn.c`, whose justification references the same hang).
+
+## F4-10 qualification: full F4 matrix on the fork runtime (dispatched)
+
+`f4-qualify.yml` gained optional inputs `fork_runtime_run_id` / `fork_runtime_sha` (main
+`70a2eccc6e3e`): when set, each suite/baseline job downloads
+`darling-runtime-arm64-<sha>` from `laputa-systems/darling` (layout-detecting extraction into
+`/opt/darling`) and runs the composite action with `install-runtime: 'false'`; the aggregate
+gate and artifacts are unchanged. Dispatched the full matrix on fork runtime `9b3855c`:
+run **52205902838** at `70a2ecc` (ubuntu-26.04-arm + ubuntu-24.04-arm, 13 shards + baseline
+sweep). Compare its exact passing IDs per case with matrix run 52142550728 at `6fb6914`
+(nightly `4f16480bc4`) before deciding whether the runtime pin can move (pin move also needs
+the durable hosting + license review owner steps).
