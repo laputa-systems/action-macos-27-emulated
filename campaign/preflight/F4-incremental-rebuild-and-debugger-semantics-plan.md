@@ -186,3 +186,33 @@ asar-stop), Linux discards the pending stop without a continuation event.
   integration binary is worth considering).
 - Full clean build of `2a4197b1` (52350266761) succeeded; latest full clean build remains the
   promotion source, incremental artifacts are for iteration.
+
+### Second differential run — fork `31e1434f` (incremental run 52366028178, 20 min on a slow runner: fetch 14 min, configure 37 s, affected build 48 s, overlay 60 s)
+
+`f4-semantics` run 52369220586 (both runners, identical):
+- **PASS** `proc_thread_state`, `sigstop_wait_status`, `mach_exceptions` (all 8 programs now compile
+  with the pinned zig; the 4 that were missing headers run).
+- `sigstop_kill`: matches the oracle except the recorded divergence
+  (`c back-to-back: stopped=0 continued=0`, Darwin reports `continued=1`): the SIGCONT handler now
+  runs (`a/b end: exited 0`), stops and continuations are exact.
+- `sigtstp_default_stop`: **timeout** (30 s) and `ptrace_attach`: `PT_ATTACH` tracee killed
+  (`attach stop: signaled SIGSTOP`) — both caused by the 9c5265ba change that re-raised SIGTSTP
+  with `rt_sigaction(SIGTSTP, SIG_DFL) + tgkill`. The ptrace attach stop arrives in the same
+  branch as `LINUX_SIGSTKFLT` (mapped to BSD SIGSTOP), where re-raising STKFLT with SIG_DFL
+  terminates the tracee. Reverted in `laputa-systems/darling-xnu` `e3ae7a55` (fork master
+  `b4bc01d3ab`): the branch self-sends `LINUX_SIGSTOP` again; a pending SIGCONT still drops it.
+- `spawn_suspended`: `spawn after continue: event=none` (oracle: a continuation event `0x137f`,
+  printed as "other") — same continuation divergence as `sigstop_kill` `c`.
+- `ptrace_traceme`: the guest kills the tracee with SIGTRAP instead of a `0x57f` stop — a
+  **pre-existing gap** (PT_TRACE_ME only registers the tracer in darlingserver; the exec SIGTRAP
+  stop is not implemented, not affected by the SIGSTOP change).
+- Recorded divergences/limits after the revert: SIGTSTP default stop reported as SIGSTOP
+  (emulated via LINUX_SIGSTOP); continuation event not reported for a SIGCONT to a
+  pending/start-suspended stop; PT_TRACE_ME exec stop unimplemented.
+
+Reproducers on `31e1434f` (`f4-repro` run 52369231714): `unix_backlog` `errno=61` 0 ms;
+`unix_job_control` `SIGTSTP` reported as **sig=18 (SIGTSTP)** on the first stop, `continued`,
+`exited code=0`, `repeated_stop=0`, loader rc 0 — the real-kernel kill(SIGSTOP) + SIGCONT
+semantics and the SIGCONT handler delivery all work.
+
+Rebuild for `b4bc01d3` (revert included): incremental run 52370345191.
