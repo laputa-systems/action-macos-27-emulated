@@ -15,6 +15,16 @@ on:
         required: false
         default: '60'
         type: string
+      fork_runtime_run_id:
+        description: Optional campaign-repo run whose darling-runtime-arm64-<fork_runtime_sha> artifact to install instead of the pinned release runtime
+        required: false
+        default: ''
+        type: string
+      fork_runtime_sha:
+        description: Exact fork commit the artifact was built from (required with fork_runtime_run_id)
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -38,11 +48,31 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install fork-built Darling runtime artifact
+        if: ${{ inputs.fork_runtime_run_id != '' }}
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_runtime_run_id }}
+          FORK_SHA: ${{ inputs.fork_runtime_sha }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/forkrt
+          gh run download "$FORK_RUN_ID" -R "${{ github.repository }}" \
+            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
+          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
+          sudo mkdir -p /opt/darling
+          sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
+          sudo chown -R "$(id -u):$(id -g)" /opt/darling
+          sudo chmod -R a-s /opt/darling
+
       - name: Set up macos27 launcher and pinned runtime
         id: macos27
         uses: ./
         with:
           profile: cli
+          install-runtime: ${{ inputs.fork_runtime_run_id == '' && 'true' || 'false' }}
 
       - name: Install pinned cross toolchain
         shell: sh
