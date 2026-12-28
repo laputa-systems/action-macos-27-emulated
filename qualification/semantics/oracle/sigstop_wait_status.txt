@@ -1,0 +1,10 @@
+stop peek: code=CLD_STOPPED status=17 (SIGSTOP)
+stop peek blocking: r=0 pid=child
+stop peek blocking: code=CLD_STOPPED status=17 (SIGSTOP)
+stop wait4: raw=0x117f exited=0 ex=-1 signaled=0 sig=- stopped=1 stop=SIGSTOP continued=0
+continue peek blocking: r=0 pid=child
+continue peek blocking: code=CLD_CONTINUED status=19 (SIGCONT)
+continue wait4: raw=0x137f exited=0 ex=-1 signaled=0 sig=- stopped=0 stop=- continued=1
+nohang running: 0
+signaled wait4: raw=0xf exited=0 ex=-1 signaled=1 sig=SIGTERM stopped=0 stop=- continued=0
+exit wait4: raw=0x700 exited=1 ex=7 signaled=0 sig=- stopped=0 stop=- continued=0

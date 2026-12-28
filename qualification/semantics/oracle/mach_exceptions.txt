@@ -1,0 +1,10 @@
+port_allocate: ok
+insert_right: ok
+set_exception_ports: ok
+thread_create: ok
+receive: ok
+message: id=2401 size=76
+exception: type=EXC_BAD_ACCESS codes=2
+exception: fault=KERN_INVALID_ADDRESS
+exception: faulting_thread=present
+reply: ok

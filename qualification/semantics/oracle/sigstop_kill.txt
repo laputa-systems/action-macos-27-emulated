@@ -1,0 +1,11 @@
+a stop: stopped SIGSTOP
+a resume: continued
+a end: exited 0
+b stop: stopped SIGSTOP
+b after resume: continued=1 extra_stop=0
+b end: exited 0
+c back-to-back: stopped=0 continued=1
+c end: exited 0
+group stop: stopped=2 sigstop=2
+group continue: continued=2
+group end: reaped

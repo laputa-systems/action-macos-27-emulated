@@ -1,0 +1,127 @@
+name: F4 debugger and signal semantics
+
+# Runs the differential semantics programs under qualification/semantics/ inside the runtime
+# through the loader (GitHub-hosted only). The outputs are compared with the macOS 27.3
+# oracle outputs recorded in qualification/semantics/oracle/ before a signal/exception change
+# is promoted to the pinned runtime release.
+on:
+  workflow_dispatch:
+    inputs:
+      semantics:
+        description: Comma-separated program names under qualification/semantics/ (without .c), or all
+        required: false
+        default: 'all'
+        type: string
+      timeout:
+        description: Per-program guest timeout in seconds
+        required: false
+        default: '30'
+        type: string
+      fork_runtime_run_id:
+        description: Optional campaign-repo run whose darling-runtime-arm64-<fork_runtime_sha> artifact to install instead of the pinned release runtime
+        required: false
+        default: ''
+        type: string
+      fork_runtime_sha:
+        description: Exact fork commit the artifact was built from (required with fork_runtime_run_id)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  semantics:
+    name: semantics (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+          - ubuntu-24.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install fork-built Darling runtime artifact
+        if: ${{ inputs.fork_runtime_run_id != '' }}
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_runtime_run_id }}
+          FORK_SHA: ${{ inputs.fork_runtime_sha }}
+        run: |
+          set -eu
+          mkdir -p .work/tmp/forkrt
+          gh run download "$FORK_RUN_ID" -R "${{ github.repository }}" \
+            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
+          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
+          sudo mkdir -p /opt/darling
+          sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
+          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
+          sudo chown -R "$(id -u):$(id -g)" /opt/darling
+          sudo chmod -R a-s /opt/darling
+
+      - name: Set up macos27 launcher and pinned runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+          install-runtime: ${{ inputs.fork_runtime_run_id == '' && 'true' || 'false' }}
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Build and run semantics programs
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          SEMANTICS_INPUT: ${{ inputs.semantics }}
+          SEMANTICS_TIMEOUT: ${{ inputs.timeout }}
+          RUNNER_LABEL: ${{ matrix.runner }}
+        run: |
+          set -eu
+          root=/tmp/f4-semantics
+          rm -rf "$root"
+          mkdir -p "$root/bin" "$root/.home" "$root/.tmp" "$root/.home/.darling"
+          HOME="$root/.home" TMPDIR="$root/.tmp" DARLING_NONROOT=1 "$RUNTIME_ROOT/bin/darling" prefix create >/dev/null 2>&1 || echo "prefix create rc=$?"
+          out="semantics-$RUNNER_LABEL.txt"
+          : > "$out"
+          if [ "$SEMANTICS_INPUT" = "all" ]; then
+            SEMANTICS_INPUT="sigstop_kill,sigstop_wait_status,sigtstp_default_stop,ptrace_attach,ptrace_traceme,spawn_suspended,proc_thread_state,mach_exceptions"
+          fi
+          old_ifs=$IFS
+          IFS=,
+          for name in $SEMANTICS_INPUT; do
+            IFS=$old_ifs
+            echo "=== $name" | tee -a "$out"
+            echo "--- build" >> "$out"
+            zig cc -target aarch64-macos.27.0 -O1 -Wall -Wno-deprecated-declarations -o "$root/bin/$name" "qualification/semantics/$name.c" 2>&1 | tee -a "$out"
+            echo "--- run (timeout ${SEMANTICS_TIMEOUT}s)" >> "$out"
+            rc=0
+            ( cd "$root" && HOME="$root/.home" TMPDIR="$root/.tmp" LANG=C.UTF-8 \
+              python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" \
+                --runtime-root "$RUNTIME_ROOT" --case-dir "$root" \
+                --timeout "$SEMANTICS_TIMEOUT" --mode nonroot -- "./bin/$name" ) >> "$out" 2>&1 || rc=$?
+            echo "--- loader rc=$rc" >> "$out"
+            IFS=,
+          done
+          IFS=$old_ifs
+          cat "$out"
+
+      - name: Upload semantics output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-semantics-${{ matrix.runner }}-${{ github.run_id }}
+          path: semantics-*.txt
+          if-no-files-found: warn
+          retention-days: 14

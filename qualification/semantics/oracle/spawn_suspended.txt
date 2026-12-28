@@ -1,0 +1,11 @@
+spawn: r=0
+spawn wait: w=child
+spawn stop: stopped other raw=0x7f
+spawn continue: 0
+spawn after continue: event=other
+spawn running=1
+spawn end: signaled SIGTERM
+spawn2: r=0
+spawn2 attach: r=0 errno=0
+spawn2 attach stop: stopped other raw=0x7f
+spawn2 end: signaled SIGTERM

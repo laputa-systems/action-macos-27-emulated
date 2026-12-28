@@ -1,0 +1,4 @@
+sleeping: thread=WAITING proc=SRUN
+stopped: wifstopped=1 sig=17 thread=WAITING proc=SSTOP
+resumed: thread=WAITING proc=SRUN
+busy: saw_running=1 proc=SRUN

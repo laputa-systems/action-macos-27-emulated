@@ -1,0 +1,8 @@
+tstp stop: stopped SIGTSTP raw=0x127f
+tstp continue: continued raw=0x137f
+tstp end: signaled SIGTERM
+ignored still running=1
+ignored end: signaled SIGTERM
+group tstp: stopped=2 tstp=2
+group continue: continued=2
+group end: reaped

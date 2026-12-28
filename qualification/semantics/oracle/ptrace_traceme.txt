@@ -1,0 +1,9 @@
+traceme exec stop: stopped SIGTRAP raw=0x57f
+traceme continue: r=0 errno=0
+traceme end: exited 0
+kill exec stop: stopped SIGTRAP raw=0x57f
+kill: r=0 errno=0
+kill end: signaled SIGKILL
+inject exec stop: stopped SIGTRAP raw=0x57f
+inject continue: r=0 errno=0
+inject end: signaled SIGTERM
