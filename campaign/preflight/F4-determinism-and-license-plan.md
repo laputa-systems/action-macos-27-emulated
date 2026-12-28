@@ -240,3 +240,9 @@ and panics. Same for `unix_stream_signal_during_deadline_wait_closes_peer`. Sour
 `laputa-systems/darling-xnu` `34c71909` fills `pth_run_state` from the thread's
 `/proc/<pid>/task/<tid>/stat` state letter (0004 in `runtime/process/darling-patch/README.md`);
 fork master `375003d7db`, rebuild run 52335930348.
+
+Run 52334715067 at `5185c28` (filter `unix_stream_signal_during_deadline_wait`): fails at
+`tests/runtime/unix_connect_stream.rs:410: client did not enter poll` — the child exited by
+itself after the 1 s poll (`stdout: "unexpected\ncleanup\n"`) because the test's
+`while !blocked_in_poll(child.id())` loop never matched (same `pth_run_state` cause as
+`sigterm_mid_frame`). Both IDs should pass with the fork `34c71909` proc_info fix.
