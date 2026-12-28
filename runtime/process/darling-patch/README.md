@@ -166,3 +166,18 @@ user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of anoth
   while a SIGSTOP is still pending (stop applied synchronously in the sender's context); Linux
   discards the pending stop without a continuation event.
 - **Removal condition**: drop when `darlinghq/darling-xnu` carries the changes.
+
+---
+
+## Sync 2026-12-28 — upstream `darling-xnu` + `darlingserver`
+
+Fork superproject master `59ea5af5b7510caaef448338f19f0505707d6c45`:
+`src/external/xnu` → `caa1317a88a82707743e8820c88ec2116901255a` (branch `sync/upstream-20261228`
+= upstream `d8aa7d96` + kept patches); `src/external/darlingserver` → `c7f8f0171a70`
+(upstream main). Superseded and **dropped** from the fork: real-kernel `kill(SIGSTOP)` and
+`sys_kill_sigexc_stop` (upstream `54793fc` + classic-ptrace), SIGCONT-pending stop drop, SIGCONT
+handler delivery (`ce89aa37`), SIGTSTP stop signal (`a1cbca6f`), `PROC_PIDTHREADINFO` run state
+(upstream via darlingserver). **Still carried** (not upstream): 0002 AF_UNIX full backlog →
+ECONNREFUSED; waitid `si_status` Linux→Darwin signal numbers; `pbi_status` SRUN while running
+or sleeping (0004's `pth_run_state` part dropped). See
+`campaign/preflight/F4-incremental-rebuild-and-debugger-semantics-plan.md` for the ledger.
