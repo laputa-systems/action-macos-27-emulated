@@ -108,10 +108,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # apt against a stalled mirror otherwise hangs the job until its 340-minute timeout
-          sudo timeout 600 apt-get update -q
-          sudo timeout 900 apt-get install -y --no-install-recommends build-essential file git git-lfs clang devscripts equivs debhelper ninja-build
-          ( cd darling && sudo timeout 1500 mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control )
+          # apt against a stalled mirror otherwise hangs the job until its 340-minute timeout.
+          # The azure mirror has been heavily throttled at times (~230 packages in 25 min), so the
+          # build-deps bound is generous while still failing well before the job timeout.
+          sudo timeout 900 apt-get update -q
+          sudo timeout 1200 apt-get install -y --no-install-recommends build-essential file git git-lfs clang devscripts equivs debhelper ninja-build
+          ( cd darling && sudo timeout 2700 mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control )
       - name: Select Kache C and C++ shims
         shell: bash
         run: |
