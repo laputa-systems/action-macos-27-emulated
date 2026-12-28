@@ -57,8 +57,10 @@ user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of anoth
   `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/network/connect.c`
   (`sys_connect_common`).
 - **Fork branch**: `laputa-systems/darling-xnu` `fix/af-unix-full-backlog-econnrefused`,
-  commit `c5eb8fd2c8a4b0c7b5e2886a80ff8a328ab4429a`; pinned in `laputa-systems/darling` master
-  `2eeb6d37c0b43f5c4353d2d5051ed1c9d7a25886` (`.gitmodules` xnu URL →
+  commit `6ae0ec74efc6ea0df7a5ac248d6644304ee86e69` (first `c5eb8fd2`; amended to compare the
+  Linux syscall return against `-LINUX_EAGAIN`, not the BSD `EAGAIN` — the first build returned
+  Darwin `EAGAIN` 35 instead of `ECONNREFUSED` 61); pinned in `laputa-systems/darling` master
+  `b97fbc81de38c0bfc09fc298f02d6b4f50ca0b55` (`.gitmodules` xnu URL →
   `https://github.com/laputa-systems/darling-xnu.git`).
 - **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::unix_connect_stream::unix_connect_stream_full_backlog_is_refused_at_once`
   hangs past the 60 s warning and the suite hits its rc 124 cap on every matrix run. Deterministic
@@ -74,3 +76,28 @@ user. On macOS `proc_pidinfo(pid, PROC_PIDTBSDINFO, ...)` for a process of anoth
   blocking `AF_UNIX`/`SOCK_STREAM` connects non-blocking (restoring the file flags) and report
   Linux's `EAGAIN` as `ECONNREFUSED`. Reproducer: listener `listen(fd, 0)`, one queued connect,
   second connect → Darwin `ECONNREFUSED` in <1 ms; before, blocks >3 s.
+
+
+---
+
+## 0003 (F4 determinism) — drop an emulated stop when a SIGCONT is pending
+
+- **Where**: `darlinghq/darling-xnu` `darling/src/libsystem_kernel/emulation/src/linux_premigration/signal/sigexc.c`
+  (SIGTSTP/SIGSTOP default-effect branch).
+- **Fork branch**: `laputa-systems/darling-xnu` `fix/sigstop-continued-restop`,
+  commit `dca607b50432714e079b485688d8968bde772c41` (parent backlog fix `6ae0ec74`).
+- **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::process::pipeline_job_stops_and_resumes_{two,three}_stages`
+  and `pipeline_job_stop_of_one_stage_stops_its_running_peer` fail with
+  `expected exited pipeline job stage, got Stopped { signal: 17 }` after the job is resumed;
+  `pipeline_job_reports_exit_while_another_stage_stays_stopped` fails with
+  `pipeline job stage did not become ready: …/done-fast`. Deterministic reproducer run
+  52316296631 (`qualification/repro/unix_job_control.c`): after SIGTSTP→wait stop, sigstop group,
+  SIGCONT: `continued, STOPPED sig=17 (again), continued, exited`.
+- **Cause**: `signum_bsd_to_linux()` maps Darwin SIGSTOP to LINUX_SIGSTKFLT (16) so sigexc runs;
+  Linux does not treat STKFLT as a kernel stop signal, so SIGCONT does not discard a queued stop;
+  the STKFLT (16) is delivered before SIGCONT (18) and sigexc then self-sends LINUX_SIGSTOP.
+- **Change**: in the SIGTSTP/SIGSTOP default-effect branch query `rt_sigpending`; if
+  `LINUX_SIGCONT` is pending, skip the emulated stop (as the kernel would discard it).
+- **Removal condition**: drop the fork pin when `darlinghq/darling-xnu` carries the fix (LTP
+  syntax fix only; prose draft: "sigexc: drop the emulated SIGTSTP/SIGSTOP when SIGCONT is
+  pending").

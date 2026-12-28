@@ -198,3 +198,14 @@ Pinned in fork master `laputa-systems/darling` `587fb69f4c8b7176094f2bc675261d88
 (xnu gitlink `40e534b5`; includes the AF_UNIX backlog fix). Combined rebuild dispatched: run
 52317841691 (`fork-runtime-build.yml`, fork `587fb69f`). Backlog-fix-only rebuild (fork
 `2eeb6d37`) succeeded: run 52310315496.
+
+#### Backlog fix verification and errno correction
+
+Backlog reproducer on the rebuilt runtime (build 52310315496, fork `2eeb6d37`, run 52317825039):
+`connect#1: OK (0 ms)`; `connect#2: errno=35 (Resource temporarily unavailable) after 0 ms`
+(both runners, loader rc 0) — the hang is gone (immediate failure), but the errno was Darwin
+`EAGAIN` (35), not `ECONNREFUSED` (61): `connect.c` compared the Linux syscall return against the
+BSD `EAGAIN`. Corrected to `-LINUX_EAGAIN` (xnu commit `6ae0ec74efc6ea0df7a5ac248d6644304ee86e69`,
+amended backlog branch). The SIGCONT-pending fix (`dca607b50432714e079b485688d8968bde772c41`) is
+cherry-picked on top; fork superproject `laputa-systems/darling` master
+`b97fbc81de38c0bfc09fc298f02d6b4f50ca0b55` pins both; rebuild dispatched: run 52319841424.
