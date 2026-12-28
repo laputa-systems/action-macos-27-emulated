@@ -269,3 +269,18 @@ reports `POLLHUP` for a FIFO whose writer closed (the test's own comment), so on
 call times out. Darling passes the Linux `POLLHUP` through — a poll emulation divergence
 (`sys_poll` in the xnu emulation), candidate fix 0005: suppress `POLLHUP` for FIFO/pipes as
 macOS does. Not yet patched.
+
+### Fix verification on the rebuilt runtime (build 52319841424, fork `b97fbc81de`)
+
+Reproductor run 52338658054 (both runners, artifact `darling-runtime-arm64-b97fbc81de…`):
+
+- `unix_backlog`: `connect#1: OK (0 ms)`; `connect#2: errno=61 (Connection refused) after 0 ms`,
+  loader rc 0 — the AF_UNIX full-backlog hang is fixed with the Darwin errno (0002, xnu `6ae0ec74`).
+- `unix_job_control`: `SIGTSTP → STOPPED sig=17 ×2`, `SIGSTOP` group (guest `/proc/<pid>/status`
+  shows `State: T (stopped)`, `ShdPnd 0x8000` = LINUX_SIGSTKFLT pending), `SIGCONT → continued,
+  exited` — `repeated_stop=0` (was 2). No STOPPED after the resume (0003, xnu `dca607b5`). The
+  reproducer's own child exit code 4 is its SIGCONT handler not running; the frozen tests have
+  no SIGCONT handler (they loop until the go file appears), so the fork-runtime integration run
+  below is the decisive check.
+- Build 52335930348 (fork `375003d7db`, adds 0004 `pth_run_state` in `PROC_PIDTHREADINFO`) was in
+  progress; next: `f4-fork-runtime` with `xsh.suite.rust.integration.v1`.
