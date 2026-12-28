@@ -308,3 +308,9 @@ Full `f4-qualify.yml` matrix (both runners, 13 shards + baseline sweeps) on fork
   `laputa-systems/darling` at that commit, same build steps, uploaded artifact name
   `darling-runtime-arm64-<fork_sha>`). Probe runs 52214058256, 52214335891; static-libxml2
   build dispatched: run **52214580098** at `c4ba30f`.
+- **Matrix result** (run 52205902838 at `70a2ecc`, completed failure as expected): 26.04
+  per-case results identical to nightly `52142550728` except the two flaky IDs noted below; 24.04
+  all incorrect on the libxml2 startup error. Flakes: `xsh.suite.crate.xsh-net.v1` pass_suite
+  here (nightly flaked); `xsh.suite.rust.integration.v1` 331/10+1 here vs 332/9+1 nightly and
+  332/9+1 in the targeted fork-runtime run 52189452587 — the extra ID
+  `native_xsh_net_runtime_descriptors_do_not_survive_exec` passed at `4b8429c` in 52189452587.
