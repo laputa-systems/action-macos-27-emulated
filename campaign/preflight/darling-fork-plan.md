@@ -217,3 +217,22 @@ as uid 1001 (21 lines), so the upstream `20a5aba` per-user launchd change does n
 non-root daemon ownership picture. Follow-up item for F4-07/F4-11 (Darling should run the user
 session's agents under the user or the test's expectation must be reconciled upstream — not a
 compat change).
+
+### D4 fork runtime: `xshi_parity` + `integration` (run 52189452587)
+
+- `xsh.suite.rust.xshi_parity.v1`: 368 passed / 9 failed — same nine Darling-side IDs as nightly at
+  `6fb6914` (`bg_is_not_a_builtin`, `pipeline_reports_a_missing_stage_while_the_job_runs`,
+  `pipeline_stage_that_stops_itself_suspends_the_whole_job`, `pipeline_suspend_and_resume_keeps_job_owned`,
+  `pipeline_suspend_and_resume_retains_every_stage`, `git_log_pages_on_a_converged_terminal`,
+  `single_command_sees_one_terminal_for_all_standard_streams`,
+  `native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable`, `exit_code_wraps_modulo_256`).
+- `xsh.suite.rust.integration.v1`: 333 passed / 8 failed / 1 missing (`unix_connect_stream_full_backlog_is_refused_at_once`)
+  — one fewer than nightly (`signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order` now passes);
+  remaining IDs: `libc_hygiene::no_migratable_libc_calls`, `pipeline_job::*` 4, `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`,
+  `unix_pid1_wake_descriptor...`, `sigterm_mid_frame...`, `unix_stream_signal_during_deadline_wait...`.
+
+Conclusion: the fork-built runtime (`9b3855c`, upstream `20a5aba` base) is behaviourally on par with
+the nightly runtime on the F4 cases run so far and slightly better on `integration`; no regressions.
+The remaining F4 failures are shared Darling capability gaps (job control / wait status, `/dev/pts`
+naming, no `/usr/bin/bg`, git pager, proc list for single-node reasons, sljit fork?), not fork
+regressions.
