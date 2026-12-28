@@ -314,3 +314,21 @@ Full `f4-qualify.yml` matrix (both runners, 13 shards + baseline sweeps) on fork
   here (nightly flaked); `xsh.suite.rust.integration.v1` 331/10+1 here vs 332/9+1 nightly and
   332/9+1 in the targeted fork-runtime run 52189452587 — the extra ID
   `native_xsh_net_runtime_descriptors_do_not_survive_exec` passed at `4b8429c` in 52189452587.
+
+### Static-libxml2 fork runtime rebuild (run 52221344775, campaign workflow `62f2643`)
+
+First attempt 52214580098 at `c4ba30f` failed: `-DCMAKE_CXX_STANDARD_LIBRARIES=-lz` was applied
+to every target including the Mach-O cross links (`ld: library not found for -lz` at
+`libplatform_firstpass.dylib`), and the FindLibXml2 variable name was wrong. Fix: 
+`-DLibXml2_USE_STATIC_LIBS=ON "-DLIBXML2_LIBRARIES=/usr/lib/aarch64-linux-gnu/libxml2.a;-lz"`
+(host-only: `darlingserver_dc_codesign` links `${LIBXML2_LIBRARY}` directly; zlib comes from the
+host's `libz.so.1`, present at the same soname on 24.04/26.04). Rebuild run **52221344775**
+(campaign repo, ubuntu-26.04-arm, fork `9b3855c`) **succeeded** at 05:05Z:
+- `darling-macho.tar.xz` — 171,295,776 B, sha256
+  `391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b`
+- `darling-host-arm64.tar.xz` — 5,253,632 B, sha256
+  `d222e1697438f240eb584e04d7d1f8d9be6c375276443fd54d07a9874cb4d0ac`
+- manifests 55,042 / 29 files; downloaded and verified (`sha256sum -c`); rebuilt
+  `darlingserver`/`darling` contain no `libxml2.so.16` soname string (static).
+The fork-runtime qualification workflows now download the artifact from the campaign repository
+(`${{ github.repository }}`) since the fork's Actions are disabled.

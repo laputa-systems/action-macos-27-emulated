@@ -52,7 +52,7 @@ jobs:
         run: |
           set -eu
           mkdir -p .work/tmp/forkrt
-          gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
+          gh run download "$FORK_RUN_ID" -R "${{ github.repository }}" \
             -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
           ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
           # The fork development artifact stores the Mach-O image relative to the install root
@@ -143,7 +143,7 @@ jobs:
         run: |
           set -eu
           mkdir -p .work/tmp/forkrt
-          gh run download "$FORK_RUN_ID" -R laputa-systems/darling \
+          gh run download "$FORK_RUN_ID" -R "${{ github.repository }}" \
             -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
           ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
           # The fork development artifact stores the Mach-O image relative to the install root
