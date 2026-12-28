@@ -22,11 +22,39 @@
  * Runs inside the guest (zig cc -target aarch64-macos.27.0).
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+static void dump_pending(const char *who, pid_t pid) {
+    char path[64];
+    snprintf(path, sizeof path, "/proc/%d/status", (int)pid);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) {
+        printf("%s: %s open errno=%d (%s)\n", who, path, errno, strerror(errno));
+        fflush(stdout);
+        return;
+    }
+    char buf[8192];
+    ssize_t n = read(fd, buf, sizeof buf - 1);
+    close(fd);
+    if (n <= 0) {
+        printf("%s: %s read rc=%zd\n", who, path, n);
+        fflush(stdout);
+        return;
+    }
+    buf[n] = 0;
+    for (char *line = strtok(buf, "\n"); line; line = strtok(NULL, "\n")) {
+        if (strncmp(line, "State:", 6) == 0 || strncmp(line, "SigPnd:", 7) == 0 ||
+            strncmp(line, "ShdPnd:", 7) == 0) {
+            printf("%s: %s %s\n", who, path, line);
+        }
+    }
+    fflush(stdout);
+}
 
 static volatile sig_atomic_t got_cont = 0;
 
@@ -105,6 +133,11 @@ int main(void) {
     printf("-- step 3: kill(-pgid, SIGSTOP) (xsh safeguard)\n");
     kill(-pgid, SIGSTOP);
     usleep(50000);
+    for (int i = 0; i < 2; i++) {
+        char who[32];
+        snprintf(who, sizeof who, "after SIGSTOP stage %d", i);
+        dump_pending(who, pids[i]);
+    }
 
     printf("-- step 4: kill(-pgid, SIGCONT)\n");
     kill(-pgid, SIGCONT);
