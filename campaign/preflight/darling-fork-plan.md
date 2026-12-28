@@ -226,13 +226,15 @@ compat change).
   `pipeline_suspend_and_resume_retains_every_stage`, `git_log_pages_on_a_converged_terminal`,
   `single_command_sees_one_terminal_for_all_standard_streams`,
   `native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable`, `exit_code_wraps_modulo_256`).
-- `xsh.suite.rust.integration.v1`: 333 passed / 8 failed / 1 missing (`unix_connect_stream_full_backlog_is_refused_at_once`)
-  — one fewer than nightly (`signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order` now passes);
-  remaining IDs: `libc_hygiene::no_migratable_libc_calls`, `pipeline_job::*` 4, `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`,
-  `unix_pid1_wake_descriptor...`, `sigterm_mid_frame...`, `unix_stream_signal_during_deadline_wait...`.
+- `xsh.suite.rust.integration.v1`: 332 passed / 9 failed / 1 missing
+  (`unix_connect_stream_full_backlog_is_refused_at_once`) — identical to nightly at `6fb6914`
+  (`libc_hygiene::no_migratable_libc_calls`, `pipeline_job::*` 4,
+  `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`, `unix_pid1_wake_descriptor...`,
+  `sigterm_mid_frame...`, `unix_stream_signal_during_deadline_wait...`).
 
 Conclusion: the fork-built runtime (`9b3855c`, upstream `20a5aba` base) is behaviourally on par with
-the nightly runtime on the F4 cases run so far and slightly better on `integration`; no regressions.
-The remaining F4 failures are shared Darling capability gaps (job control / wait status, `/dev/pts`
-naming, no `/usr/bin/bg`, git pager, proc list for single-node reasons, sljit fork?), not fork
-regressions.
+the nightly runtime on the F4 cases run so far (no regressions; `xshi_parity` 367/10 here includes
+one extra flaky ID `fatal_crash_signal_during_a_command_restores_the_outer_terminal` vs 368/9 on
+nightly). The remaining F4 failures are shared Darling capability gaps (job control / wait status,
+`/dev/pts` naming, no `/usr/bin/bg`, git pager, `/usr/bin/python3` absent, proc/uid population, and
+the `unix_connect_stream` backlog hang), not fork regressions.
