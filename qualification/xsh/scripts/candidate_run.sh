@@ -49,6 +49,12 @@ case "$case_id" in
         sh "$repo/qualification/xsh/scripts/stage_guest_tools.sh" "$root" "$repo"
         ;;
 esac
+case "${XSH_SUITE_EXTRA_ARGS:-}" in
+    diag:*)
+        sh "$repo/qualification/xsh/scripts/guest_tools_smoke.sh" "$runtime_root" "$root" "$repo"
+        exit $?
+        ;;
+esac
 cd "$repo"
 exec python3 qualification/xsh/scripts/run_suite.py \
     --mode guest \

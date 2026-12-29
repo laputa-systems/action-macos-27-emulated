@@ -92,6 +92,15 @@ cat > "$bin/rustc" <<EOF
 exec /Volumes/SystemRoot$real_rustc "\$@"
 EOF
 
+# Warm the cargo registry with the same Darwin cargo and CARGO_HOME the guest
+# uses, for everything `cargo metadata` resolves (the build only fetches the
+# crates the cross target needs, so the guest's offline metadata would miss
+# crates for other targets otherwise).
+if [ -f "$root/xsh-src/Cargo.toml" ]; then
+    ( cd "$root/xsh-src" && CARGO_HOME="$cargo_home" RUSTUP_HOME="$rustup_home" CARGO_NET_OFFLINE=false \
+        "$real_cargo" metadata --format-version=1 >/dev/null )
+fi
+
 cat > "$bin/pgrep" <<'EOF'
 #!/bin/sh
 # Minimal pgrep for the XSH guest environment: -P <ppid> lists the children of
