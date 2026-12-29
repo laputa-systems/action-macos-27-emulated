@@ -141,6 +141,60 @@ static void print_listing(const char *label, const char *dir) {
     printf("listing %s %s=%s\n", label, dir, text);
 }
 
+/* Reads a /proc file into buf (NUL-terminated); returns length or -1. */
+static ssize_t read_proc_file(const char *path, char *buf, size_t cap) {
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    ssize_t used = 0;
+    while (used < (ssize_t)cap - 1) {
+        ssize_t n = read(fd, buf + used, cap - 1 - used);
+        if (n <= 0) break;
+        used += n;
+    }
+    close(fd);
+    buf[used] = '\0';
+    return used;
+}
+
+static void dump_child_state(const char *tag, pid_t pid) {
+    char path[128], buf[512];
+    snprintf(path, sizeof path, "/proc/%d/stat", (int)pid);
+    if (read_proc_file(path, buf, sizeof buf) > 0) {
+        printf("%s pid=%d stat=%s\n", tag, (int)pid, buf);
+    } else {
+        printf("%s pid=%d stat errno=%d\n", tag, (int)pid, errno);
+    }
+    snprintf(path, sizeof path, "/proc/%d/wchan", (int)pid);
+    if (read_proc_file(path, buf, sizeof buf) > 0) printf("%s pid=%d wchan=%s\n", tag, (int)pid, buf);
+    snprintf(path, sizeof path, "/proc/%d/syscall", (int)pid);
+    if (read_proc_file(path, buf, sizeof buf) > 0) printf("%s pid=%d syscall=%s\n", tag, (int)pid, buf);
+    snprintf(path, sizeof path, "/proc/%d/exe", (int)pid);
+    ssize_t len = readlink(path, buf, sizeof buf - 1);
+    if (len > 0) { buf[len] = '\0'; printf("%s pid=%d exe=%s\n", tag, (int)pid, buf); }
+    snprintf(path, sizeof path, "/proc/%d/cmdline", (int)pid);
+    if (read_proc_file(path, buf, sizeof buf) > 0) {
+        for (size_t i = 0; i < strlen(buf); i++) if (buf[i] == '\0') buf[i] = ' ';
+        printf("%s pid=%d cmdline=%s\n", tag, (int)pid, buf);
+    }
+}
+
+static void report_bin_sh(void) {
+    int fd = open("/bin/sh", O_RDONLY);
+    if (fd < 0) {
+        printf("bin-sh: open errno=%d\n", errno);
+        return;
+    }
+    unsigned char head[16] = {0};
+    ssize_t n = read(fd, head, sizeof head);
+    struct stat st;
+    int sr = fstat(fd, &st);
+    close(fd);
+    printf("bin-sh: magic=%02x%02x%02x%02x bytes=%zd mode=%o size=%lld\n",
+           head[0], head[1], head[2], head[3], n,
+           sr == 0 ? (unsigned)(st.st_mode & 07777) : 0,
+           sr == 0 ? (long long)st.st_size : -1LL);
+}
+
 static int child_list_mode(void) {
     int numbers[512];
     int count = list_fds("/dev/fd", numbers, 512);
@@ -185,6 +239,8 @@ static int spawn_capture(const char *path, char *const argv[],
     }
     size_t used = 0;
     bool timed_out = false;
+    bool reaped = false;
+    int reaped_status = 0;
     for (;;) {
         struct pollfd pfd;
         pfd.fd = pipe_fds[0];
@@ -195,12 +251,12 @@ static int spawn_capture(const char *path, char *const argv[],
         if (pr == 0 || (pr < 0 && errno != EINTR)) {
             if (pr == 0) {
                 timed_out = true;
-                char stat_path[64];
-                snprintf(stat_path, sizeof stat_path, "/proc/%d/stat", (int) pid);
-                char state_buf[512];
-                ssize_t sb = readlink(stat_path, state_buf, sizeof state_buf - 1);
-                printf("spawn_capture: timeout pid=%d stat=%.*s\n", (int) pid,
-                       sb > 0 ? (int) sb : 0, sb > 0 ? state_buf : "");
+                int wn_status = 0;
+                pid_t wr = waitpid(pid, &wn_status, WNOHANG);
+                printf("spawn_capture: timeout pid=%d waitpid_wnohang=%d status=0x%x\n",
+                       (int) pid, (int) wr, wn_status);
+                if (wr == pid) { reaped = true; reaped_status = wn_status; }
+                dump_child_state("spawn_capture: timeout", pid);
                 int alive = (kill(pid, 0) == 0);
                 printf("spawn_capture: timeout pid=%d alive=%d\n", (int) pid, alive);
                 char fd_dir[64];
@@ -236,8 +292,8 @@ static int spawn_capture(const char *path, char *const argv[],
     close(pipe_fds[0]);
     printf("spawn_capture: eof pid=%d bytes=%zu%s\n", (int) pid, used, timed_out ? " (timeout)" : "");
     if (out != NULL && cap > 0) out[used] = '\0';
-    int status = 0;
-    if (waitpid(pid, &status, 0) < 0) return -1;
+    int status = reaped_status;
+    if (!reaped && waitpid(pid, &status, 0) < 0) return -1;
     if (timed_out) return -2;
     return WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status) + 100);
 }
@@ -753,6 +809,7 @@ int main(int argc, char **argv) {
     check(after_count >= 0 && dense_from_zero(numbers, after_count),
           "after allocation probes /dev/fd is dense 0..%d", after_count - 1);
 
+    report_bin_sh();
     char *self = self_path(argv[0]);
     printf("self=%s\n", self != NULL ? self : "(unresolved)");
     probe_spawn(self != NULL ? self : argv[0]);
