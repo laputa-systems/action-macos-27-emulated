@@ -178,6 +178,27 @@ static void dump_child_state(const char *tag, pid_t pid) {
     }
 }
 
+static void dump_dserver_log_tail(const char *tag) {
+    const char *home = getenv("HOME");
+    if (home == NULL) home = "/tmp/f4-repro/.home";
+    char path[512];
+    snprintf(path, sizeof path, "%s/.darling/private/var/log/dserver.log", home);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) {
+        printf("%s dserver.log open errno=%d path=%s\n", tag, errno, path);
+        return;
+    }
+    off_t size = lseek(fd, 0, SEEK_END);
+    off_t start = size > 6000 ? size - 6000 : 0;
+    lseek(fd, start, SEEK_SET);
+    char buf[6001];
+    ssize_t n = read(fd, buf, 6000);
+    close(fd);
+    if (n < 0) n = 0;
+    buf[n] = '\0';
+    printf("%s dserver.log size=%lld tail(%zd):\n%s\n", tag, (long long)size, n, buf);
+}
+
 static void report_bin_sh(void) {
     int fd = open("/bin/sh", O_RDONLY);
     if (fd < 0) {
@@ -256,6 +277,7 @@ static int spawn_capture(const char *path, char *const argv[],
                 printf("spawn_capture: timeout pid=%d waitpid_wnohang=%d status=0x%x\n",
                        (int) pid, (int) wr, wn_status);
                 if (wr == pid) { reaped = true; reaped_status = wn_status; }
+                dump_dserver_log_tail("spawn_capture: timeout");
                 dump_child_state("spawn_capture: timeout", pid);
                 int alive = (kill(pid, 0) == 0);
                 printf("spawn_capture: timeout pid=%d alive=%d\n", (int) pid, alive);
