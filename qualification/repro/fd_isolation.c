@@ -167,7 +167,17 @@ static void dump_child_state(const char *tag, pid_t pid) {
     snprintf(path, sizeof path, "/proc/%d/wchan", (int)pid);
     if (read_proc_file(path, buf, sizeof buf) > 0) printf("%s pid=%d wchan=%s\n", tag, (int)pid, buf);
     snprintf(path, sizeof path, "/proc/%d/syscall", (int)pid);
-    if (read_proc_file(path, buf, sizeof buf) > 0) printf("%s pid=%d syscall=%s\n", tag, (int)pid, buf);
+    unsigned long long sp = 0;
+    if (read_proc_file(path, buf, sizeof buf) > 0) {
+        printf("%s pid=%d syscall=%s\n", tag, (int)pid, buf);
+        /* fields: nr a0..a5 sp pc */
+        char *save2 = NULL, *tok = strtok_r(buf, " ", &save2);
+        for (int f = 0; tok != NULL; f++) {
+            if (f == 7) { sp = strtoull(tok, NULL, 0); break; }
+            tok = strtok_r(NULL, " ", &save2);
+        }
+    }
+    if (sp != 0) scan_pending_call(pid, sp);
     snprintf(path, sizeof path, "/proc/%d/exe", (int)pid);
     ssize_t len = readlink(path, buf, sizeof buf - 1);
     if (len > 0) { buf[len] = '\0'; printf("%s pid=%d exe=%s\n", tag, (int)pid, buf); }
@@ -211,6 +221,44 @@ static void dump_dserver_log_tail(const char *tag) {
     if (n < 0) n = 0;
     buf[n] = '\0';
     printf("%s dserver.log size=%lld tail(%zd):\n%s\n", tag, (long long)size, n, buf);
+}
+
+/* Scans a stuck child's stack for the darlingserver RPC call header it is waiting on:
+ * dserver_rpc_callhdr_t = { number, pid, tid, architecture }, arm64 = 4. */
+static void scan_pending_call(pid_t pid, unsigned long long sp) {
+    if (sp == 0) return;
+    char mem_path[64];
+    snprintf(mem_path, sizeof mem_path, "/proc/%d/mem", (int)pid);
+    int mem = open(mem_path, O_RDONLY);
+    if (mem < 0) {
+        printf("spawn_capture: timeout mem open errno=%d\n", errno);
+        return;
+    }
+    unsigned long long start = (sp & ~0xfffull);
+    unsigned long long from = start > 0x10000ull ? start - 0x10000ull : 0;
+    unsigned long long to = start + 0x10000ull;
+    unsigned char page[4096];
+    int found = 0;
+    (void)to;
+    for (unsigned long long addr = from; addr < to + 0x10000ull && found < 8; addr += sizeof page) {
+        ssize_t n = pread(mem, page, sizeof page, (off_t)addr);
+        if (n < (ssize_t)sizeof(uint32_t)) continue;
+        for (ssize_t off = 0; off + 16 <= n; off += 4) {
+            uint32_t w[4];
+            memcpy(w, page + off, 16);
+            if (w[0] >= 1 && w[0] <= 512 &&
+                (int32_t)w[1] == (int32_t)pid && (int32_t)w[2] == (int32_t)pid && w[3] == 4) {
+                uint32_t body[8] = {0};
+                ssize_t bn = pread(mem, body, sizeof body, (off_t)(addr + (unsigned long long)off + 16));
+                printf("spawn_capture: timeout call-candidate addr=0x%llx number=%u body=%08x %08x %08x %08x %08x %08x %08x %08x n=%zd\n",
+                       addr + (unsigned long long)off, w[0],
+                       body[0], body[1], body[2], body[3], body[4], body[5], body[6], body[7], bn);
+                found++;
+            }
+        }
+    }
+    close(mem);
+    if (found == 0) printf("spawn_capture: timeout no call-candidate found (sp=0x%llx range=0x%llx..0x%llx)\n", sp, from, to);
 }
 
 static void report_bin_sh(void) {
