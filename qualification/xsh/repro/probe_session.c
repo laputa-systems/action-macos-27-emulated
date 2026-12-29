@@ -119,12 +119,15 @@ static void report_pid(const char *tag, pid_t pid) {
     char st = proc_state(pid, &ppid);
     struct proc_bsdinfo bi;
     memset(&bi, 0, sizeof bi);
+    int saved_errno = 0;
     int rd = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &bi, sizeof bi);
+    saved_errno = errno;
     char comm[64] = "?";
     proc_name(pid, comm, sizeof comm);
-    printf("  %s pid=%d comm=%s getsid=%d getpgid=%d proc_state=%c ppid=%d bsd_status=%s\n",
+    printf("  %s pid=%d comm=%s getsid=%d getpgid=%d proc_state=%c ppid=%d bsd_status=%s rd=%d/%zu errno=%d\n",
            tag, (int)pid, comm, (int)getsid(pid), (int)getpgid(pid), st, (int)ppid,
-           rd == (int)sizeof bi ? bsd_state_name(bi.pbi_status) : "unreadable");
+           rd == (int)sizeof bi ? bsd_state_name(bi.pbi_status) : "unreadable",
+           rd, sizeof bi, saved_errno);
 }
 
 static void dump_session(const char *when, pid_t session) {
@@ -138,16 +141,18 @@ static void dump_session(const char *when, pid_t session) {
 }
 
 static void dump_threads(pid_t pid) {
-    int bytes = proc_pidinfo(pid, PROC_PIDLISTTHREADS, 0, NULL, 0);
-    if (bytes <= 0) {
-        printf("  threads pid=%d: unreadable (%d, errno=%d)\n", (int)pid, bytes, errno);
+    unsigned char buf[4096];
+    int probe_bytes = proc_pidinfo(pid, PROC_PIDLISTTHREADS, 0, NULL, 0);
+    int probe_errno = errno;
+    int got = proc_pidinfo(pid, PROC_PIDLISTTHREADS, 0, buf, (int)sizeof buf);
+    int saved_errno = errno;
+    if (got <= 0) {
+        printf("  threads pid=%d: unreadable (bytes=%d get_errno=%d probe=%d probe_errno=%d)\n",
+               (int)pid, got, saved_errno, probe_bytes, probe_errno);
         return;
     }
-    unsigned char buf[4096];
-    if (bytes > (int)sizeof buf) bytes = (int)sizeof buf;
-    int got = proc_pidinfo(pid, PROC_PIDLISTTHREADS, 0, buf, bytes);
     int n = got / 8;
-    printf("  threads pid=%d count=%d\n", (int)pid, n);
+    printf("  threads pid=%d count=%d probe_bytes=%d\n", (int)pid, n, probe_bytes);
     for (int i = 0; i < n; i++) {
         uint64_t tid;
         memcpy(&tid, buf + i * 8, 8);
@@ -201,17 +206,7 @@ static void dump_all_procs(const char *when) {
     fflush(stdout);
 }
 
-int main(void) {
-    printf("probe_session start pid=%d ppid=%d pgid=%d sid=%d\n",
-           (int)getpid(), (int)getppid(), (int)getpgid(0), (int)getsid(0));
-    dump_all_procs("start");
-    dump_threads(getpid());
-
-    /* lead our own session, as xsht's file supervisor does with setsid() */
-    if (setsid() < 0) {
-        printf("setsid failed errno=%d (%s)\n", errno, strerror(errno));
-        return 2;
-    }
+static int run_rounds(void) {
     printf("after setsid: pid=%d sid=%d\n", (int)getpid(), (int)getsid(0));
     dump_session("empty", getpid());
 
@@ -277,4 +272,35 @@ int main(void) {
     }
     printf("probe_session done: failures=%d waited_orphans=%d\n", failures, orphans_left);
     return failures == 0 ? 0 : 1;
+}
+
+int main(void) {
+    printf("probe_session start pid=%d ppid=%d pgid=%d sid=%d\n",
+           (int)getpid(), (int)getppid(), (int)getpgid(0), (int)getsid(0));
+    dump_all_procs("start");
+    dump_threads(getpid());
+
+    /* lead our own session, as xsht's file supervisor does with setsid() */
+    if (setsid() < 0) {
+        int saved = errno;
+        /* A process group leader cannot call setsid(); fork one that can. */
+        pid_t child = fork();
+        if (child < 0) {
+            printf("setsid failed errno=%d (%s) and fork failed errno=%d\n", saved, strerror(saved), errno);
+            return 2;
+        }
+        if (child > 0) {
+            int status = 0;
+            if (waitpid(child, &status, 0) != child) return 2;
+            if (WIFEXITED(status)) return WEXITSTATUS(status);
+            printf("child ended by signal %d\n", WIFSIGNALED(status) ? WTERMSIG(status) : 0);
+            return 2;
+        }
+        if (setsid() < 0) {
+            printf("child setsid failed errno=%d (%s)\n", errno, strerror(errno));
+            _exit(2);
+        }
+        _exit(run_rounds());
+    }
+    return run_rounds();
 }
