@@ -22,6 +22,7 @@ MAPPED = (
     ("src/external/xnu/darling/src/libsystem_kernel/", "src/external/xnu/darling/src/libsystem_kernel/all"),
     ("src/external/xnu/libkern/kxld/", "src/external/xnu/libkern/kxld/all"),
     ("src/launchd/", "src/launchd/all"),
+    ("src/startup/mldr/", "src/startup/mldr/all"),
     ("src/external/libpthread/", "src/external/libpthread/all"),
     ("src/external/libc/", "src/external/libc/all"),
     ("src/external/libm/", "src/external/libm/all"),
