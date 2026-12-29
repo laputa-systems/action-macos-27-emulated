@@ -38,13 +38,13 @@ mkdir -p "$src/.work/tmp" "$src/.git"
 # before the build so the cargo metadata prefetch shares the build's registry.
 case "$case_id" in
     xsh.suite.rust.integration.v1|xsh.suite.scripts.top.v1)
-        python3 "$repo/qualification/xsh/scripts/stage_guest_tools.py" "$root" "$repo"
+        python3 "$repo/qualification/xsh/scripts/run_suite.py" --stage-guest-tools --source "$src" --repo-root "$repo"
         ;;
 esac
 # Diagnostic only (XSH_SUITE_EXTRA_ARGS=diag:..., never set by the evaluator).
 case "${XSH_SUITE_EXTRA_ARGS:-}" in
     diag:*)
-        python3 "$repo/qualification/xsh/scripts/guest_tools_smoke.py" "$runtime_root" "$root" "$repo"
+        python3 "$repo/qualification/xsh/scripts/run_suite.py" --guest-tools-smoke --runtime-root "$runtime_root" --source "$src" --repo-root "$repo"
         exit $?
         ;;
 esac

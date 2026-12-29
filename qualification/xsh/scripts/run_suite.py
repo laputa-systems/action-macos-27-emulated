@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cases  # noqa: E402
@@ -178,7 +179,7 @@ GUEST_SOURCE_ROOT = "/tmp/f4-01/xsh-src"
 GUEST_VISIBLE_HOST_ROOT = "/Volumes/SystemRoot"
 GUEST_TOOLS_ROOT = "/tmp/f4-01/tools"
 GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
-# Cases whose guest run needs the staged Darwin tools (stage_guest_tools.py):
+# Cases whose guest run needs the staged Darwin tools (run_suite.py --stage-guest-tools):
 # integration runs `cargo metadata` (libc_hygiene) and `python3` (signal_storm);
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
 # (process-failure-ownership). No other case gets the extra PATH entries.
@@ -215,7 +216,7 @@ def guest_tools_path(guest_tools):
     tools = os.path.abspath(guest_tools or GUEST_TOOLS_ROOT)
     bin_dir = os.path.join(tools, "bin")
     if not os.path.isdir(bin_dir):
-        raise SystemExit("guest tools not staged: missing {} (run stage_guest_tools.py)".format(bin_dir))
+        raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
     return guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH
 
 
@@ -320,6 +321,228 @@ def apply_upstream_skips(per_test, skipped_reasons, manifest_ids, filters):
                 per_test[test_id] = "skipped"
                 skipped_reasons[test_id] = "upstream-selector-skip: " + pattern
                 break
+
+
+
+# Pinned Darwin guest tools (F4-15). They are staged in the case-visible host
+# tree <tools_root> (guest /Volumes/SystemRoot<tools_root>) and only the two
+# GUEST_TOOLS_CASES get <tools_root>/bin in front of the guest PATH.
+GUEST_TOOLS_PYTHON_URL = ("https://github.com/laputa-systems/python-build/releases/download/"
+                          "release-eba18a204a0a33a6470be0469390eb7ff3583eeb/cpython-3.15.1-aarch64-apple-darwin.tar.xz")
+GUEST_TOOLS_PYTHON_SHA = "1afacadb4e010e824a78cbe6fa289f84ec0ffdffef228d5234a1704cbfc706f1"
+GUEST_TOOLS_GIT_URL = ("https://github.com/laputa-systems/git-build/releases/download/"
+                       "release-ce37e7876c0f365862c09b57805363e41acd6560/git-2.56.0-aarch64-apple-darwin.tar.xz")
+GUEST_TOOLS_GIT_SHA = "05f072a83d87bc36f92b874c7c0c715ce3f60c9f9a6f52e9f74ffb2e8762c20c"
+GUEST_TOOLS_PGREP = """#!/bin/sh
+# Minimal pgrep for the XSH guest environment: -P <ppid> lists the children of
+# that process via the guest's ps (Darwin's pgrep is not in the runtime image).
+ppid=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -P) ppid=${2:-}; shift 2 ;;
+        -P*) ppid=${1#-P}; shift ;;
+        *) shift ;;
+    esac
+done
+if [ -z "$ppid" ]; then
+    echo "pgrep: only -P <ppid> is supported" >&2
+    exit 2
+fi
+/bin/ps -axo pid=,ppid= | /usr/bin/awk -v p="$ppid" -v self="$$" '$2 == p && $1 != self { print $1; found = 1 } END { exit found ? 0 : 1 }'
+"""
+
+
+def _download(url, dest):
+    with urllib.request.urlopen(url, timeout=300) as response, open(dest, "wb") as handle:
+        shutil.copyfileobj(response, handle)
+
+
+def _fetch_guest_tree(tools, name, url, sha, strip):
+    """Unpack a pinned release under <tools>/<name>: the git release has bin/,
+    libexec/, share/ at its archive root, the CPython release wraps them in
+    python/ (strip=1)."""
+    dest = os.path.join(tools, name)
+    if os.path.isfile(os.path.join(dest, ".staged")):
+        return
+    assets = os.path.join(tools, "assets")
+    os.makedirs(assets, exist_ok=True)
+    archive = os.path.join(assets, name + ".tar.xz")
+    if not os.path.isfile(archive) or sha256_file(archive) != sha:
+        _download(url, archive + ".tmp")
+        os.replace(archive + ".tmp", archive)
+    if sha256_file(archive) != sha:
+        raise SystemExit("guest tools: {} sha256 mismatch for {}".format(name, archive))
+    shutil.rmtree(dest, ignore_errors=True)
+    os.makedirs(dest)
+    subprocess.run(["tar", "-xJf", archive, "-C", dest, "--strip-components", str(strip)], check=True)
+    open(os.path.join(dest, ".staged"), "w").close()
+
+
+def _write_wrapper(path, text):
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+    os.chmod(path, 0o755)
+
+
+def stage_guest_tools(tools_root, repo):
+    """Stage cargo/rustc, python3, git and pgrep for the XSH guest suite in
+    <tools_root>/tools (F4-15). Nothing is installed into the product runtime.
+    The cargo registry (the runner's CARGO_HOME, which the guest reads under
+    /Volumes/SystemRoot) is warmed with the host cargo for everything `cargo
+    metadata` resolves, because the cross-target build only fetches the crates
+    that target needs."""
+    tools = os.path.join(tools_root, "tools")
+    bin_dir = os.path.join(tools, "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    darwin_cargo = os.path.join(tools_root, "darwin-cargo")
+    if not (os.access(os.path.join(darwin_cargo, "cargo"), os.X_OK)
+            and os.access(os.path.join(darwin_cargo, "rustc"), os.X_OK)):
+        subprocess.run(["sh", os.path.join(repo, "qualification", "usr", "fetch-darwin-cargo.sh"), darwin_cargo],
+                       check=True, stdout=subprocess.DEVNULL)
+    _fetch_guest_tree(tools, "python", GUEST_TOOLS_PYTHON_URL, GUEST_TOOLS_PYTHON_SHA, 1)
+    if not os.access(os.path.join(tools, "python", "bin", "python3.15"), os.X_OK):
+        raise SystemExit("guest tools: python tree has no bin/python3.15")
+    _fetch_guest_tree(tools, "git", GUEST_TOOLS_GIT_URL, GUEST_TOOLS_GIT_SHA, 0)
+    if not os.access(os.path.join(tools, "git", "bin", "git"), os.X_OK):
+        raise SystemExit("guest tools: git tree has no bin/git")
+    guest = GUEST_VISIBLE_HOST_ROOT + tools_root
+    cargo_home = os.path.abspath(os.environ.get("CARGO_HOME") or os.path.join(os.path.expanduser("~"), ".cargo"))
+    rustup_home = os.path.abspath(os.environ.get("RUSTUP_HOME") or os.path.join(os.path.expanduser("~"), ".rustup"))
+    real_cargo = os.path.realpath(os.path.join(darwin_cargo, "cargo"))
+    real_rustc = os.path.realpath(os.path.join(darwin_cargo, "rustc"))
+    _write_wrapper(os.path.join(bin_dir, "python3"), "#!/bin/sh\nexec {}/tools/python/bin/python3.15 \"$@\"\n".format(guest))
+    _write_wrapper(os.path.join(bin_dir, "git"), "#!/bin/sh\nexec {}/tools/git/bin/git \"$@\"\n".format(guest))
+    _write_wrapper(os.path.join(bin_dir, "cargo"),
+                   "#!/bin/sh\n"
+                   "export CARGO_HOME=/Volumes/SystemRoot{}\n"
+                   "export RUSTUP_HOME=/Volumes/SystemRoot{}\n"
+                   "export CARGO_NET_OFFLINE=true\n"
+                   "exec /Volumes/SystemRoot{} \"$@\"\n".format(cargo_home, rustup_home, real_cargo))
+    _write_wrapper(os.path.join(bin_dir, "rustc"), "#!/bin/sh\nexec /Volumes/SystemRoot{} \"$@\"\n".format(real_rustc))
+    _write_wrapper(os.path.join(bin_dir, "pgrep"), GUEST_TOOLS_PGREP)
+    manifest = os.path.join(tools_root, "xsh-src", "Cargo.toml")
+    host_cargo = shutil.which("cargo")
+    if os.path.isfile(manifest) and host_cargo:
+        env = dict(os.environ)
+        env["CARGO_HOME"] = cargo_home
+        env["CARGO_NET_OFFLINE"] = "false"
+        result = subprocess.run([host_cargo, "metadata", "--locked", "--format-version=1"],
+                                cwd=os.path.dirname(manifest), env=env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        if result.returncode != 0:
+            sys.stderr.write("warning: cargo metadata prefetch failed; libc_hygiene may miss crates\n")
+    print("staged guest tools in {}: {}".format(tools, " ".join(sorted(os.listdir(bin_dir)))))
+
+
+GUEST_SMOKE_SCRIPT = """export PATH={tools}/bin:/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin
+echo '== which'
+command -v python3 git cargo rustc pgrep || true
+echo '== python3 --version'
+python3 --version 2>&1; echo python_version_rc=$?
+echo '== python3 without compat'
+env -u DYLD_INSERT_LIBRARIES -u DYLD_FORCE_FLAT_NAMESPACE {tools}/python/bin/python3.15 --version 2>&1; echo python_nocompat_rc=$?
+echo '== python3 with executable_path rpath'
+{tools}/python-ep/bin/python3.15 --version 2>&1; echo python_ep_rc=$?
+echo '== rpath probes'
+./bin/lp_probe 2>&1; echo lp_probe_rc=$?
+./bin/ep_probe 2>&1; echo ep_probe_rc=$?
+echo '== git --version'
+git --version 2>&1; echo git_rc=$?
+echo '== cargo --version'
+cargo --version 2>&1; echo cargo_version_rc=$?
+echo '== cargo metadata (xsh-src)'
+cargo metadata --locked --format-version=1 --manifest-path /Volumes/SystemRoot/tmp/f4-01/xsh-src/Cargo.toml > "$PWD/.home/meta.json" 2> "$PWD/.home/meta.err"; echo cargo_metadata_rc=$?
+head -c 400 "$PWD/.home/meta.err"; echo; wc -c "$PWD/.home/meta.json"
+echo '== ulimit'
+/bin/sh -c 'ulimit -S -s 256; echo ulimit_rc=$?; ulimit -S -s'
+XSH=/Volumes/SystemRoot/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh
+if [ -x "$XSH" ]; then
+"$XSH" --version 2>&1; echo xsh_version_rc=$?
+/bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack "$XSH" --version 2>&1; echo ulimit_xsh_rc=$?
+printf 'print 41+1\\n' > "$PWD/.home/stack.xsh"
+/bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack "$XSH" "$PWD/.home/stack.xsh" 2>&1; echo ulimit_xsh_script_rc=$?
+# the frozen small-eval-stack script: 40 nested parens, cold XDG_CACHE_HOME
+mkdir -p "$PWD/.home/cold-cache"
+XDG_CACHE_HOME="$PWD/.home/cold-cache" /bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack "$XSH" {case_dir}/nested.xsh 2>&1; echo ulimit_nested_rc=$?
+else
+echo 'ulimit_xsh skipped: xsh not visible'
+fi
+echo '== pgrep'
+sleep 20 &
+child=$!
+sleep 0.2
+echo pgrep_child=$child listed=[$(pgrep -P $$ | tr '\\n' ' ')]
+kill $child 2>/dev/null || true
+echo '== end'
+"""
+
+
+def _find_zig():
+    zig = shutil.which("zig")
+    if zig:
+        return zig
+    temp = os.environ.get("RUNNER_TEMP", "/tmp")
+    if os.path.isdir(temp):
+        for name in sorted(os.listdir(temp)):
+            candidate = os.path.join(temp, name, "zig")
+            if name.startswith("zig-aarch64-linux-") and os.access(candidate, os.X_OK):
+                return candidate
+    return None
+
+
+def guest_tools_smoke(runtime_root, tools_root, repo, zig=None):
+    """Diagnostic (F4-15): print what the staged guest tools report inside the
+    guest, with the rpath and small-stack probes. Never used by the evaluator."""
+    case_dir = os.path.join(tools_root, "smoke")
+    shutil.rmtree(case_dir, ignore_errors=True)
+    for sub in ("bin", "lib", ".home", ".tmp"):
+        os.makedirs(os.path.join(case_dir, sub))
+    zig = zig or _find_zig()
+    if not zig:
+        raise SystemExit("smoke: no zig on PATH")
+
+    def zig_cc(*argv):
+        result = subprocess.run([zig, "cc", "-target", "aarch64-macos.27.0", "-O1", *argv])
+        if result.returncode != 0:
+            raise SystemExit("smoke: zig cc failed for " + argv[-1])
+
+    zig_cc("-o", os.path.join(case_dir, "bin", "guest_shell"), os.path.join(repo, "qualification", "usr", "guest_shell.c"))
+    os.chmod(os.path.join(case_dir, "bin", "guest_shell"), 0o755)
+    with open(os.path.join(case_dir, "probe_lib.c"), "w") as handle:
+        handle.write("int probe_answer(void) { return 42; }\n")
+    with open(os.path.join(case_dir, "probe_main.c"), "w") as handle:
+        handle.write("#include <stdio.h>\nint probe_answer(void);\nint main(void) { printf(\"probe=%d\\n\", probe_answer()); return 0; }\n")
+    zig_cc("-dynamiclib", "-o", os.path.join(case_dir, "lib", "libprobe.dylib"), os.path.join(case_dir, "probe_lib.c"))
+    for name, rpath in (("lp_probe", "@loader_path/../lib"), ("ep_probe", "@executable_path/../lib")):
+        zig_cc("-o", os.path.join(case_dir, "bin", name), os.path.join(case_dir, "probe_main.c"),
+               "-L" + os.path.join(case_dir, "lib"), "-lprobe", "-Wl,-rpath," + rpath)
+    source_python = os.path.join(tools_root, "tools", "python")
+    if os.path.isdir(source_python):
+        target_python = os.path.join(tools_root, "tools", "python-ep")
+        shutil.rmtree(target_python, ignore_errors=True)
+        shutil.copytree(source_python, target_python)
+        shutil.copyfile(os.path.join(source_python, "lib", "libpython3.15.dylib"),
+                        os.path.join(target_python, "libpython3.15.dylib"))
+        binary = os.path.join(target_python, "bin", "python3.15")
+        data = open(binary, "rb").read()
+        old = b"@loader_path/../lib\x00"
+        new = b"@executable_path/..\x00"
+        assert len(old) == len(new)
+        index = data.find(old)
+        if index >= 0:
+            with open(binary, "wb") as handle:
+                handle.write(data[:index] + new + data[index + len(old):])
+    nested = "".join("1 + (" for _ in range(40))
+    with open(os.path.join(case_dir, "nested.xsh"), "w") as handle:
+        handle.write("let value = " + nested + "1 + 1" + ")" * 40 + "\nprint ${value}\n")
+    script = GUEST_SMOKE_SCRIPT.format(tools=GUEST_VISIBLE_HOST_ROOT + tools_root + "/tools",
+                                       case_dir=GUEST_VISIBLE_HOST_ROOT + tools_root + "/smoke")
+    result = subprocess.run([sys.executable, os.path.join(repo, "runtime", "loader", "loader.py"),
+                             "--runtime-root", runtime_root, "--case-dir", case_dir,
+                             "--timeout", "180", "--mode", "nonroot", "--",
+                             "./bin/guest_shell", "-c", script], cwd=case_dir)
+    print("smoke loader rc={}".format(result.returncode))
+    return result.returncode
 
 
 def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
@@ -501,13 +724,13 @@ def finalize_result(case, manifest, manifest_sha, per_test, skipped_reasons, run
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=("host", "guest"), required=True)
-    parser.add_argument("--source", required=True)
-    parser.add_argument("--artifacts", required=True)
-    parser.add_argument("--xsht", required=True)
+    parser.add_argument("--mode", choices=("host", "guest"), default="")
+    parser.add_argument("--source", default="")
+    parser.add_argument("--artifacts", default="")
+    parser.add_argument("--xsht", default="")
     parser.add_argument("--xsh", default="")
-    parser.add_argument("--manifests", required=True)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--manifests", default="")
+    parser.add_argument("--out", default="")
     parser.add_argument("--only", default="")
     parser.add_argument("--case-dir-root", default="/tmp/f401")
     parser.add_argument("--tmpdir", default="")
@@ -518,8 +741,20 @@ def main():
     parser.add_argument("--guest-tools", default=GUEST_TOOLS_ROOT)
     parser.add_argument("--runtime-root", default="/opt/darling-user")
     parser.add_argument("--zig", default="")
+    parser.add_argument("--repo-root", default="")
+    parser.add_argument("--stage-guest-tools", action="store_true", help="stage the pinned Darwin guest tools under <source>/../tools and exit")
+    parser.add_argument("--guest-tools-smoke", action="store_true", help="run the guest tools smoke diagnostic (F4-15) and exit")
     parser.add_argument("--extra-args", default=os.environ.get("XSH_SUITE_EXTRA_ARGS", ""))
     args = parser.parse_args()
+    repo = os.path.abspath(args.repo_root) if args.repo_root else os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    tools_root = os.path.dirname(os.path.abspath(args.source)) if args.source else "/tmp/f4-01"
+    if args.stage_guest_tools:
+        stage_guest_tools(tools_root, repo)
+        return
+    if args.guest_tools_smoke:
+        raise SystemExit(guest_tools_smoke(args.runtime_root, tools_root, repo, args.zig or None))
+    if not args.mode or not args.source or not args.artifacts or not args.xsht or not args.manifests or not args.out:
+        parser.error("--mode, --source, --artifacts, --xsht, --manifests and --out are required")
 
     if args.guest_source_root:
         global GUEST_SOURCE_ROOT

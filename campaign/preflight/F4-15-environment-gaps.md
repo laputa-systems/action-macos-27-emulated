@@ -49,7 +49,7 @@ pipes. Verified on the macOS 27.3 host with `poll()`/`select()` probes
 
 ## 2. Guest tool staging in the XSH suite runner
 
-`qualification/xsh/scripts/stage_guest_tools.py` stages pinned tools in the case-visible host
+`run_suite.py --stage-guest-tools` (called by `candidate_run.sh`) stages pinned tools in the case-visible host
 tree `/tmp/f4-01/tools` (guest `/Volumes/SystemRoot/tmp/f4-01/tools`); `run_suite.py` adds
 `/Volumes/SystemRoot/tmp/f4-01/tools/bin` in front of the guest's default PATH
 (`/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin`) only for `xsh.suite.rust.integration.v1` and
@@ -68,12 +68,12 @@ Evidence:
 - `git-2.56.0` works in the guest: `git --version` rc 0 (smoke run **52530544783**; filtered
   `scripts.top` run **52519777075** shows `checker-modules…compact_lowering ... ok`).
 - `pgrep` wrapper: filtered run **52519777075** exposed the wrapper's own shell as a child of the
-  script; the exclusion in `stage_guest_tools.py` fixes it; smoke run **52530544783** lists only
+  script; the exclusion in the wrapper fixes it; smoke run **52530544783** lists only
   the `sleep` child.
 - `cargo --version` rc 0 in the guest (smoke **52530544783**). The first guest
   `cargo metadata` failed offline on `adler2 v2.0.1` because the cross build had only fetched
   the crates the cross target needs; the `cargo metadata --locked` warm-up in
-  `stage_guest_tools.py` fetches the whole lockfile. `cargo metadata` with the warm cache and
+  the warm-up fetches the whole lockfile. `cargo metadata` with the warm cache and
   `CARGO_NET_OFFLINE=true` resolves on the macOS host with both cargoes (1.100.1 Linux and
   Darwin; 279 crates extracted).
 - fork runtime integration at run **52520525784** (before the warm-up and smoke fixes) showed
@@ -207,5 +207,5 @@ Filtered run **52519777075**: fails `assertion failed: out.status.ok` with empty
 test runs `/bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack <xsh> <script>` with
 a 40-deep `1 + (…)` nested script and a cold `XDG_CACHE_HOME`. Smoke run **52534180011** (default
 runtime, branch `c7b8154`) shows `ulimit -S -s 256` works in the guest and `xsh --version` and a
-trivial script run under it (rc 0). The nested-script probe is in `guest_tools_smoke.py`; the
-result is recorded below.
+trivial script run under it (rc 0). The nested-script probe is `run_suite.py --guest-tools-smoke` (diagnostic, called with
+`XSH_SUITE_EXTRA_ARGS=diag:all`); the result is recorded below.
