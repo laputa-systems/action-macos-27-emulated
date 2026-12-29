@@ -38,9 +38,17 @@ static void *spawner(void *unused) {
     }
     sigemptyset(&mask);
     for (int i = 0; i < 120 && !stop_spin; i++) {
-        if (strcmp(spawn_mode, "fork") == 0) {
+        if (strcmp(spawn_mode, "fork") == 0 || strcmp(spawn_mode, "forkdef") == 0) {
             pid_t pid = fork();
             if (pid == 0) {
+                if (strcmp(spawn_mode, "forkdef") == 0) {
+                    struct sigaction dfl;
+                    memset(&dfl, 0, sizeof(dfl));
+                    dfl.sa_handler = SIG_DFL;
+                    sigemptyset(&dfl.sa_mask);
+                    sigaction(SIGPIPE, &dfl, NULL);
+                    signal(SIGPIPE, SIG_DFL);
+                }
                 _exit(0);
             }
             if (pid > 0) {
@@ -53,6 +61,13 @@ static void *spawner(void *unused) {
         short flags = 0;
         if (strcmp(spawn_mode, "def") == 0 || strcmp(spawn_mode, "both") == 0) {
             posix_spawnattr_setsigdefault(&attr, &defaults);
+            flags |= POSIX_SPAWN_SETSIGDEF;
+        }
+        if (strcmp(spawn_mode, "defpipe") == 0) {
+            sigset_t onlypipe;
+            sigemptyset(&onlypipe);
+            sigaddset(&onlypipe, SIGPIPE);
+            posix_spawnattr_setsigdefault(&attr, &onlypipe);
             flags |= POSIX_SPAWN_SETSIGDEF;
         }
         if (strcmp(spawn_mode, "mask") == 0 || strcmp(spawn_mode, "both") == 0) {

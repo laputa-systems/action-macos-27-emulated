@@ -673,7 +673,7 @@ proc scenario_sigspawn(ctx: Context) -> Result[ScenarioResult, Error] {
   diag.mkdir()?
   var assertions: List[Str] = []
   var all_ok = true
-  for mode in ["plain", "def", "mask", "both", "fork"] {
+  for mode in ["plain", "def", "mask", "both", "fork", "forkdef", "defpipe"] {
     let case_dir = fp"/tmp/f4-01/repro/sigspawn/{mode}"
     case_dir.remove()?
     fp"{case_dir}/bin".mkdir()?
