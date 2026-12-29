@@ -214,9 +214,20 @@ tests (only in the interrupted 52490510034 run), `xshi_parity` catchup/editor (5
 
 Incremental build `fork-runtime-build` run 52527373957, fork `ccab82973e82cec6bc8be832c1458abc4cb14f0b`,
 artifact `darling-runtime-arm64-ccab82973e82cec6bc8be832c1458abc4cb14f0b`. `f4-flake-probe.yml`
-with `fork_runtime_run_id=52527373957` and `fork_runtime_sha=ccab82973e82cec6bc8be832c1458abc4cb14f0b`:
-probes `lib_soundness` (repeat 2), `rlimit_data_probe`, `lib_descriptors` (repeat 15),
-`lib_unlisted` (repeat 15). Result recorded here after the run (see Status).
+run **52528718556** (both runners, `fork_runtime_run_id=52527373957`,
+`fork_runtime_sha=ccab82973e82cec6bc8be832c1458abc4cb14f0b`) — **pass**:
+
+| probe | unfixed runtime (52519342465 / 52527141336) | fixed fork runtime (52528718556) |
+|---|---|---|
+| `lib_soundness` ×3 | 3/3 fail both arches (`memory allocation of N bytes failed`, SIGABRT) | **3/3 pass both arches** |
+| `rlimit_data_probe` | mmap ENOMEM after 480 MiB reserved, rc 2 | **`reserved_bytes=4294967296 chunks=256`, rc 0**, `getrlimit` still reports the guest's 1 GiB |
+| `lib_descriptors` ×15 | 10/15 (24.04), 6/15 (26.04) fail `left: 11 right: 10` | 10/15 (24.04), 7/15 (26.04) fail — separate cause (§2.3) |
+| `lib_unlisted` ×15 | 15/15 pass isolated | 15/15 pass isolated |
+
+The fork commits are on branches `laputa-systems/darling-xnu fix/rlimit-data-darwin-v2`
+(`4c4b4cf2`) and `laputa-systems/darling fix/rlimit-data-darwin` (`ccab82973e`), based on the
+fork master's post-`d2607f7e` poll-hangup pin `160e90384c`; merging them into the fork master and
+a full clean rebuild + pin promotion stay with the coordinator/owner.
 
 ## 5. Remaining unknowns / next probes
 
@@ -238,8 +249,8 @@ Delivered (lane F4-14):
   guest probes.
 - Fork branches ready for the fork master: `darling-xnu fix/rlimit-data-darwin-v2` (`4c4b4cf2`),
   `darling fix/rlimit-data-darwin` (`ccab82973e`); incremental build 52527373957.
-- Verified fixed: stdlib sparse-copy (§2.1), xsh-fuzz soundness rotation (§2.4 fork fix, verified
-  in §4).
+- Verified fixed: stdlib sparse-copy (§2.1); xsh-fuzz soundness rotation (§2.2 fork fix, verified
+  in §4 on run 52528718556).
 - Deterministic repro + root cause identified (fix pending in next fork unit): oxish descriptors
   (§2.3), xsh unlisted spawn descriptors (§2.4), journal SIGSEGV (§2.5), signal_storm (§2.6),
   scripts.top scalar-routes load stall (§2.7, upstream xsh).
