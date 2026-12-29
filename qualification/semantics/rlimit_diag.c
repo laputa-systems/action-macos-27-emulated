@@ -5,6 +5,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #define GIB (1ULL << 30)
 #ifndef MAP_NORESERVE
@@ -30,17 +31,12 @@ static void maps_since(unsigned long long lo, unsigned long long hi) {
     FILE *f = fopen("/proc/self/maps", "r");
     if (!f) return;
     char line[512];
-    int n = 0;
     while (fgets(line, sizeof line, f)) {
         unsigned long long a = 0, b = 0;
-        if (sscanf(line, "%llx-%llx", &a, &b) == 2) {
-            if (b > lo && a < hi) {
-                if ((b - a) >= (16ULL << 20) || n < 5) printf("map %s", line);
-                n++;
-            }
+        if (sscanf(line, "%llx-%llx", &a, &b) == 2 && b > lo && a < hi) {
+            if ((b - a) >= (16ULL << 20)) printf("map %s", line);
         }
     }
-    printf("maps in [%llu GiB,%llu GiB): %d\n", lo >> 30, hi >> 30, n);
     fclose(f);
 }
 static void try_map(const char *tag, unsigned long long gib) {
@@ -48,7 +44,7 @@ static void try_map(const char *tag, unsigned long long gib) {
     errno = 0;
     void *p = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
     int e = errno;
-    printf("%s gib=%llu ok=%d errno=%d ptr=%p vmsize=%llu\n", tag, gib, p != MAP_FAILED, p == MAP_FAILED ? e : 0, p, p == MAP_FAILED ? stat_vsize() : stat_vsize());
+    printf("%s gib=%llu ok=%d errno=%d ptr=%p vmsize=%llu\n", tag, gib, p != MAP_FAILED, p == MAP_FAILED ? e : 0, p, stat_vsize());
     if (p != MAP_FAILED) munmap(p, len);
 }
 int main(void) {
@@ -56,12 +52,20 @@ int main(void) {
     unsigned long long v = stat_vsize();
     printf("v=%llu\n", v);
     maps_since(64ULL * GIB, 1024ULL * GIB);
-    // Try limit v + 40 GiB: threshold should be 20 GiB if it is half the headroom.
-    struct rlimit lim40 = {((v + 16383) & ~16383ULL) + 40ULL * GIB, ((v + 16383) & ~16383ULL) + 40ULL * GIB};
-    errno = 0; int rc = setrlimit(RLIMIT_DATA, &lim40);
-    printf("set40 rc=%d errno=%d\n", rc, errno);
-    for (unsigned long long g = 18; g <= 22; g++) try_map("lim40", g);
-    // fixed-address probes at the candidates the earlier diag reached (136 GiB) and up
+    // fresh child: set headroom 20 GiB and make 11 GiB the first big mapping
+    fflush(stdout);
+    pid_t pid = fork();
+    if (pid == 0) {
+        unsigned long long cv = stat_vsize();
+        struct rlimit l = {((cv + 16383) & ~16383ULL) + 20ULL * GIB, ((cv + 16383) & ~16383ULL) + 20ULL * GIB};
+        int rc = setrlimit(RLIMIT_DATA, &l);
+        printf("child set rc=%d errno=%d v=%llu\n", rc, errno, cv);
+        try_map("childfirst", 11);
+        try_map("childsecond", 9);
+        _exit(0);
+    }
+    int st; waitpid(pid, &st, 0);
+    // fixed-address probes around 136 GiB and 192 GiB
     unsigned long long addrs[] = {0x2216000000ULL, 0x2226000000ULL, 0x2400000000ULL, 0x2800000000ULL, 0x3000000000ULL};
     for (unsigned i = 0; i < sizeof(addrs) / sizeof(addrs[0]); i++) {
         errno = 0;
@@ -70,11 +74,14 @@ int main(void) {
         printf("noreplace addr=%llx ok=%d errno=%d ptr=%p\n", addrs[i], p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
         if (p != MAP_FAILED) munmap(p, 11ULL * GIB);
     }
-    // non-fixed with a hint at 192 GiB
+    struct rlimit lim40 = {((v + 16383) & ~16383ULL) + 40ULL * GIB, ((v + 16383) & ~16383ULL) + 40ULL * GIB};
+    errno = 0; int rc = setrlimit(RLIMIT_DATA, &lim40);
+    printf("set40 rc=%d errno=%d\n", rc, errno);
+    for (unsigned long long g = 18; g <= 22; g++) try_map("lim40", g);
     errno = 0;
     void *p = mmap((void*)0x3000000000ULL, 11ULL * GIB, PROT_READ | PROT_WRITE,
                    MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
-    printf("hint12g ok=%d errno=%d ptr=%p\n", p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
+    printf("hint11 ok=%d errno=%d ptr=%p\n", p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
     if (p != MAP_FAILED) munmap(p, 11ULL * GIB);
     return 0;
 }
