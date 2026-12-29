@@ -246,3 +246,43 @@ or sleeping (0004's `pth_run_state` part dropped). See
   report byte-identical output).
 - **Removal condition**: drop when `darlinghq/darling-xnu` / `darling` carry the same fix.
 
+
+---
+
+## 0009 (F4-13) — `sigpending` reports only the calling thread's pending signals off the main thread
+
+- **Where**: `laputa-systems/darling-xnu`
+  `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/signal/sigpending.c`.
+- **Fork commits**: `laputa-systems/darling-xnu` branch `fix/sigpending-thread-pending`
+  `a363d6c6ebfa784cbfcfb5fdfa9af28a76c2e8a8`; pinned in `laputa-systems/darling` master
+  `d2607f7e8f5add8877f8c3fb6a15b51a85dc250b`.
+- **Symptom**: `xsh.suite.scripts.top.v1` (and `stdlib` on 26.04) aborts with
+  `xsht: native test thread remains running after 6s of cancellation; process shutdown is
+  required` after one test `TIMEOUT 2m6s`. Reproducer scenario `corpus` (all 503
+  `tests/xsh/*.xsh` files, xsht's default 120 s timeout) fails with the same stderr on both the
+  pinned runtime and the fork runtime; the sampler finds the timed-out test's harness thread
+  (`xsht-test-<index>`) sleeping in `rt_sigtimedwait` (syscall 137, timeout NULL) for the rest of
+  the run (150+ s).
+- **Cause**: xsh's macOS signal relay (`SignalsRoutedToWorker::join` ->
+  `relay_pending_signals` in `src/runtime/process.rs`) blocks every signal on the test harness
+  thread, polls `sigpending()` every 1 ms and calls `sigwait({s})` and `kill(getpid(), s)` for
+  each reported pending signal. XNU's `sigpending` returns the calling thread's own pending set
+  (`ut->uu_siglist`), and a process-directed signal blocked by every thread is assigned to the
+  main thread (`get_signalthread` -> `get_signalact`), so a signal reported to this thread stays
+  available for its `sigwait`. Darling's `rt_sigpending` returns `(thread pending | shared
+  pending) & blocked`: during the window between a child's exit (SIGCHLD added to Linux's shared
+  pending) and another unblocked thread dequeuing it, the harness thread's `sigpending` sees
+  SIGCHLD, and by the time `rt_sigtimedwait(SIGCHLD)` runs another thread has taken it.
+  `rt_sigtimedwait` then temporarily unblocks SIGCHLD and waits: Linux prefers the thread group
+  leader (`complete_signal` tries the main thread first) for every later process-directed
+  SIGCHLD, so the harness thread is never woken, and because it blocks all signals cancellation
+  cannot interrupt it either. The outcome never reaches xsht, whose test thread outlives the 6 s
+  cancellation grace.
+- **Change**: `sys_sigpending` keeps Linux's answer on the main thread, and on any other thread
+  intersects it with `SigPnd` from `/proc/self/task/<tid>/status` (the signals pending on that
+  thread itself); if the status file cannot be read the Linux answer is kept.
+- **Reproducer**: `qualification/xsh/repro/` scenario `corpus` (every `tests/xsh/*.xsh` file with
+  the default 120 s timeout while sampling); passes when xsht emits a `run_finished` event with
+  no `native test thread remains running` line.
+- **Removal condition**: drop when `darlinghq/darling-xnu` returns XNU's per-thread pending set
+  from `sigpending`.
