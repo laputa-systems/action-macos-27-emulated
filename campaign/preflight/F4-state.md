@@ -160,6 +160,25 @@ integration signal_storm stall, scripts.top scalar-routes load stall (upstream x
 ## F4-17 RLIMIT_DATA rework (lane F4-17)
 
 Owner-review rework of the fork's RLIMIT_DATA emulation (`4c4b4cf2` rejected). Ledger, native
-macOS 27.3.1 oracle contract, reworked fork commits (`darling-xnu fix/f4-17-rlimit`, `darling
-fix/f4-17-rlimit-pin`), semantics gate and verification runs: `F4-17-rlimit-data-rework.md`.
-The F4-14 §2.2/§4 RLIMIT_DATA entries are corrected/superseded there.
+macOS 27.3.1 oracle contract, reworked fork commits, semantics gate and verification runs:
+`F4-17-rlimit-data-rework.md`. The F4-14 §2.2/§4 RLIMIT_DATA entries are corrected/superseded
+there.
+
+- Fork commits: `darling-xnu fix/f4-17-rlimit` `2d072333633ff0621a63e0ce43f4dc88f07fcbd0`
+  (on `7cfcd718`; `039e0176` rework + `2d072333` maps hex parse fix); `darling
+  fix/f4-17-rlimit-pin` `ee3da9be7552a1ba8467a5fdd29192de9911dac1` (on `fac93cb1ec`; pins xnu
+  `2d072333`). Build run 52553676549, artifact
+  `darling-runtime-arm64-ee3da9be7552a1ba8467a5fdd29192de9911dac1`.
+- Verified on that artifact: `f4-semantics` run 52555408152 both runners SUCCESS — new
+  `rlimit_data` differential equals the macOS 27.3.1 oracle (53/53 lines) and
+  `rlimit_host_check` proves the host `RLIMIT_DATA` is unchanged by guest `setrlimit` and an
+  externally lowered host limit is seen and never raised; `f4-flake-probe` 52555421535 both
+  runners SUCCESS — `lib_soundness` 3/3 pass both, `rlimit_data_probe` rc 0
+  (`setrlimit_data_1GiB rc=-1 errno=22`, 4 GiB reserved); `f4-fork-runtime` 52555436070 (26.04)
+  SUCCESS — `xsh.suite.crate.xsh-fuzz.v1` 36 passed + 1 failed = the oracle-failing
+  `signed_zero_…` ID (37/37 oracle parity, `soundness::*` 20/20), `xsh.suite.crate.xsh.v1`
+  3736 passed / 2 failed (stable gaps).
+- Coordinator: merge the two fork branches into fork master, update the combined candidate to
+  include xnu `2d072333` (the `9ca854f33c` artifact carries the earlier `039e0176` whose
+  fixed-mapping check mis-parsed `/proc/self/maps` hex addresses and DIFFs `rlimit_data` on
+  `map_limit_15g_ok`/`exec_child_8g_ok`), then run the both-runner matrix.

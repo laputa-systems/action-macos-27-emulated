@@ -148,20 +148,41 @@ Oracle + gate (commands in `qualification/semantics/README.md`):
   `host_rlimit_unchanged=1` and, under `ulimit -Sd/-Hd 4 GiB`, `external_guest_sees_host_limit=1`,
   `external_raise_rc=-1 errno=1`, `external_1g_rc=-1 errno=22`, `external_host_unchanged=1`.
 
-Runs:
+Runs (GitHub-hosted runners only; no local Darling runtime):
 
 | run | artifact | result |
 |---|---|---|
-| 52540142536 | pinned runtime (old xnu `4c4b4cf2`) | baseline: `rlimit_data` DIFF (map 1 GiB set accepted `rc=0` vs oracle `-1/22`, `host_after_set_unlimited=0`: the old patch raised the host limit to unlimited) |
-| 52542526133 | fork `fac93cb1ec` (xnu `039e0176`) | `rlimit_host_check` PASS on both runners (host limit unchanged, external 4 GiB host limit seen, not raised); `rlimit_data` 49/53 lines match, DIFF only `map_limit_15g_ok`, `exec_child_8g_ok` (plus the derived `map_limit_after15_2g_ok`) — root cause `datalimit_mapped_bytes` hex parser, fixed in `2d072333` |
-| 52542572589 | fork `fac93cb1ec` | `xsh.suite.crate.xsh-fuzz.v1` on 26.04: 36/37 pass; `soundness::*` 14/14 pass (was 3/7 rotating failures); the only failure is `signed_zero_equality_witnesses_are_filled_into_generated_assertions`, the known oracle mismatch (native macOS fails it identically). `xsh.suite.crate.xsh.v1`: 3734 pass / 4 fail (stable gaps + F4-16 descriptor flake, unrelated) |
-| 52542542404 | fork `fac93cb1ec` | `f4-flake-probe` both runners: `rlimit_data_probe` rc 0 with `setrlimit_data_1GiB rc=-1 errno=22` and `reserved_bytes=4294967296 chunks=256` (was ENOMEM after 480 MiB); `lib_soundness` 3/3 pass on 24.04; 26.04 attempt 0 exceeded the 900 s probe loader timeout while two soundness tests ran >60 s (unrelated slow test execution, see below), attempts 1–2 pass |
-| 52545416787 | combined `9ca854f33c` (xnu `039e0176` + dyld pin) | both-runner `f4-qualify` matrix on main 20f77de: see `F4-state.md`; `rlimit_data` expected to show the same two DIFF lines |
-| (final) | fork `ee3da9be` / combined successor (xnu `2d072333`) | `rlimit_data` = oracle on both runners; `rlimit_host_check` PASS; `xsh-fuzz` soundness both runners; baseline sweeps |
+| 52540142536 | pinned runtime before this change (`4c4b4cf2`) | baseline: `rlimit_data` DIFF (`posix_flag_set_small_rc=0` vs oracle `-1/22`; `host_after_set_unlimited=0`: the old patch raised the host limit to unlimited) |
+| 52539566313 / 52540007872 | `e1df116643` / `7b6855b` builds | failed: `mldr_emu_lowheap32_ppc_test` links `elfcalls.c` without a stub for the new elf call (fixed by `fac93cb1ec`) |
+| 52542526133 | fork `fac93cb1ec` (xnu `039e0176`) | `rlimit_host_check` PASS on both runners; `rlimit_data` 50/53 lines match; DIFF only `map_limit_15g_ok`, `exec_child_8g_ok` (and derived `map_limit_after15_2g_ok`) — the `datalimit_mapped_bytes` hex parser bug fixed in `2d072333` |
+| 52542572589 | fork `fac93cb1ec` (26.04) | `xsh.suite.crate.xsh-fuzz.v1`: 36 passed + 1 failed, the failed ID being the oracle-failing `signed_zero_equality_witnesses_are_filled_into_generated_assertions` (campaign/cases/oracle/xsh.suite.crate.xsh-fuzz.v1.json records it `failed` natively; 37/37 oracle parity); `soundness::*` 20/20 IDs passed. `xsh.suite.crate.xsh.v1`: 3734 passed / 4 failed (`an_atomic_write_…`, `child_close_…` stable gaps; the two unlisted-descriptor flakes passed on `ee3da9be`) |
+| 52542542404 | fork `fac93cb1ec` | `f4-flake-probe`: `rlimit_data_probe` rc 0 both runners (`setrlimit_data_1GiB rc=-1 errno=22`, `reserved_bytes=4294967296 chunks=256`; was ENOMEM after 480 MiB); `lib_soundness` 3/3 pass on 24.04, 26.04 attempt 0 hit the 900 s probe timeout (see note), attempts 1–2 pass |
+| 52546008213 | combined `9ca854f33c` (`52543847579`) | `f4-flake-probe` both runners: `lib_soundness` 3/3 pass both; `rlimit_data_probe` rc 0 both (`setrlimit_data_1GiB rc=-1 errno=22`, 4 GiB reserved) |
+| 52553676549 | fork `ee3da9be75` (xnu `2d072333`) | incremental build SUCCESS, artifact `darling-runtime-arm64-ee3da9be7552a1ba8467a5fdd29192de9911dac1` (baseline `52540889446`/`fac93cb1ec`, target `src/external/xnu/darling/src/libsystem_kernel/all`) |
+| 52555408152 | fork `ee3da9be75` | `f4-semantics` both runners SUCCESS: `rlimit_data` equals the oracle on all 53 lines (26.04 and 24.04); `rlimit_host_check` passes on both (host limit unchanged, `guest_values_kept=1`), and the externally lowered 4 GiB host-limit run passes on both (`external_guest_sees_host_limit=1`, `external_raise_rc=-1 errno=1`, `external_1g_rc=-1 errno=22`, `external_host_unchanged=1`) |
+| 52555421535 | fork `ee3da9be75` | `f4-flake-probe` both runners SUCCESS: `lib_soundness` 3/3 pass on both (no timeouts); `rlimit_data_probe` rc 0 both (`setrlimit_data_1GiB rc=-1 errno=22`, `reserved_bytes=4 GiB`); `rlimit_data_free` rc 0 both |
+| 52555436070 | fork `ee3da9be75` (26.04) | `f4-fork-runtime` SUCCESS: `xsh.suite.crate.xsh-fuzz.v1` 36 passed + 1 failed = the oracle-failing ID above (37/37 oracle parity; `soundness::*` 20/20 passed); `xsh.suite.crate.xsh.v1` 3736 passed / 2 failed (`an_atomic_write_…`, `child_close_…`, both stable gaps) |
+| 52545416787 | combined `9ca854f33c` (both runners) | main `20f77de` acceptance matrix; see `F4-state.md`; its artifact still carries xnu `039e0176`, so its `rlimit_data` section is expected to show the two DIFF lines above |
 
-Note on the 26.04 `lib_soundness` timeout (run 52542542404, attempt 0): the test run printed
+Note on the 26.04 `lib_soundness` timeout (run 52542542404, attempt 0, older artifact): the test run printed
 `metamorphic::generated_programs_keep_their_output_when_reordered_renamed_and_made_explicit has
 been running for over 60 seconds` and `well_typed_programs_run_and_match_the_reference_evaluator
 ... over 60 seconds` and the loader hit its 900 s cap. Attempts 1 and 2 completed in ~135 s with
 20/20 passed; the timeout is test-runtime duration on a loaded runner, not an RLIMIT_DATA
-failure (no `memory allocation` abort, no `failed` outcomes in the probe).
+failure (no `memory allocation` abort, no `failed` outcomes in the probe). On the final
+artifact (run 52555421535) all three attempts passed on the 26.04 runner as well.
+
+## 5. Status
+
+- Fork commits for the coordinator to merge into fork master and pin: `darling-xnu`
+  `fix/f4-17-rlimit` `2d072333633ff0621a63e0ce43f4dc88f07fcbd0` (on `7cfcd718`, drops
+  `4c4b4cf2`); `darling` `fix/f4-17-rlimit-pin` `ee3da9be7552a1ba8467a5fdd29192de9911dac1`
+  (on `fac93cb1ec`, pins xnu `2d072333`). Artifact built from `ee3da9be75`:
+  `darling-runtime-arm64-ee3da9be7552a1ba8467a5fdd29192de9911dac1` (run 52553676549).
+- Both-runner `f4-semantics` `rlimit_data` matches the macOS 27.3.1 oracle on all 53 lines;
+  host-limit non-weakening verified; `xsh.suite.crate.xsh-fuzz.v1` has full oracle parity
+  (`soundness::*` all pass) and the xsh-fuzz soundness flake probes pass 3/3 on both runners.
+- Not run by this lane on the final artifact: `xsh.suite.scripts.stdlib.v1` and the baseline
+  regression sweeps (unchanged by this work; the parallel main `f4-qualify` matrix
+  52545416787 covers them) and a both-runner `f4-qualify` run of the combined candidate
+  carrying xnu `2d072333` (coordinator).
