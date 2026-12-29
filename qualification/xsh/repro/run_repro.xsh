@@ -181,6 +181,10 @@ proc sample_run(
   fp"{diag}/{label}.stdout".write(result.stdout)?
   fp"{diag}/{label}.stderr".write(result.stderr)?
   fp"{diag}/{label}.cmd".write(list_join(cmd, " ") + "\n")?
+  let dserver_log = fp"{case_dir}/.home/.darling/private/var/log/dserver.log"
+  if dserver_log.exists()? {
+    let _ = fs.copy_file(dserver_log, fp"{diag}/{label}.dserver.log", overwrite: true)?
+  }
   Ok(Capture(rc: result.rc, stdout: result.stdout, stderr: result.stderr, elapsed_ms: elapsed_ms, timed_out: timed_out))
 }
 
