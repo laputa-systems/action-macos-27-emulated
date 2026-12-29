@@ -201,3 +201,20 @@ demand-only), `sync_fresh_home` 5 failed tasks (F4-08), `scripts.top` small-eval
 PR #48 merged at main `20f77ded`; acceptance matrix 52545416787 (24.04 integration 341/1 with
 all three env IDs passing; scripts.top 5222/3) and v3 matrix 52562302086 are recorded in the
 doc (§5).
+
+## F4-16 descriptor isolation (lane F4-16)
+
+Owner steering (2026-12-29): internal descriptor isolation properly — guest descriptor allocation,
+lookup, duplication and inheritance must distinguish internal runtime descriptors from
+application-owned ones (not just hide them from directory enumeration). Doc:
+`F4-16-descriptor-isolation.md`. Fork branches (based on the combined candidate 6bbcd644 / xnu
+2d072333): `darling-xnu fix/f4-16-fd-isolation-v3` (`4be89a63a292`), `darling
+fix/f4-16-fd-isolation-v3` (`5714532e039d`, pins xnu `4be89a63a292`). Program descriptor space is
+`0..10239` (`OPEN_MAX`); Darling's own descriptors (per-thread RPC socket, lifetime watch, vchroot
+prefix, mount table, libkqueue backing descriptors) live at `10240..16383`; libsystem_kernel
+translates/refuses them at every fd-taking and fd-producing syscall entry, hides them from
+`/dev/fd`, `/proc/<pid>/fd` listings and `/dev/fd/<n>`/`/proc/<pid>/fd/<n>` lookups; libkqueue is
+rebuilt on incremental builds and its hires kevent wait uses a ppoll ext. Probe:
+`qualification/repro/fd_isolation.c` (baseline run 52542442805 fails 26 checks); freeze gate on
+`xsh.suite.crate.{xsht,oxish-client,xsh}.v1`, `xsh.suite.scripts.stdlib.v1` pending the fork pin
+and both-runner qualification.
