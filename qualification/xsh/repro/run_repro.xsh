@@ -25,6 +25,9 @@
 ##!   corpus         the full scripts.top selection (every tests/xsh/*.xsh) with the default
 ##!                  120 s per-test timeout while sampling: fails while xsht aborts with
 ##!                  `native test thread remains running after 6s of cancellation`.
+##!   stdlib         the full scripts.stdlib selection (every tests/xsh/stdlib/*.xsh) with the
+##!                  default 120 s per-test timeout while sampling: fails while xsht dies by
+##!                  SIGPIPE (status 141) before the run_finished event.
 
 const GUEST_ROOT = "/Volumes/SystemRoot"
 const TOP_TIMEOUT_ID = "tests/xsh/lint-typed-advice.xsh::test_list_any_union_advice_covers_closed_writes"
@@ -582,6 +585,70 @@ proc scenario_corpus(ctx: Context) -> Result[ScenarioResult, Error] {
   Ok(ScenarioResult(name: "corpus", passed: passed, assertions: assertions, rc: out.rc))
 }
 
+# The full scripts.stdlib selection (every tests/xsh/stdlib/*.xsh) with xsht's default
+# per-test timeout while sampling. Aborts observed on the runners (exit status 141,
+# SIGPIPE, before a run_finished event) fail the scenario.
+proc scenario_stdlib(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = prepare_guest_case("stdlib", ctx)?
+  let events = fp"{case_dir}/.tmp/events.jsonl"
+  events.remove()?
+  let listing = run.text sh -c r"cd /tmp/f4-01/xsh-src && ls tests/xsh/stdlib/*.xsh"
+  var files: List[Str] = []
+  for line in listing.lines() {
+    let name = line.trim()
+    if name.ends_with(".xsh") {
+      files += [name]
+    }
+  }
+  var guest_argv: List[Str] = [
+    "./bin/repro_shim",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "test",
+    "--events-jsonl",
+    guest_path(events),
+  ]
+  for file in files {
+    guest_argv += [file]
+  }
+  let diag = fp"{ctx.out_dir}/diagnostics/stdlib"
+  diag.mkdir()?
+  let out = sample_run(ctx, "stdlib", case_dir, guest_argv, "/tmp/f4-01/xsh-src", null, ctx.timeout_secs, fp"{diag}/proc-samples.txt", ctx.timeout_secs)?
+  let outcomes = read_events(events)?
+  let combined = out.stdout + out.stderr
+  let no_abort = !("native test thread remains running after" in combined)
+  let finished = "run_finished" in events.read_text()?
+  var cancelled = 0
+  var timed_out = 0
+  var failed = 0
+  var passed_count = 0
+  for outcome in outcomes {
+    if outcome.outcome == "cancelled" {
+      cancelled += 1
+    } else if outcome.outcome == "timed_out" {
+      timed_out += 1
+    } else if outcome.outcome == "failed" {
+      failed += 1
+    } else if outcome.outcome == "passed" {
+      passed_count += 1
+    }
+  }
+  var assertions: List[Str] = [
+    f"files={files.len()} loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
+    f"no cancellation abort: {no_abort}",
+    f"run_finished event: {finished}",
+    f"outcomes={outcomes.len()} passed={passed_count} failed={failed} timed_out={timed_out} cancelled={cancelled}",
+  ]
+  if !finished {
+    for line in combined.lines() {
+      if "SIGPIPE" in line or "signal 13" in line {
+        assertions += [f"output: {line.trim()}"]
+      }
+    }
+  }
+  let passed = !out.timed_out and no_abort and finished and outcomes.len() > 0
+  Ok(ScenarioResult(name: "stdlib", passed: passed, assertions: assertions, rc: out.rc))
+}
+
 proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
   let case_dir = prepare_guest_case("top_timeout", ctx)?
   let events = fp"{case_dir}/.tmp/events.jsonl"
@@ -639,7 +706,7 @@ proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
 
 proc parse_run_args(argv: List[Str]) -> Result[RunPlan] {
   var runtime_root = env.get_or("RUNTIME_ROOT", "/opt/darling")?
-  var scenarios = env.get_or("SCENARIOS", "probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus")?
+  var scenarios = env.get_or("SCENARIOS", "probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus,stdlib")?
   var out_dir = fp".work/tmp/xsht-repro"
   var zigcc = "toolchain/zigcc"
   var xsht = "/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsht"
@@ -722,6 +789,8 @@ proc run_scenarios(ctx_in: Context, scenarios: List[Str]) -> Result[Unit, Error]
       results += [report(scenario_top_storm(ctx)?)]
     } else if scenario == "corpus" {
       results += [report(scenario_corpus(ctx)?)]
+    } else if scenario == "stdlib" {
+      results += [report(scenario_stdlib(ctx)?)]
     } else if scenario == "top_timeout" {
       results += [report(scenario_top_timeout(ctx)?)]
     } else {
