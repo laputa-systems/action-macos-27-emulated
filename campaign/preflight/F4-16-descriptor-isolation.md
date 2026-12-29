@@ -80,7 +80,10 @@ syscall entry goes through them (84 files, no per-syscall ad-hoc filters):
   `sys_pselect_common` rejects `nfds < 0` or `nfds > 1024` with `EINVAL` (Darwin `FD_SETSIZE`;
   verified natively on macOS 27 and expected by the fork's `tests/select-unix2003.c`), so a
   descriptor set cannot name an internal number; `poll` entries naming an internal number are
-  taken out of the kernel's list and reported `POLLNVAL`.
+  taken out of the kernel's list and reported `POLLNVAL` (`poll` counts them as ready and leaves
+  negative entries — the caller's ignored slots, `fd = -1` — untouched, revents 0 and not
+  counted, as verified on the macOS 27 oracle; an initial `(unsigned int)` test also matched
+  negatives and was fixed in xnu `955646e0`).
   Path-based syscalls (`stat`/`open`/`openat`/`unlinkat`/`renameat`/...) pass their `dfd` through
   the new check in `vchroot_expand_ex` (`dfd != AT_FDCWD && (dfd < 0 || dfd >= 10240)` → EBADF)
   and `vchroot_fdpath` (`args->fd` internal → EBADF).
@@ -217,8 +220,9 @@ part of the installed runtime).
   number; guesses internal numbers (1000–1002, 1023, 1024, 4096, 9999, 10239, 10240, 10241,
   10242, 12288, 16382–16384, 20000, 32767) and checks `fcntl(F_GETFD)`, `dup`, `fstat`,
   `stat("/dev/fd/n")`, `open("/dev/fd/n")`, `readlink("/dev/fd/n")`, `stat("/proc/self/fd/n")`
-  and (in a forked child) `close`; `F_DUPFD`/`F_DUPFD_CLOEXEC` with low minima and at/above
-  OPEN_MAX (EINVAL); `F_DUPFD` fill to 128 dense; `POSIX_SPAWN_CLOEXEC_DEFAULT` child lists only
+  and (in a forked child) `close`; `poll` of ignored entries (`fd = -1`: count 0, revents 0)
+  and of guessed internal numbers (`POLLNVAL`, count 1); `F_DUPFD`/`F_DUPFD_CLOEXEC` with low
+  minima and at/above OPEN_MAX (EINVAL); `F_DUPFD` fill to 128 dense; `POSIX_SPAWN_CLOEXEC_DEFAULT` child lists only
   program descriptors, `/bin/sh` does not see `/dev/fd/<raw>` in the xsh high-raw pattern, and
   internal-range spawn file actions fail EBADF; a close loop over 3..`getdtablesize()` leaves a
   pthread and a spawn working; a pthread round does not change the `/dev/fd` count.
