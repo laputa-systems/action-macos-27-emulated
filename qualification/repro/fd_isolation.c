@@ -618,6 +618,18 @@ int main(int argc, char **argv) {
     char text[4096];
     format_numbers(numbers, count < 0 ? 0 : count, text, sizeof text);
     printf("listing startup /dev/fd=%s\n", count < 0 ? "error" : text);
+    for (int i = 0; i < count; i++) {
+        char path[64];
+        snprintf(path, sizeof path, "/dev/fd/%d", numbers[i]);
+        char target[256];
+        ssize_t len = readlink(path, target, sizeof target - 1);
+        if (len < 0) {
+            printf("startup-fd %d target error errno=%d\n", numbers[i], errno);
+        } else {
+            target[len] = '\0';
+            printf("startup-fd %d -> %s\n", numbers[i], target);
+        }
+    }
     bool has_internal = false;
     for (int i = 0; i < count; i++) {
         if (numbers[i] >= INTERNAL_BASE) has_internal = true;
