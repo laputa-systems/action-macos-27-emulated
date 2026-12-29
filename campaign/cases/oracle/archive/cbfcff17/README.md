@@ -6,7 +6,7 @@ Historical evidence for the frozen XSH workload revision
 `48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2`), as recorded on the
 `darwin27.3-26C62` oracle epoch (2026-12-27). These receipts are preserved unedited and no
 further qualification cycles are run on `cbfcff17`: the workload pin moved to the XSH
-`origin/master` after PR #1815 (`campaign/preflight/xsh-revision-cbfcff17-to-<R_new>.md`).
+`origin/master` after PR #1815 (`campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md`).
 
 Files: the 24 `xsh.suite.*` receipts, the 3 `xsh.release.*` receipts, the 5 `cli.xsh.*` receipts
 (whose fixture `campaign/cases/fixtures/bin/xsh_prebuilt` stays the upstream `release-cbfcff17`

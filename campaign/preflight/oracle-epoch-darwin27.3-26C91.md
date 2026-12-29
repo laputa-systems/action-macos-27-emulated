@@ -97,7 +97,7 @@ epoch is simply the new required value.
 This table is filled from the archived `darwin27.3-26C62` receipts versus the re-recorded
 `darwin27.3.1-26C91` receipts (`campaign/cases/oracle/<case>.json`) once the re-record completes.
 Outcome differences are recorded plainly (no masking); the XSH revision change is separated from
-the epoch change in `campaign/preflight/xsh-revision-cbfcff17-to-<R_NEW>.md` (old-revision
+the epoch change in `campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md` (old-revision
 comparison uses the archived cbfcff17 receipts, new-revision uses the new epoch).
 
 Compared **62** receipts re-recorded on the new epoch (runtime 56, cross 2, usr 4):
@@ -115,7 +115,7 @@ Everything else — all 55 other runtime receipts, both cross receipts (`build.c
 
 The 5 `cli.xsh.*` receipts are identical on both epochs (their fixture `campaign/cases/fixtures/bin/xsh_prebuilt` is the upstream `release-cbfcff17` binary and did not change).
 
-The **28 XSH revision receipts** (`xsh.suite.*` ×24, `xsh.release.*` ×3, `build.xsh_release.v1`) changed both epoch and revision at once (the XSH pin moved to the post-PR-#1815 `origin/master` in the same lane); their old-epoch/old-revision vs new-epoch/new-revision comparison is recorded in `campaign/preflight/xsh-revision-cbfcff17-to-<R_NEW>.md` and summarised here:
+The **28 XSH revision receipts** (`xsh.suite.*` ×24, `xsh.release.*` ×3, `build.xsh_release.v1`) changed both epoch and revision at once (the XSH pin moved to the post-PR-#1815 `origin/master` in the same lane); their old-epoch/old-revision vs new-epoch/new-revision comparison is recorded in `campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md` and summarised here:
 
 <!-- XSH-SUMMARY -->
 

@@ -233,3 +233,16 @@ main PR #61 (`05dc56a64`) adds the libkqueue fork URL map, the XSH submodule fet
 (`tools/runtime/fetch_submodules.xsh`) and the libkqueue->libsystem_kernel relink target.
 Promotion candidate remains `1d11e306`; F4-16 v5 rebases on the promoted fork master, then the
 both-runner gate.
+
+
+## F4-18 XSH revision advance and oracle epoch advance (lane F4-18, 2026-12-29)
+
+Owner steering (via Chief of Staff): qualify and merge XSH PR #1815, then advance the frozen XSH
+workload revision from `cbfcff17` to `df05e890` and establish a new native oracle. The oracle host was upgraded in place
+(27.3/26C62 → 27.3.1/26C91); the owner approved the epoch advance `darwin27.3-26C62` →
+`darwin27.3.1-26C91` (`oracle-epoch-darwin27.3-26C91.md`). Corpus re-pin, manifests, release
+fixture, oracle re-record, baseline and the old-vs-new comparison are recorded in
+`xsh-revision-cbfcff17-to-df05e890.md`; provenance in `campaign/provenance/repin-delta-xsh-rev.md`.
+Old-epoch and old-revision receipts are preserved unedited under
+`campaign/cases/oracle/archive/`; no further qualification cycles are run on `cbfcff17`.
+Runtime pin, fork pins and the both-runner gate are untouched (captain's).
