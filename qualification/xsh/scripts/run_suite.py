@@ -176,6 +176,13 @@ def read_manifest(path):
 
 GUEST_SOURCE_ROOT = "/tmp/f4-01/xsh-src"
 GUEST_VISIBLE_HOST_ROOT = "/Volumes/SystemRoot"
+GUEST_TOOLS_ROOT = "/tmp/f4-01/tools"
+GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
+# Cases whose guest run needs the staged Darwin tools (stage_guest_tools.sh):
+# integration runs `cargo metadata` (libc_hygiene) and `python3` (signal_storm);
+# scripts.top runs `git --version` (checker-modules) and `pgrep -P`
+# (process-failure-ownership). No other case gets the extra PATH entries.
+GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1")
 PRODUCTS = ["xsh", "xsht", "xsh-test-helper"]
 
 
@@ -201,6 +208,15 @@ def host_path_env():
 
 def guest_visible(path):
     return GUEST_VISIBLE_HOST_ROOT + os.path.abspath(path)
+
+
+def guest_tools_path(guest_tools):
+    """Guest PATH value for a case that needs the staged tools, or raise."""
+    tools = os.path.abspath(guest_tools or GUEST_TOOLS_ROOT)
+    bin_dir = os.path.join(tools, "bin")
+    if not os.path.isdir(bin_dir):
+        raise SystemExit("guest tools not staged: missing {} (run stage_guest_tools.sh)".format(bin_dir))
+    return guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH
 
 
 def macho_arm64(path):
@@ -316,6 +332,8 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
     env_extra = list(UPSTREAM_TEST_ENV.items())
     if args.mode == "guest":
         env_extra.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
+        if case_id in GUEST_TOOLS_CASES:
+            env_extra.append(("PATH", guest_tools_path(args.guest_tools)))
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
     environment = dict(env_extra)
     for target_kind, target_name in case["targets"]:
@@ -379,6 +397,8 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     env_extra = list(UPSTREAM_TEST_ENV.items())
     if args.mode == "guest":
         env_extra.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
+        if case_id in GUEST_TOOLS_CASES:
+            env_extra.append(("PATH", guest_tools_path(args.guest_tools)))
     environment = dict(UPSTREAM_TEST_ENV)
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
@@ -389,8 +409,12 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
         if os.path.exists(events_path):
             os.remove(events_path)
         environment["TMPDIR"] = os.path.join(case_dir, ".tmp")
+        # XSH_SUITE_EXTRA_ARGS (diagnostic only; the evaluator sets it empty)
+        # replaces the file positionals with an explicit xsht selector such as
+        # `--exact-id ID` or a file filter.
+        selectors = args.extra_args.split() if args.extra_args else rel_files
         res = run_guest_binary(args, case_dir, "bin/xsht",
-                               ["test", "--events-jsonl", guest_visible(events_path), *rel_files],
+                               ["test", "--events-jsonl", guest_visible(events_path), *selectors],
                                case["timeout_sec"], env_extra)
         guest_sha = sha256_file(os.path.join(case_dir, "bin", "xsht"))
     else:
@@ -491,6 +515,7 @@ def main():
     parser.add_argument("--loader", default="/work/runtime/loader/loader.py")
     parser.add_argument("--products-dir", default="/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification")
     parser.add_argument("--guest-source-root", default="")
+    parser.add_argument("--guest-tools", default=GUEST_TOOLS_ROOT)
     parser.add_argument("--runtime-root", default="/opt/darling-user")
     parser.add_argument("--zig", default="")
     parser.add_argument("--extra-args", default=os.environ.get("XSH_SUITE_EXTRA_ARGS", ""))

@@ -42,6 +42,13 @@ if [ "$case_id" = "build" ]; then
     echo "xsh verification products ready: $products"
     exit 0
 fi
+# Guest environment tools (cargo toolchain, python3, git, pgrep) for the cases
+# that need them; every other case keeps the plain guest environment.
+case "$case_id" in
+    xsh.suite.rust.integration.v1|xsh.suite.scripts.top.v1)
+        sh "$repo/qualification/xsh/scripts/stage_guest_tools.sh" "$root" "$repo"
+        ;;
+esac
 cd "$repo"
 exec python3 qualification/xsh/scripts/run_suite.py \
     --mode guest \
@@ -55,4 +62,5 @@ exec python3 qualification/xsh/scripts/run_suite.py \
     --loader "$loader" \
     --runtime-root "$runtime_root" \
     --case-dir-root "$root/runs" \
+    --guest-tools "$root/tools" \
     --only "$case_id"
