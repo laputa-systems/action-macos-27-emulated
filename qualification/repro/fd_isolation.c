@@ -217,6 +217,21 @@ static void dump_child_state(const char *tag, pid_t pid) {
         for (size_t i = 0; i < strlen(buf); i++) if (buf[i] == '\0') buf[i] = ' ';
         printf("%s pid=%d cmdline=%s\n", tag, (int)pid, buf);
     }
+    snprintf(path, sizeof path, "/proc/%d/task", (int)pid);
+    DIR *td = opendir(path);
+    if (td != NULL) {
+        struct dirent *te;
+        while ((te = readdir(td)) != NULL) {
+            if (te->d_name[0] < '0' || te->d_name[0] > '9') continue;
+            char tpath[128], tbuf[256] = "";
+            snprintf(tpath, sizeof tpath, "/proc/%d/task/%s/syscall", (int)pid, te->d_name);
+            if (read_proc_file(tpath, tbuf, sizeof tbuf) > 0) {
+                char *nl = strchr(tbuf, '\n'); if (nl) *nl = '\0';
+            }
+            printf("%s pid=%d task=%s syscall=%.80s\n", tag, (int)pid, te->d_name, tbuf);
+        }
+        closedir(td);
+    }
 }
 
 static void dump_dserver_log_tail(const char *tag) {
@@ -284,6 +299,19 @@ static void scan_pending_call(pid_t pid, unsigned long long sp) {
                 printf("spawn_capture: timeout call-candidate addr=0x%llx number=%u body=%08x %08x %08x %08x %08x %08x %08x %08x n=%zd\n",
                        addr + (unsigned long long)off, w[0],
                        body[0], body[1], body[2], body[3], body[4], body[5], body[6], body[7], bn);
+                if (w[0] == 42 && bn >= 16) {
+                    /* mach_msg_overwrite: msg, option, send_size, rcv_size, rcv_name */
+                    unsigned long long msg = ((unsigned long long)body[1] << 32) | body[0];
+                    uint32_t mh[14] = {0};
+                    ssize_t mn = pread(mem, mh, sizeof mh, (off_t)msg);
+                    if (mn > 0) {
+                        printf("spawn_capture: timeout mach-msg ptr=0x%llx bits=%08x size=%u remote=%08x local=%08x voucher=%08x id=%08x body=%08x %08x %08x %08x %08x %08x\n",
+                               msg, mh[0], mh[1], mh[2], mh[3], mh[4], (uint32_t)mh[5],
+                               mh[6], mh[7], mh[8], mh[9], mh[10], mh[11]);
+                    } else {
+                        printf("spawn_capture: timeout mach-msg ptr=0x%llx unreadable errno=%d\n", msg, errno);
+                    }
+                }
                 found++;
             }
         }
