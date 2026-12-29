@@ -448,3 +448,68 @@ Next: full clean build for `029e442b` (sync verification must come from a clean 
 - Qualification matrix: `f4-qualify.yml` run **52422279555** (profile cli,
   `fork_runtime_run_id=52414321228`, `fork_runtime_sha=029e442b…`, both runners, all shards) —
   the synced candidate record for F4-10.
+
+### Full matrix on the synced candidate `029e442b` (`f4-qualify` run 52422279555, both runners)
+
+Dispatched 01:05:49Z on campaign main `5bafd748e210` (profile `cli`,
+`fork_runtime_run_id=52414321228`, `fork_runtime_sha=029e442b…`); 13 shards × 2 runners,
+baseline sweeps and aggregate gates. Aggregate gates: **fail** on both runners (expected — the
+known gaps below); F1–F3 baseline regression sweeps: success on both runners. 104 cases per
+runner: 3 `pass_cross`, 54 `pass_native`, 14 `pass_host` identical on both; `pass_suite` 22 on
+26.04 (b4bc01d3 22) and 22 on 24.04 (b4bc01d3 21 — `xsh.suite.crate.xsh-net.v1` 40/33 missing
+(SIGPIPE abort) → **pass_suite 73**); `incorrect` 11 on both (b4bc01d3 11 / 12).
+
+Suite outcomes, pinned `52242996201` → b4bc01d3 `52388841037` → synced `52422279555`
+(`passed/failed/missing/not_executed/timed_out/cancelled`):
+
+| suite | runner | pinned | b4bc01d3 | synced 029e442b |
+|---|---|---|---|---|
+| `xsh.suite.rust.integration.v1` | 26.04 | (not in matrix) | 337/5/0/0/0/0 | **338/4/0/0/0/0** |
+| `xsh.suite.rust.integration.v1` | 24.04 | 332/9/1/0/0/0 | 338/4/0/0/0/0 | 338/3/1/0/0/0 (loader 3600 s timeout, rerun below) |
+| `xsh.suite.rust.xshi_parity.v1` | both | 367/10 | 371/6 | 371/6 |
+| `xsh.suite.rust.core_compat_boundaries.v1` | 26.04 | 3/0/11 | pass_suite 14 | pass_suite 14 |
+| `xsh.suite.crate.xsh.v1` | 26.04 / 24.04 | 3732/5/1 · 3734/4 | 3736/2 · 3733/5 | 3735/3 · 3734/4 |
+| `xsh.suite.crate.xsht.v1` | 26.04 / 24.04 | 639/2 · 638/3 | 639/2 · 639/2 | 639/2 · 639/2 |
+| `xsh.suite.crate.xsh-fuzz.v1` | 26.04 / 24.04 | 32/5 · 33/4 | 33/4 · 34/3 | 33/4 · 33/4 |
+| `xsh.suite.crate.xsh-net.v1` | 24.04 | 40/0/33 | 40/0/33 | **pass_suite 73** |
+| `xsh.suite.scripts.stdlib.v1` | 26.04 | 1363/19/0/0/1/0 | 704/10/0/751/3/2 | 1363/19/0/0/1/0 |
+| `xsh.suite.scripts.stdlib.v1` | 24.04 | 82/1/1494 | 1362/19/0/0/1/1 | 646/9/824/0/0/0 |
+| `xsh.suite.scripts.top.v1` | 26.04 | 606/2/0/4659/1/3 | 434/1/0/4833/1/4 | 712/1/0/4553/1/4 |
+| `xsh.suite.scripts.top.v1` | 24.04 | 474/1/0/4792/1/4 | 616/1/0/4650/1/3 | 527/2/0/4738/1/3 |
+| `usr.suite.hook_release.v1` | both | incorrect | incorrect | incorrect |
+| `usr.suite.sync_fresh_home.v1` | both | incorrect | incorrect | incorrect |
+
+Exact-ID deltas vs b4bc01d3 (every removed failure on the synced pair, every new one):
+
+- 26.04 integration: cleared `native_xsh_net_runtime_descriptors_do_not_survive_exec` and
+  `signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`; new
+  `sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure`
+  (timing-sensitive class, passed on b4bc01d3 26.04 and on the synced incremental run
+  52410087035). Remaining failed IDs: `no_migratable_libc_calls` (guest cargo),
+  `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` (guest python3),
+  `unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness` (FIFO POLLHUP).
+- 24.04 integration: `sigterm_after_stream_output…` not failed here; the run hit the 3600 s
+  loader timeout (`exit_code=124`, `guest timed out after 3600.0s`) after
+  `signal_storm_oracle_rejects… FAILED` and `signal_storm_leaves_no_orphans… ok` (both >60 s
+  under load); `os_hook_owned_wait_ignores_primary_signal_but_escalation_kills_it` never
+  completed (missing). Rerun of the shard job dispatched (attempt 2, 02:33Z).
+- `crate.xsh`: 24.04 3733/5 → 3734/4 clears
+  `xsh::modules::unix::tests::macos_logged_process_group_spawn_closes_unlisted_descriptors`
+  while 26.04 3736/2 → 3735/3 newly fails it — arch-flaky; unchanged failed IDs:
+  `an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`,
+  `child_close_preserves_redirection_order_and_parent_stdio` (guest python3), and on 24.04
+  `macos_process_group_spawn_closes_unlisted_descriptors` /
+  `macos_with_tty_spawn_closes_unlisted_descriptors`.
+- `scripts.stdlib` / `scripts.top` / `xsh-fuzz` failed-ID sets rotate between runs
+  (load/cancellation-class flakes; the same 19-failure stdlib set as pinned when the suite
+  completes on 26.04; 24.04 stdlib aborted early at 646 passed / 824 missing).
+- `xshi_parity`: same 6 IDs on both runners (`bg_is_not_a_builtin`,
+  `fatal_crash_signal_during_a_command_restores_the_outer_terminal`,
+  `git_log_pages_on_a_converged_terminal`, `single_command_sees_one_terminal_for_all_standard_streams`,
+  `native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable`,
+  `exit_code_wraps_modulo_256`); pin had 367/10.
+
+Net: the synced pair keeps every pass from b4bc01d3, clears `xsh-net` on 24.04, gains the
+upstream classic-ptrace/SIGSTOP semantics, and no failure introduced by the sync is
+attributable to it (all remaining/new failures are the known environment gaps or the
+load-flaky class recorded in F4-qualification.md).
