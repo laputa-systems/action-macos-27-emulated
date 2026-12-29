@@ -35,16 +35,38 @@ writer closed (empty) `IN=0x0 OUT=0x4 BOTH=0x4`; writer after readers closed (em
 `unix.wait_pid1_event(wake_fd: reader)` failed with `wake descriptor is closed or has a
 terminal condition`.
 
-- **Final fix (v2)**: `laputa-systems/darling-xnu` branch `fix/fifo-poll-hangup-v2`
-  `977c034bec9b6db2a1496165a7315d0ac1efaf57` (on `4be89a63`, the F4-16 internal-fd pin):
-  `poll.c` clears `POLLERR`/`POLLHUP` for named FIFOs, keeps the kernel's bits for the
-  descriptor's own direction (write end `POLLOUT` only while Linux reports room — a full write
-  end is NOT writable), adds a read end's `POLLOUT` while the shared buffer has room
-  (`FIONREAD` < `F_GETPIPE_SZ`), adds a write end's `POLLIN`/`POLLRDNORM` while data is
-  buffered (`FIONREAD` > 0), and recomputes the ready count. Pinned in `laputa-systems/darling`
-  branch `fix/fifo-poll-hangup-v2` `a61117845bf501dd9bd9ad5b3b98e5621def7049` (parent
-  `5714532e`, F4-16 v3b; dyld `426d5164` kept). Ledger entry 0010 in
-  `runtime/process/darling-patch/README.md`.
+- **Final fix (v2/v3, the same `poll.c` change)**: `laputa-systems/darling-xnu` branch
+  `fix/fifo-poll-hangup-v2` `977c034bec9b6db2a1496165a7315d0ac1efaf57` (on `4be89a63`, the
+  F4-16 internal-fd pin), pinned in `laputa-systems/darling` `fix/fifo-poll-hangup-v2`
+  `a61117845bf501dd9bd9ad5b3b98e5621def7049` (parent `5714532e`); and the **promotion
+  candidate** `fix/fifo-poll-hangup-v3` `8cbf1be3b039807a0deb3b9eda2984d8d3c056a0` (same
+  `poll.c` on `2d072333633ff0621a63e0ce43f4dc88f07fcbd0`, the healthy combined-v3 base without
+  F4-16's fd isolation), pinned in `laputa-systems/darling` `fix/fifo-poll-hangup-v3`
+  `1d11e30663db9759d31e03bb5a6778a13a9ba4df` (parent `6bbcd64440069c75fcbb48fb8492733755bd6fe1`;
+  dyld `426d5164` and darlingserver `f407c5b4` unchanged). `poll.c` clears `POLLERR`/`POLLHUP`
+  for named FIFOs, keeps the kernel's bits for the descriptor's own direction (write end
+  `POLLOUT` only while Linux reports room — a full write end is NOT writable), adds a read
+  end's `POLLOUT` while the shared buffer has room (`FIONREAD` < `F_GETPIPE_SZ`), adds a write
+  end's `POLLIN`/`POLLRDNORM` while data is buffered (`FIONREAD` > 0), and recomputes the ready
+  count. Ledger entry 0010 in `runtime/process/darling-patch/README.md`.
+- **Candidate build and dyld-relink attribution (v3 base)**: build `52601113614` (fork
+  `1d11e306` as an incremental overlay on the matched baseline artifact of `52556349166` with
+  `build_targets=".../libsystem_kernel/all src/external/dyld/all"`) relinked `usr/lib/dyld` and
+  `usr/lib/system/libdyld.dylib`; on it the combined case loop hung in `integration` after
+  `oxish-client` (run 52608034551: oxish-client 123/1 written, no integration result before
+  cancel), while each case run alone passed (`oxish-client` 123/1/5 in 117 s, run 52615662058;
+  `integration` **pass_native 342/0/2** in 132 s, run 52615665882) — the same
+  dyld-relink/bootstrap timing race F4-16 recorded (`F4-16-descriptor-isolation.md`), not the
+  poll change. Discriminator build **52615621831** (same fork `1d11e306`, baseline
+  `52556349166`/`6bbcd644` with `build_targets="src/external/xnu/darling/src/libsystem_kernel/all"`:
+  overlay = `libsystem_kernel.dylib` + `xtrace-mig` libs only, dyld untouched) is the promotion
+  candidate and verified clean on 26.04 (`f4-fork-runtime` run **52617466575**): `oxish-client`
+  123 passed / 1 failed / 5 skipped (the 3 hostile output-file tests pass; the failure is the
+  known F4-14 `descriptors::connections_that_fail_or_close_release_their_descriptors` flake),
+  `integration` 341 passed / 1 failed / 2 skipped (all three F4-15 env IDs pass; the failure is
+  the F4-14 `signal_storm_handled_signal_leaves_cleanup_and_hook_waits_running` timing flake),
+  `xsht` pass_native 641/0/3, `usr.suite.hook_notices.v1` pass_usr; `f4-repro` run
+  **52617470158** (both runners) `fifo_poll` PASS 21/21, loader rc 0.
 - **First version (superseded)**: `fix/fifo-poll-hangup`
   `7cfcd718b02ed6b3687ae4f547c5071d078adca4` (pinned at fork `160e90384c`, later
   `ccab82973e`/`9ca854f33c`; builds 52518482390, 52532457213, 52543847579, 52556349166)
@@ -304,7 +326,7 @@ both. 26.04 = 23 pass_suite / 10 incorrect; 24.04 = 24 pass_suite / 9 incorrect.
 `the client did not return within 10s`. Root cause: `poll_fifo_fixup()` in the F4-15 FIFO poll
 fix (`darling-xnu 7cfcd718`) forced `POLLOUT` on every named FIFO whenever `POLLOUT` was
 requested, including a buffer-full write end, so the client's back-pressure logic believed a
-full FIFO was writable. Native macOS 27.3 oracle (updated `qualification/repro/fifo_poll.c`, 22
+full FIFO was writable. Native macOS 27.3 oracle (updated `qualification/repro/fifo_poll.c`, 21
 checks) shows Darwin's FIFO poll is purely the shared buffer state on either end: `POLLIN` iff
 data is buffered, `POLLOUT` iff the buffer has room, never `POLLHUP`/`POLLERR` (a buffer-full write
 end whose readers closed is `OUT=0`); anonymous pipes keep Linux bits.
