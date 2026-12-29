@@ -36,10 +36,20 @@ int main(void) {
     footprint("self-before", (int)getpid());
 
     size_t bytes = 64u << 20;
-    unsigned char *held = malloc(bytes);
+    volatile unsigned char *held = malloc(bytes);
     if (held != NULL) {
-        memset(held, 1, bytes);
+        for (size_t i = 0; i < bytes; i += 4096) {
+            held[i] = (unsigned char)(i / 4096);
+        }
     }
+    unsigned long touch = 0;
+    if (held != NULL) {
+        for (size_t i = 0; i < bytes; i += 4096) {
+            touch += held[i];
+        }
+    }
+    printf("self-touched-pages=%lu\n", (unsigned long)(bytes / 4096));
+    printf("self-touch-sum=%lu\n", touch);
     footprint("self-after-64MiB", (int)getpid());
 
     pid_t sleeper = fork();
@@ -55,8 +65,20 @@ int main(void) {
     pid_t holder = fork();
     if (holder == 0) {
         size_t big = 160u << 20;
-        unsigned char *buffer = malloc(big);
-        if (buffer != NULL) memset(buffer, 2, big);
+        volatile unsigned char *buffer = malloc(big);
+        if (buffer != NULL) {
+            for (size_t i = 0; i < big; i += 4096) {
+                buffer[i] = (unsigned char)(i / 4096);
+            }
+        }
+        unsigned long sum = 0;
+        if (buffer != NULL) {
+            for (size_t i = 0; i < big; i += 4096) {
+                sum += buffer[i];
+            }
+        }
+        printf("holder-touch-sum=%lu\n", sum);
+        fflush(stdout);
         sleep(5);
         _exit(0);
     }
