@@ -169,10 +169,14 @@ static int spawn_capture(const char *path, char *const argv[],
     posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
     pid_t pid = 0;
     int rc = posix_spawn(&pid, path, &actions, &attributes, argv, environ);
+    printf("spawn_capture: path=%s pid=%d rc=%d\n", path, (int) pid, rc);
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
     close(pipe_fds[1]);
     if (spawn_err != NULL) *spawn_err = rc;
+    if (rc == 0) {
+        printf("spawn_capture: reading pid=%d\n", (int) pid);
+    }
     if (rc != 0) {
         close(pipe_fds[0]);
         if (out != NULL && cap > 0) out[0] = '\0';
@@ -191,6 +195,7 @@ static int spawn_capture(const char *path, char *const argv[],
         }
     }
     close(pipe_fds[0]);
+    printf("spawn_capture: eof pid=%d bytes=%zu\n", (int) pid, used);
     if (out != NULL && cap > 0) out[used] = '\0';
     int status = 0;
     if (waitpid(pid, &status, 0) < 0) return -1;
