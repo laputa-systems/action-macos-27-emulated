@@ -680,6 +680,18 @@ proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
   fp"{diag}/sigprobe.stdout".write(probe_out.stdout)?
   fp"{diag}/sigprobe.stderr".write(probe_out.stderr)?
   let probe_ok = probe_out.rc == 0 and "survived SIGPIPE to self" in probe_out.stdout
+  let spawn_case = p"/tmp/f4-01/repro/duplex/spawn/case"
+  spawn_case.remove()?
+  fp"{spawn_case}/bin".mkdir()?
+  fp"{spawn_case}/.home".mkdir()?
+  fp"{spawn_case}/.tmp".mkdir()?
+  let spawn_bin = fp"{spawn_case}/bin/sigspawn"
+  var build_spawn: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", spawn_bin.display(), "qualification/xsh/repro/sigspawn.c"]
+  run @build_spawn
+  let spawn_out = sample_run(ctx, "sigspawn", spawn_case, ["./bin/sigspawn"], null, null, ctx.timeout_secs, null, 120)?
+  fp"{diag}/sigspawn.stdout".write(spawn_out.stdout)?
+  fp"{diag}/sigspawn.stderr".write(spawn_out.stderr)?
+  let spawn_ok = spawn_out.rc == 0 and "sigspawn done" in spawn_out.stdout and "epipe=0" not in spawn_out.stdout
   let case_dir = prepare_guest_case("duplex", ctx)?
   let events = fp"{case_dir}/.tmp/events.jsonl"
   events.remove()?
@@ -707,12 +719,13 @@ proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
   }
   let assertions: List[Str] = [
     f"sigprobe rc={probe_out.rc} ok={probe_ok}",
+    f"sigspawn rc={spawn_out.rc} ok={spawn_ok}",
     f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
     f"no cancellation abort: {no_abort}",
     f"run_finished event: {finished}",
     f"outcomes={outcomes.len()} passed={passed_count} failed={failed}",
   ]
-  let passed = probe_ok and !out.timed_out and out.rc == 0 and no_abort and finished and outcomes.len() > 0
+  let passed = probe_ok and spawn_ok and !out.timed_out and out.rc == 0 and no_abort and finished and outcomes.len() > 0
   Ok(ScenarioResult(name: "duplex", passed: passed, assertions: assertions, rc: out.rc))
 }
 
@@ -879,88 +892,97 @@ proc read_optional(path: Path) -> Str {
   ""
 }
 
-# Watches /proc for a single-threaded xsht-test-* guest process that stays in state R
-# with syscall "running" for several samples and captures a gdb backtrace of it. The
-# xsht 6 s cancellation abort has such a pre-exec posix_spawn child holding its worker
-# in the spawn exec-pipe read for the whole run.
+# Watches /proc for a guest thread that stays in state R with syscall "running"
+# (a userspace spin) for a few samples and captures gdb backtraces of its process.
+# The xsht corpus abort has a pre-exec posix_spawn child (single-threaded, comm
+# xsht-test-<n>) or a test thread of the xsht runner spinning in userspace.
 proc spin_watch(out_in: Str, stop_in: Str) -> Result[Unit, Error] {
   let out = fp"{out_in}"
   let stop = fp"{stop_in}"
   out.mkdir()?
   var counts: List[Str] = []
+  var dumped: List[Str] = []
+  var dumps = 0
   while !stop.exists()? {
     for entry in fs.children(p"/proc")? {
       if let Ok(pid) = entry.name.parse_int() {
         let dir = fp"/proc/{entry.name}"
         let comm = read_optional(fp"{dir}/comm").trim()
-        if comm.starts_with("xsht-test-") {
-          var task_count = 0
+        let cmdline = read_optional(fp"{dir}/cmdline")
+        let is_xsht = comm.starts_with("xsht-test-") or (comm == "main" and "bin/xsht test" in cmdline)
+        if is_xsht {
           if let Ok(tasks) = fs.children(fp"{dir}/task") {
-            for _ in tasks {
-              task_count += 1
-            }
-          }
-          let report_path = fp"{out}/bt-{entry.name}.txt"
-          let fields = read_optional(fp"{dir}/stat").split(") ")
-          var is_running = false
-          if fields.len() >= 2 {
-            if fields[1].starts_with("R ") and read_optional(fp"{dir}/syscall").trim().starts_with("running") {
-              is_running = true
-            }
-          }
-          if task_count == 1 and is_running and !report_path.exists()? {
-            var n = 1
-            var next_counts: List[Str] = []
-            for row in counts {
-              let parts = row.split(":")
-              if parts.len() == 2 and parts[0] == entry.name {
-                if let Ok(previous) = parts[1].parse_int() {
-                  n = previous + 1
-                }
-              } else {
-                next_counts += [row]
-              }
-            }
-            next_counts += [f"{entry.name}:{n}"]
-            counts = next_counts
-            if n >= 6 {
-              let _ = fp"{out}/maps-{entry.name}.txt".write(read_optional(fp"{dir}/maps"))
-              let ex: List[Str] = [
-                "gdb",
-                "-p",
-                f"{pid}",
-                "-batch",
-                "-ex",
-                "set pagination off",
-                "-ex",
-                "thread apply all bt",
-                "-ex",
-                r"x/12i $pc",
-                "-ex",
-                "info registers",
-              ]
-              if let Ok(captured) = run.capture --text @ex {
-                fp"{report_path}".write(captured.stdout + captured.stderr)?
-              } else {
-                let sudo_ex: List[Str] = ["sudo", "-n", @ex]
-                if let Ok(captured) = run.capture --text @sudo_ex {
-                  fp"{report_path}".write(captured.stdout + captured.stderr)?
+            for task in tasks {
+              let key = f"{entry.name}-{task.name}"
+              let tdir = fp"{dir}/task/{task.name}"
+              let stat = read_optional(fp"{tdir}/stat")
+              let fields = stat.split(") ")
+              var running = false
+              if fields.len() >= 2 {
+                if fields[1].starts_with("R ") and read_optional(fp"{tdir}/syscall").trim().starts_with("running") {
+                  running = true
                 }
               }
-            }
-          } else if task_count != 1 or !is_running {
-            var next_counts: List[Str] = []
-            for row in counts {
-              if !row.starts_with(entry.name + ":") {
-                next_counts += [row]
+              if running and !(key in dumped) {
+                var n = 1
+                var next_counts: List[Str] = []
+                for row in counts {
+                  let parts = row.split(":")
+                  if parts.len() == 2 and parts[0] == key {
+                    if let Ok(previous) = parts[1].parse_int() {
+                      n = previous + 1
+                    }
+                  } else {
+                    next_counts += [row]
+                  }
+                }
+                next_counts += [f"{key}:{n}"]
+                counts = next_counts
+                if n >= 4 and dumps < 8 {
+                  dumps += 1
+                  dumped += [key]
+                  let report = fp"{out}/spin-{key}.txt"
+                  let _ = report.write(f"pid={entry.name} tid={task.name} comm={comm}\ncmdline={cmdline}\nmaps:\n" + read_optional(fp"{dir}/maps"))
+                  let ex: List[Str] = [
+                    "gdb",
+                    "-p",
+                    f"{pid}",
+                    "-batch",
+                    "-ex",
+                    "set pagination off",
+                    "-ex",
+                    "info threads",
+                    "-ex",
+                    "thread apply all bt",
+                    "-ex",
+                    r"x/16i $pc",
+                    "-ex",
+                    "info registers",
+                  ]
+                  if let Ok(captured) = run.capture --text @ex {
+                    fp"{out}/gdb-{key}.txt".write(captured.stdout + captured.stderr)?
+                  } else {
+                    let sudo_ex: List[Str] = ["sudo", "-n", @ex]
+                    if let Ok(captured) = run.capture --text @sudo_ex {
+                      fp"{out}/gdb-{key}.txt".write(captured.stdout + captured.stderr)?
+                    }
+                  }
+                }
+              } else {
+                var next_counts: List[Str] = []
+                for row in counts {
+                  if !row.starts_with(key + ":") {
+                    next_counts += [row]
+                  }
+                }
+                counts = next_counts
               }
             }
-            counts = next_counts
           }
         }
       }
     }
-    time.sleep(1s)
+    time.sleep(250ms)
   }
   Ok(())
 }
