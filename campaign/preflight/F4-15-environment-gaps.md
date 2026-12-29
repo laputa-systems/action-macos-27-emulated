@@ -21,31 +21,48 @@ this lane installs anything into the product runtime. Branch: `feat/f4-15-env-ga
 
 ## 1. FIFO poll semantics (fork fix 0010)
 
-Darwin's `poll()` reports no `POLLHUP`/`POLLERR` on a named FIFO (the reader times out when the
-last writer closed; a FIFO descriptor is always writable) and keeps `POLLHUP` for anonymous
-pipes. Verified on the macOS 27.3 host with `poll()`/`select()` probes
-(`qualification/repro/fifo_poll.c` passes there). Darwin's poll emulation passed Linux's
-`POLLHUP`/`POLLERR` through, so `unix.wait_pid1_event(wake_fd: reader)` failed with
-`wake descriptor is closed or has a terminal condition`.
+Darwin's `poll()` reports a named FIFO's readiness from its shared buffer, identically on
+either end: `POLLIN` while data is buffered, `POLLOUT` while the buffer has room, and never
+`POLLHUP` or `POLLERR`; anonymous pipes keep `POLLHUP`. Verified on the macOS 27.3 host with
+`poll()`/`select()` probes — `qualification/repro/fifo_poll.c` (21 checks, all pass on macOS):
+empty both ends open `IN=0x0 OUT=0x4 BOTH=0x4`; one byte buffered `IN=0x1 OUT=0x4 BOTH=0x5`;
+buffer full `IN=0x1 OUT=0x0 BOTH=0x1` (on both ends; no `POLLERR`/`POLLHUP`); reader after
+writer closed (empty) `IN=0x0 OUT=0x4 BOTH=0x4`; writer after readers closed (empty)
+`IN=0x0 OUT=0x4 BOTH=0x4`, (full) `IN=0x1 OUT=0x0 BOTH=0x1`; `O_RDWR` empty `BOTH=0x4`, full
+`BOTH=0x1`; pipe reader after writer closed `0x11`. Linux reports `POLLHUP` on the reader,
+`POLLERR` on a writer without readers, `POLLOUT` only on the write end while it has room and
+`POLLIN` only on the read end, and Darling passed those through, so
+`unix.wait_pid1_event(wake_fd: reader)` failed with `wake descriptor is closed or has a
+terminal condition`.
 
-- `laputa-systems/darling-xnu` branch `fix/fifo-poll-hangup`
-  `7cfcd718b02ed6b3687ae4f547c5071d078adca4` (on the `a363d6c6` lineage):
-  `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/select/poll.c` clears
-  `POLLERR`/`POLLHUP` for named FIFOs (`S_IFIFO` whose `fstatfs` is not Linux's pipefs), sets
-  `POLLOUT` when requested on any FIFO end, and recomputes the ready count; pipes and sockets
-  keep Linux's bits. Ledger entry 0010 in `runtime/process/darling-patch/README.md`.
-- Pinned in `laputa-systems/darling` master: `160e90384c1b9853b05e5540a4813740a278416a`
-  (fork master later fast-forwarded by the captain to `ccab82973e82cec6bc8be832c1458abc4cb14f0b`
-  with the F4-14 RLIMIT_DATA pin; `darling-xnu 4c4b4cf2`).
-- Fork runtime builds: `160e90384c` run **52518482390** (incremental over `d2607f7e`, artifact
-  `darling-runtime-arm64-160e90384c1b9853b05e5540a4813740a278416a`); `ccab82973e` run
-  **52532457213**. Both `success`.
-- Reproducer (default runtime `d2607f7e`, run **52517985600**, both runners): `FAILED fifo poll
-  check: failures=3`, loader rc 1 (FIFO reader `revents=0x10` POLLHUP where Darwin reports 0x0;
-  read end `POLLOUT` 0x0 where Darwin reports 0x4). Reproducer on fork runtime `160e90384c`
-  (run **52520521936**, both runners): `PASS fifo poll check: failures=0`, loader rc 0.
-- Test level: `f4-fork-runtime` run **52520525784** (26.04, fork `160e90384c`):
-  `xsh.suite.rust.integration.v1` 339 passed / 3 failed and the wake-descriptor ID passes.
+- **Final fix (v2)**: `laputa-systems/darling-xnu` branch `fix/fifo-poll-hangup-v2`
+  `977c034bec9b6db2a1496165a7315d0ac1efaf57` (on `4be89a63`, the F4-16 internal-fd pin):
+  `poll.c` clears `POLLERR`/`POLLHUP` for named FIFOs, keeps the kernel's bits for the
+  descriptor's own direction (write end `POLLOUT` only while Linux reports room — a full write
+  end is NOT writable), adds a read end's `POLLOUT` while the shared buffer has room
+  (`FIONREAD` < `F_GETPIPE_SZ`), adds a write end's `POLLIN`/`POLLRDNORM` while data is
+  buffered (`FIONREAD` > 0), and recomputes the ready count. Pinned in `laputa-systems/darling`
+  branch `fix/fifo-poll-hangup-v2` `a61117845bf501dd9bd9ad5b3b98e5621def7049` (parent
+  `5714532e`, F4-16 v3b; dyld `426d5164` kept). Ledger entry 0010 in
+  `runtime/process/darling-patch/README.md`.
+- **First version (superseded)**: `fix/fifo-poll-hangup`
+  `7cfcd718b02ed6b3687ae4f547c5071d078adca4` (pinned at fork `160e90384c`, later
+  `ccab82973e`/`9ca854f33c`; builds 52518482390, 52532457213, 52543847579, 52556349166)
+  cleared `POLLHUP`/`POLLERR` correctly but also forced `POLLOUT` on any named FIFO whenever
+  `POLLOUT` was requested. That made a full FIFO write end look writable and regressed
+  `xsh.suite.crate.oxish-client.v1::hostile::{an_output_file_that_stops_draining_does_not_defeat_the_command_deadline,data_past_the_two_mib_window_is_refused_and_a_held_window_is_not_returned,server_requests_are_answered_while_an_output_file_is_not_draining}`
+  (3 failures on both arches in matrices 52545416787 and 52562302086; `pass_suite` on the
+  default runtime `d2607f7e`, matrix 52506803414) with `WouldBlock`/`Broken pipe` from the
+  client writing into a full FIFO. The reproducer was extended with the full-buffer cases
+  (writer full `POLLOUT`=0, read end full `POLLOUT`=0, write end full with readers closed) to
+  cover it.
+- **Earlier evidence (v1)**: default runtime `d2607f7e` run **52517985600** (both runners):
+  `FAILED fifo poll check: failures=3`, loader rc 1; fork runtime `160e90384c` run
+  **52520521936** (both runners): `PASS fifo poll check: failures=0`, loader rc 0.
+  `f4-fork-runtime` run **52520525784** (26.04): `unix_pid1_wake_descriptor…` passes;
+  run **52534184849** (fork `ccab82973e`): integration 341/1/2; run **52535487259** (fork
+  `d91fda7dfd` + dyld `426d5164`): `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`
+  passes (341/1/2, the failure the signal_storm timing flake).
 
 ## 2. Guest tool staging in the XSH suite runner
 
