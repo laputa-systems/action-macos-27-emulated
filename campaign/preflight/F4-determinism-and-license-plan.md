@@ -346,3 +346,31 @@ the same tag. Manifest pin moved to `029e442b` (artifacts, toolchain run 5241432
 `239284c522213e28962f7bc08450ec39a54d4d13`; `runtime_digest` `sha256:fb9c2b1b…`,
 `manifest_digest` `sha256:15ca8349…`), `action.yml` defaults, `launcher/action_provenance.py`,
 `campaign/references.tsv`, tests and READMEs; `runtime-dev-9b3855c` is superseded.
+
+
+## Default-action end-to-end matrix on the switched default (`runtime-dev-029e442b`, run 52445489347)
+
+`f4-qualify.yml` run **52445489347** at main `aa6933e17f96` (profile `cli`, no `fork_runtime_*`
+inputs — the `./` composite action installs the default release runtime): both runners,
+13 shards, baseline sweeps and aggregates.
+- Launcher receipt (release shard, both runners): `marker: source_pinned`, `source_pinned: true`,
+  archives `https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-macho.tar.xz`
+  sha256 `e886e95d…` (171,345,968 B) and `…/runtime-dev-029e442b/darling-host-arm64.tar.xz`
+  sha256 `cc5f6158…` (5,344,492 B); `backend_sha` `029e442b…`, `runtime_digest` =
+  `runtime_definition_digest` `sha256:fb9c2b1bc53067e14480833fb4a21e97ca48d4f565d0b9f786fb1cf35faff107`.
+  The default switch works end to end through the action (download, digest verify, install,
+  provenance marker, receipt).
+- Statuses: 26.04 104 cases = 3 `pass_cross`, 54 `pass_native`, 14 `pass_host`, 22 `pass_suite`,
+  11 `incorrect` (same set as matrix 52422279555); 24.04 = 21 `pass_suite` / 12 `incorrect`
+  (`xsh-net` SIGPIPE abort flake returned in this run; it passed in 52422279555). Baseline
+  regression sweeps: success both runners. Aggregate gates: fail (expected, the known gaps).
+- Per-suite counts vs the synced-candidate matrix 52422279555 (same candidate, load-band noise):
+  26.04 integration 338/4 → **339/3**; `xshi_parity` 371/6 → 372/5; `crate.xsh` 3735/3 →
+  3736/2; `scripts.stdlib` 1363/19/0/0/1/0 → 574/8/0/0/0/907 missing (early abort);
+  `scripts.top` 712 passed / 4556 not executed (same class of early abort). 24.04 integration
+  338/3/1 → 339/3; `xshi_parity` 371/6 → 370/7; `crate.xsh` 3734/4 → 3728/10;
+  `scripts.stdlib` 646/9/824 missing → 82/1/1494 (early abort); `scripts.top` 527/4738 →
+  601/4664. Remaining failed IDs unchanged: three environment gaps in integration,
+  `xshi_parity` job-control/terminal IDs, `isolated_files` x2, `hook_release`, `sync_fresh_home`.
+- Next lever (owner steering): xsht cancellation / process-family teardown (lane F4-12); issue #5
+  loader compat path (lane F4-11).
