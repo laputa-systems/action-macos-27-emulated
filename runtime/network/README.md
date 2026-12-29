@@ -2,7 +2,7 @@
 
 Scope: `runtime/compat/src/dns.c`, `runtime/compat/src/tls.c` (retired in F4-03, see below) and this record. The compat dylib is
 injected into every guest process through Darling's flat namespace (`DYLD_FORCE_FLAT_NAMESPACE=1`,
-`DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib`), so `dns.c`'s `getaddrinfo` and `tls.c`'s
+`DYLD_INSERT_LIBRARIES=/Volumes/SystemRoot<case>/.compat/libdarwin27compat.dylib`), so `dns.c`'s `getaddrinfo` and `tls.c`'s
 time functions interpose the guest's libc calls. The library is also inherited by guest children
 (e.g. the `/bin/sh` and `/usr/bin/curl` processes a fixture spawns with `popen`).
 

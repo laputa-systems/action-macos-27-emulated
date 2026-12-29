@@ -45,9 +45,8 @@ FORBIDDEN_ENV_NAMES = frozenset(("DYLD_INSERT_LIBRARIES", "DYLD_FORCE_FLAT_NAMES
 FORBIDDEN_ENV_PREFIXES = ("DARLING_", "DPREFIX", "LD_", "BASH_FUNC_")
 COMPAT_CASE_DIR = ".compat"
 COMPAT_CASE_NAME = "libdarwin27compat.dylib"
-COMPAT_GUEST_PATH = "./.compat/libdarwin27compat.dylib"
-COMPAT_GUEST_ENV = (("DYLD_FORCE_FLAT_NAMESPACE", "1"), ("DYLD_INSERT_LIBRARIES", COMPAT_GUEST_PATH))
 COMPAT_LIB_DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "compat", "bin", COMPAT_CASE_NAME)
+GUEST_HOST_ROOT = "/Volumes/SystemRoot"
 ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 DEFAULT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 DEFAULT_LANG = "C.UTF-8"
@@ -563,6 +562,16 @@ def stage_compat_library(case_real: str, lib_path: str) -> Tuple[str, str]:
     return dest, sha256_file(dest)
 
 
+def compat_guest_library_path(case_real: str) -> str:
+    # Darling exposes the host filesystem to the guest under GUEST_HOST_ROOT; an absolute
+    # guest path keeps DYLD_INSERT_LIBRARIES valid in guest children that change directory.
+    return GUEST_HOST_ROOT + os.path.join(case_real, COMPAT_CASE_DIR, COMPAT_CASE_NAME)
+
+
+def compat_guest_env(case_real: str) -> Tuple[Tuple[str, str], ...]:
+    return (("DYLD_FORCE_FLAT_NAMESPACE", "1"), ("DYLD_INSERT_LIBRARIES", compat_guest_library_path(case_real)))
+
+
 def build_launcher_command(
     launcher: str,
     fixture: FixtureInfo,
@@ -750,7 +759,7 @@ def run_guest(
     compat_env: List[Tuple[str, str]] = []
     if use_compat:
         _, compat_sha = stage_compat_library(case_real, locate_compat_library(compat_lib))
-        compat_env = list(COMPAT_GUEST_ENV)
+        compat_env = list(compat_guest_env(case_real))
     before = snapshot_case(case_real)
     launcher = locate_launcher(runtime_root)
     facts = inspect_runtime(launcher)

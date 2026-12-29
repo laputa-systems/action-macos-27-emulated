@@ -5,8 +5,9 @@ library built from `src/` on the macOS oracle host by `build.sh` (clang, target
 `arm64-apple-macos27.0`). The loader (`runtime/loader/loader.py`) stages it into every candidate
 case directory as `.compat/libdarwin27compat.dylib` and runs the guest through Darling's guest
 `/usr/bin/env` with `DYLD_FORCE_FLAT_NAMESPACE=1` and
-`DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib`, so the compatibility layer applies to
-every guest process of the campaign runtime.
+`DYLD_INSERT_LIBRARIES=/Volumes/SystemRoot<case>/.compat/libdarwin27compat.dylib` (the guest-visible
+absolute path of the staged library), so the compatibility layer applies to every guest process of
+the campaign runtime, including children that change directory before exec.
 
 The layer is an explicit, recorded compatibility policy, not a claim of full Darwin 27 equivalence:
 

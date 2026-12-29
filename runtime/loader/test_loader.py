@@ -45,6 +45,26 @@ PREFIX = os.path.join(os.environ.get("HOME", ""), ".darling")
 
 CLEAN_KEEP_NAMES = ("TERM", "COLORTERM", "COLORFGBG", "LANG", "LANGUAGE", "TZ", "USER", "LOGNAME", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XMODIFIERS", "DBUS_SESSION_BUS_ADDRESS", "DBUS_SYSTEM_BUS_ADDRESS", "KRB5_CONFIG", "GDK_SCALE", "DRI_PRIME", "STUB_VERBOSE")
 CLEAN_KEEP_PREFIXES = ("LC_", "DARLING_", "XTRACE_", "XDG_", "XKB_", "XCURSOR_", "PULSE_", "PIPEWIRE_", "ALSA_", "MESA_", "LIBGL_", "__GL_", "__NV_", "__EGL_", "VK_")
+GUEST_HOST_ROOT = "/Volumes/SystemRoot"
+
+
+def dyld_loads_inserted_library(guest_env, cwd):
+    inserted = guest_env.get("DYLD_INSERT_LIBRARIES")
+    if not inserted:
+        return True
+    if inserted.startswith(GUEST_HOST_ROOT + "/"):
+        host = inserted[len(GUEST_HOST_ROOT):]
+    elif inserted.startswith("/"):
+        host = inserted
+    else:
+        host = os.path.join(cwd, inserted)
+    if os.path.isfile(host):
+        return True
+    sys.stderr.write(
+        "dyld: warning: could not load inserted library '%s' into hardened process because image not found\\n"
+        % inserted
+    )
+    return False
 
 
 def model_guest_env(raw_env):
@@ -100,6 +120,12 @@ def kill_hang():
 
 def main():
     argv = sys.argv[1:]
+    if argv and argv[0] == "nested_command":
+        guest_env = json.loads(os.environ.get("STUB_GUEST_ENV", "{}"))
+        if not dyld_loads_inserted_library(guest_env, os.getcwd()):
+            return 1
+        sys.stdout.write("nested.compat=loaded\\n")
+        return 0
     if argv and argv[0] == "shutdown":
         log("shutdown", argv)
         if os.path.exists(os.path.join(RUNTIME_ROOT, "stub-shutdown-hang")):
@@ -188,6 +214,23 @@ def main():
         return 0
     if name == "env_dump":
         return 0
+    if name == "nested_compat":
+        guest_env = model_guest_env(dict(os.environ))
+        guest_env.update(extra_env)
+        if not dyld_loads_inserted_library(guest_env, os.getcwd()):
+            return 1
+        nested = subprocess.run(
+            [sys.executable, os.path.abspath(__file__), "nested_command"],
+            cwd=os.path.join(os.getcwd(), args[0]),
+            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "STUB_GUEST_ENV": json.dumps(guest_env)},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        sys.stdout.buffer.write(nested.stdout)
+        sys.stdout.buffer.flush()
+        sys.stderr.buffer.write(nested.stderr)
+        sys.stderr.buffer.flush()
+        return nested.returncode
     sys.stderr.write("stub: unknown fixture " + name + "\\n")
     return 1
 
@@ -259,6 +302,7 @@ class LoaderTestBase(unittest.TestCase):
             "stdio",
             "stdin_echo",
             "env_dump",
+            "nested_compat",
         ]
         for name in fixtures:
             cpusubtype = 0x81000002 if name == "hello_arm64e" else 0
@@ -296,6 +340,9 @@ class LoaderTestBase(unittest.TestCase):
 
     def valid_opts(self):
         return ["--allow-privileged"] if os.geteuid() == 0 else []
+
+    def compat_guest_library(self):
+        return "/Volumes/SystemRoot{}/.compat/libdarwin27compat.dylib".format(self.case_real)
 
     def cli(self, args, input_bytes=b"", timeout=30, runtime_root=None, case_dir=None, env_extra=None):
         cmd = [
@@ -480,8 +527,21 @@ class ExecutionTests(LoaderTestBase):
         entries = self.log_entries()
         self.assertEqual([e["kind"] for e in entries], ["exec", "shutdown"])
         exec_entry = entries[0]
-        self.assertEqual(exec_entry["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "./bin/hello", "one", "two three", ""])
+        self.assertEqual(exec_entry["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=" + self.compat_guest_library(), "./bin/hello", "one", "two three", ""])
         self.assertEqual(exec_entry["cwd"], self.case_real)
+
+    def test_compat_library_still_loads_for_nested_command_after_chdir(self):
+        os.makedirs(os.path.join(self.case, "elsewhere"))
+        result = self.cli(self.valid_opts() + ["--", "./bin/nested_compat", "elsewhere"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, b"nested.compat=loaded\n")
+        self.assertNotIn(b"dyld: warning", result.stderr)
+        expected = self.compat_guest_library()
+        self.assertTrue(expected.startswith("/Volumes/SystemRoot/"))
+        self.assertTrue(os.path.isfile(os.path.join(self.case_real, ".compat", "libdarwin27compat.dylib")))
+        exec_entry = self.log_entries()[0]
+        self.assertIn("DYLD_INSERT_LIBRARIES=" + expected, exec_entry["argv"])
+        self.assertEqual(exec_entry["argv"][-2:], ["./bin/nested_compat", "elsewhere"])
 
     def test_exit_codes_preserved_unchanged(self):
         for code in (0, 42, 250):
@@ -527,7 +587,7 @@ class ExecutionTests(LoaderTestBase):
         guest = entries[0]["guest_env"]
         self.assertEqual(
             entries[0]["argv"],
-            ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "F0_ALPHA=one", "F0_BETA=two value", "F0_EMPTY=", "./bin/env_dump"],
+            ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=" + self.compat_guest_library(), "F0_ALPHA=one", "F0_BETA=two value", "F0_EMPTY=", "./bin/env_dump"],
         )
         self.assertEqual(raw.get("DARLING_CLEAN_ENV"), "1")
         for name in ("F0_ALPHA", "F0_BETA", "F0_EMPTY"):
@@ -560,7 +620,7 @@ class ExecutionTests(LoaderTestBase):
         result = self.cli(self.valid_opts() + ["--", "./bin/hello", "x"])
         self.assertEqual(result.returncode, 0, result.stderr)
         entry = self.log_entries()[0]
-        self.assertEqual(entry["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "./bin/hello", "x"])
+        self.assertEqual(entry["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=" + self.compat_guest_library(), "./bin/hello", "x"])
         self.assertEqual(entry["raw_env"].get("DARLING_CLEAN_ENV"), "1")
         self.assertNotIn("SSH_AUTH_SOCK", entry["guest_env"])
         for secret_name, secret_value in SECRET_VALUES.items():
@@ -686,7 +746,7 @@ class ExecutionTests(LoaderTestBase):
     def test_absolute_fixture_path_inside_case_is_normalized(self):
         result = self.cli(self.valid_opts() + ["--", os.path.join(self.case, "bin", "hello"), "abs"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.log_entries()[0]["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib", "./bin/hello", "abs"])
+        self.assertEqual(self.log_entries()[0]["argv"], ["exec", self.env_utility, "DYLD_FORCE_FLAT_NAMESPACE=1", "DYLD_INSERT_LIBRARIES=" + self.compat_guest_library(), "./bin/hello", "abs"])
 
     def test_shutdown_failure_fails_closed(self):
         self.write_abs(os.path.join(self.runtime, "stub-shutdown-fail"), b"1")
