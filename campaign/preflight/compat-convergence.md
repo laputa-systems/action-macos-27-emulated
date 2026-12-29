@@ -2,7 +2,7 @@
 
 Status: F3-01 deliverable. The `runtime/compat` dylib is **transitional infrastructure**, not the
 permanent foundation. It is injected through `DYLD_FORCE_FLAT_NAMESPACE=1` +
-`DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib`, which is productive now but fragile:
+`DYLD_INSERT_LIBRARIES=/Volumes/SystemRoot<case>/.compat/libdarwin27compat.dylib`, which is productive now but fragile:
 every symbol it interposes is global to the guest process, it depends on load order, it cannot reach
 mappings created before the layer loads, and it is not a compatibility boundary the way a runtime
 component is. Important semantic fixes should migrate into the appropriate Darling components over

@@ -71,21 +71,20 @@ The launcher process environment carries `PATH`, `HOME`, `TMPDIR`, `LANG`, the s
 
 ## Runtime invocation and mapping
 
-Without `--env`, the loader runs:
+The loader stages `runtime/compat/bin/libdarwin27compat.dylib` into `<case real path>/.compat/libdarwin27compat.dylib` and runs the guest image's own env utility as the Darling program, so the compatibility layer entries `DYLD_FORCE_FLAT_NAMESPACE=1` and `DYLD_INSERT_LIBRARIES` are applied inside the guest before the fixture is executed (Darling's clean environment drops unrelated launcher variables, and the guest image `/usr/bin/env` is the program that can add them):
 
 ```sh
-<runtime_root>/bin/darling exec ./relative/guest/path ARG...
+<runtime_root>/bin/darling exec <runtime_root>/libexec/darling/usr/bin/env \
+  DYLD_FORCE_FLAT_NAMESPACE=1 \
+  DYLD_INSERT_LIBRARIES=/Volumes/SystemRoot<case real path>/.compat/libdarwin27compat.dylib \
+  [K=V...] ./relative/guest/path ARG...
 ```
 
-With `--env K=V` entries, the loader runs the guest image's own env utility as the Darling program, so the assignments are applied inside the guest before the fixture is executed (Darling's clean environment drops unrelated launcher variables, and the guest image `/usr/bin/env` is the program that can add them):
+The inserted-library path is the guest-visible absolute path of the staged library: the guest sees the host filesystem under `/Volumes/SystemRoot`, so a guest child that changes directory and execs still loads the compatibility library. `--env K=V` entries follow the compatibility entries in the same form.
 
-```sh
-<runtime_root>/bin/darling exec <runtime_root>/libexec/darling/usr/bin/env K=V... ./relative/guest/path ARG...
-```
+`<runtime_root>/libexec/darling/usr/bin/env` must exist as a regular executable file; otherwise the loader fails closed with `runtime_unavailable` (exit 8) before running anything. The host `/usr/bin/env` is not a substitute: `darling exec /usr/bin/env` resolves to the Linux host binary, not the Darling image's guest env.
 
-`<runtime_root>/libexec/darling/usr/bin/env` must exist as a regular executable file when `--env` is used; otherwise the loader fails closed with `runtime_unavailable` (exit 8) before running anything. The host `/usr/bin/env` is not a substitute: `darling exec /usr/bin/env` resolves to the Linux host binary, not the Darling image's guest env.
-
-Both forms run with `cwd` set to the real case directory, directly through `execve` (no shell). The guest path is normalized to `./<path relative to case_dir>`.
+The invocation runs with `cwd` set to the real case directory, directly through `execve` (no shell). The guest path is normalized to `./<path relative to case_dir>`.
 
 The brief suggested `darling exec -- <guest>`, but this Darling launcher does not accept `--` as a separator: `resolveProgramArgument` treats `argv[2]` as the program path for `exec`, so a literal `--` would be resolved as a program. The invocation omits `--`.
 

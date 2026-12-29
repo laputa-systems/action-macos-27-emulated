@@ -48,7 +48,7 @@ env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.
 
 The loader stages `runtime/compat/bin/libdarwin27compat.dylib` into `<case>/.compat/` and runs the
 guest through Darling's guest `/usr/bin/env` with `DYLD_FORCE_FLAT_NAMESPACE=1` and
-`DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib`. A fresh prefix copy costs ~5-10 s; a
+`DYLD_INSERT_LIBRARIES=/Volumes/SystemRoot<case>/.compat/libdarwin27compat.dylib`. A fresh prefix copy costs ~5-10 s; a
 timeout is 20 s. Compare the loader's stdout/stderr/exit with `campaign/cases/oracle/<case>.json`
 (`stdout_b64`); `make check TARGET=oracle CASES=<case>` replays on the Mac oracle.
 
