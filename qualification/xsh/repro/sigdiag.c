@@ -15,6 +15,7 @@
  *                 one SETSIGDEF spawn, then writes SIGPIPE again so an external
  *                 watchpoint always fires
  */
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
@@ -102,6 +103,7 @@ static int parse_image(uint64_t base, uint64_t *slot_out, uint64_t *symoff_out, 
     for (uint32_t i = 0; i < nsyms; i++) {
         const struct nlist64 *nl = (const struct nlist64 *)(uintptr_t)(syms + (uint64_t)i * sizeof(struct nlist64));
         const char *name = (const char *)(uintptr_t)(strs + nl->n_strx);
+        if (nl->n_sect == 0 || nl->n_value == 0) continue; /* skip undefined symbols */
         if (strcmp(name, "_sig_handlers") == 0 || strcmp(name, "sig_handlers") == 0) {
             slot = slide + nl->n_value + LINUX_SIGPIPE * 8;
             symoff_val = nl->n_value + LINUX_SIGPIPE * 8;
@@ -181,6 +183,10 @@ static void read_status(char *out, size_t outlen) {
     }
     snprintf(out, outlen, "disp=%s mem=%s Pnd=%s Shd=%s Blk=%s Ign=%s Cgt=%s",
         disp, mem, pnd, shd, blk, ign, cgt);
+}
+
+static uint64_t dlsym_addr(const char *name) {
+    return (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT, name);
 }
 
 static void report(const char *tag) {
@@ -359,10 +365,12 @@ int main(int argc, char **argv) {
         }
         snprintf(path, sizeof path, "%s/addr", HANDOFF_DIR);
         snprintf(info, sizeof info,
-            "pid=%ld\nhostpid=%ld\nslot=0x%llx\nbase=0x%llx\nsys_sigaction=0x%llx\nsigaction=0x%llx\nfound=%d\n",
+            "pid=%ld\nhostpid=%ld\nslot=0x%llx\nbase=0x%llx\nsys_sigaction=0x%llx\nsigaction=0x%llx\ndsigaction=0x%llx\ndsignal=0x%llx\nfound=%d\n",
             (long)getpid(), hostpid, (unsigned long long)sigh_slot,
             (unsigned long long)sigh_base, (unsigned long long)sys_sigaction_addr,
-            (unsigned long long)(uintptr_t)&sigaction, slot_found);
+            (unsigned long long)(uintptr_t)&sigaction,
+            (unsigned long long)dlsym_addr("sigaction"),
+            (unsigned long long)dlsym_addr("signal"), slot_found);
         if (write_text(path, info) != 0) {
             fprintf(stderr, "gdbwatch: cannot write %s: %s\n", path, strerror(errno));
             fflush(stderr);
