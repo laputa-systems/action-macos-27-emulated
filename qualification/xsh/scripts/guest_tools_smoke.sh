@@ -82,6 +82,9 @@ if [ -x \"\$XSH\" ]; then
 /bin/sh -c 'ulimit -S -s 256 || exit 99; exec \"\$@\"' small-stack \"\$XSH\" --version 2>&1; echo ulimit_xsh_rc=\$?
 printf 'print 41+1\\n' > \"\$PWD/.home/stack.xsh\"
 /bin/sh -c 'ulimit -S -s 256 || exit 99; exec \"\$@\"' small-stack \"\$XSH\" \"\$PWD/.home/stack.xsh\" 2>&1; echo ulimit_xsh_script_rc=\$?
+# the frozen small-eval-stack script: 40 nested parens, cold XDG_CACHE_HOME
+mkdir -p \"\$PWD/.home/cold-cache\"
+XDG_CACHE_HOME=\"\$PWD/.home/cold-cache\" /bin/sh -c 'ulimit -S -s 256 || exit 99; exec \"\$@\"' small-stack \"\$XSH\" /Volumes/SystemRoot$case_dir/nested.xsh 2>&1; echo ulimit_nested_rc=\$?
 else
 echo 'ulimit_xsh skipped: xsh not visible'
 fi
@@ -92,6 +95,7 @@ sleep 0.2
 echo pgrep_child=\$child listed=[\$(pgrep -P \$\$ | tr '\n' ' ')]
 kill \$child 2>/dev/null || true
 echo '== end'"
+python3 -c 'import sys; n = 40; opens = "".join("1 + (" for _ in range(n)); open(sys.argv[1], "w").write("let value = " + opens + "1 + 1" + ")" * n + "\nprint ${value}\n")' "$case_dir/nested.xsh"
 cd "$case_dir"
 python3 "$repo/runtime/loader/loader.py" --runtime-root "$runtime_root" --case-dir "$case_dir" \
     --timeout 180 --mode nonroot -- ./bin/guest_shell -c "$script"
