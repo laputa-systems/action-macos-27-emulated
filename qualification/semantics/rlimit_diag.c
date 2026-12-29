@@ -10,33 +10,10 @@
 #ifndef MAP_NORESERVE
 #define MAP_NORESERVE 0
 #endif
-static unsigned long long vmsize(void) {
-    struct proc_taskinfo ti;
-    int rc = proc_pidinfo(getpid(), PROC_PIDTASKINFO, 0, &ti, sizeof ti);
-    return rc == (int)sizeof ti ? (unsigned long long)ti.pti_virtual_size : 0;
-}
-#if defined(__aarch64__)
-static long raw_syscall(long nr, long a0, long a1, long a2, long a3, long a4, long a5) {
-    register long x0 __asm__("x0") = a0;
-    register long x1 __asm__("x1") = a1;
-    register long x2 __asm__("x2") = a2;
-    register long x3 __asm__("x3") = a3;
-    register long x4 __asm__("x4") = a4;
-    register long x5 __asm__("x5") = a5;
-    register long x8 __asm__("x8") = nr;
-    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3), "r"(x4), "r"(x5), "r"(x8) : "memory");
-    return x0;
-}
-static unsigned long long raw_stat_vsize(void) {
-    static const char path[] = "/proc/self/stat";
-    long fd = raw_syscall(56 /* openat */, -100, (long)path, 0x80000 /* O_CLOEXEC */, 0, 0);
-    if (fd < 0) { printf("raw_openat fd=%ld\n", fd); return 0; }
-    char buf[1024];
-    long n = raw_syscall(63 /* read */, fd, (long)buf, sizeof(buf) - 1, 0, 0);
-    raw_syscall(57 /* close */, fd, 0, 0, 0, 0);
-    if (n <= 0) { printf("raw_read n=%ld\n", n); return 0; }
-    buf[n] = 0;
-    printf("raw_stat_line=%.60s...\n", buf);
+static unsigned long long stat_vsize(void) {
+    FILE *f = fopen("/proc/self/stat", "r");
+    if (!f) return 0;
+    char buf[1024]; size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
     char *close = NULL; for (char *p = buf; *p; p++) if (*p == ')') close = p;
     if (!close) return 0;
     char *p = close + 1;
@@ -49,31 +26,49 @@ static unsigned long long raw_stat_vsize(void) {
     while (*p >= '0' && *p <= '9') { v = v * 10 + (*p - '0'); p++; }
     return v;
 }
-#else
-static unsigned long long raw_stat_vsize(void) { return 0; }
-#endif
+static void maps_since(unsigned long long lo, unsigned long long hi) {
+    FILE *f = fopen("/proc/self/maps", "r");
+    if (!f) return;
+    char line[512];
+    int n = 0;
+    while (fgets(line, sizeof line, f)) {
+        unsigned long long a = 0, b = 0;
+        if (sscanf(line, "%llx-%llx", &a, &b) == 2) {
+            if (b > lo && a < hi) {
+                if ((b - a) >= (16ULL << 20) || n < 5) printf("map %s", line);
+                n++;
+            }
+        }
+    }
+    printf("maps in [%llu GiB,%llu GiB): %d\n", lo >> 30, hi >> 30, n);
+    fclose(f);
+}
+static void try_map(const char *tag, unsigned long long gib) {
+    unsigned long long len = gib * GIB;
+    errno = 0;
+    void *p = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
+    int e = errno;
+    printf("%s gib=%llu ok=%d errno=%d ptr=%p vmsize=%llu\n", tag, gib, p != MAP_FAILED, p == MAP_FAILED ? e : 0, p, p == MAP_FAILED ? stat_vsize() : stat_vsize());
+    if (p != MAP_FAILED) munmap(p, len);
+}
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
-    unsigned long long pv = vmsize();
-    unsigned long long rv = raw_stat_vsize();
-    printf("proc_pidinfo=%llu raw_stat_vsize=%llu\n", pv, rv);
-    for (int trial = 0; trial < 2; trial++) {
-        unsigned long long v = pv;
-        unsigned long long lim = ((v + 16383) & ~16383ULL) + 20ULL * GIB;
-        struct rlimit set = {lim, lim};
-        errno = 0; int rc = setrlimit(RLIMIT_DATA, &set);
-        printf("trial=%d set rc=%d errno=%d lim=%llu raw_now=%llu\n", trial, rc, errno, lim, raw_stat_vsize());
-        for (unsigned long long gib = 9; gib <= 12; gib++) {
-            errno = 0;
-            void *p = mmap(NULL, gib * GIB, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
-            int e = errno;
-            printf("trial=%d map %llu GiB ok=%d errno=%d ptr=%p raw_after=%llu\n", trial, gib,
-                   p != MAP_FAILED, p == MAP_FAILED ? e : 0, p, p != MAP_FAILED ? raw_stat_vsize() : 0);
-            if (p != MAP_FAILED) munmap(p, gib * GIB);
-        }
-        // reset limit to infinity for next trial
-        struct rlimit inf = {RLIM_INFINITY, RLIM_INFINITY};
-        setrlimit(RLIMIT_DATA, &inf);
+    unsigned long long v = stat_vsize();
+    printf("v=%llu\n", v);
+    maps_since(64ULL * GIB, 1024ULL * GIB);
+    // Try limit v + 40 GiB: threshold should be 20 GiB if it is half the headroom.
+    struct rlimit lim40 = {((v + 16383) & ~16383ULL) + 40ULL * GIB, ((v + 16383) & ~16383ULL) + 40ULL * GIB};
+    errno = 0; int rc = setrlimit(RLIMIT_DATA, &lim40);
+    printf("set40 rc=%d errno=%d\n", rc, errno);
+    for (unsigned long long g = 18; g <= 22; g++) try_map("lim40", g);
+    // fixed-address probes at the candidates the earlier diag reached (136 GiB) and 192 GiB
+    for (int i = 0; i < 2; i++) {
+        unsigned long long addr = i == 0 ? 0x2216000000ULL : 0x3000000000ULL;
+        errno = 0;
+        void *p = mmap((void*)addr, 11ULL * GIB, PROT_READ | PROT_WRITE,
+                       MAP_PRIVATE | MAP_ANON | MAP_NORESERVE | 0x100000, -1, 0);
+        printf("noreplace addr=%llx ok=%d errno=%d ptr=%p\n", addr, p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
+        if (p != MAP_FAILED) munmap(p, 11ULL * GIB);
     }
     return 0;
 }
