@@ -141,11 +141,15 @@ Oracle + gate (commands in `qualification/semantics/README.md`):
 - `sh qualification/semantics/run_native.sh rlimit_data` → `qualification/semantics/oracle/rlimit_data.txt`
   (53 lines, identical across 5 runs on macOS 27.3.1).
 - `gh workflow run f4-semantics.yml --ref feat/f4-17-rlimit -f semantics=rlimit_data,rlimit_host_check`
-  (with `fork_runtime_run_id`/`fork_runtime_sha` for a fork artifact): `Build and run semantics
-  programs` runs both programs under the loader, `Compare semantics output with the macOS
-  oracle` runs `compare.py` (now fails the step on a DIFF), and the two verifier steps assert
-  `rlimit_host_check`: `host_after_set_unlimited=1`, `guest_values_kept=1`,
-  `host_rlimit_unchanged=1` and, under `ulimit -Sd/-Hd 4 GiB`, `external_guest_sees_host_limit=1`,
+  (with `fork_runtime_run_id`/`fork_runtime_sha` for a fork artifact): the existing
+  `Build and run semantics programs` step runs named programs under the loader, and the new
+  hand-off step `Gate RLIMIT_DATA against the macOS oracle and the host limit` runs
+  `sh tools/xsh-run ... qualification/semantics/gate.xsh verify` (the fleet policy requires new
+  CI run blocks to hand off to an XSH entry point). `gate.xsh` adds sections for the rlimit
+  programs when `semantics=all` did not include them, runs `compare.py` over every section
+  (failing on a DIFF), asserts `rlimit_host_check` (`host_after_set_unlimited=1`,
+  `guest_values_kept=1`, `host_rlimit_unchanged=1`) and runs the same program under an
+  externally lowered 4 GiB host `RLIMIT_DATA` asserting `external_guest_sees_host_limit=1`,
   `external_raise_rc=-1 errno=1`, `external_1g_rc=-1 errno=22`, `external_host_unchanged=1`.
 
 Runs (GitHub-hosted runners only; no local Darling runtime):

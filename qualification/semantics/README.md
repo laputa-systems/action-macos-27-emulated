@@ -19,6 +19,13 @@ the two outputs must be identical (`compare.py`). They gate promoting the SIGSTO
 | `rlimit_data.c` | `getrlimit`/`setrlimit(RLIMIT_DATA)`: EINVAL below the VM map size (the xsh-fuzz 1 GiB set), soft above hard, raising the hard limit (EPERM), invalid resources/EFAULT, accepted limits and `getrlimit`, `mmap` growth bounded with ENOMEM, `sbrk`/`brk`/`malloc`, inheritance across `fork` and `execve` |
 | `rlimit_host_check.c` | guest-only (no oracle; asserted by the workflow): the host's `/proc/self/limits` RLIMIT_DATA is unchanged by guest `setrlimit`, and an externally lowered host limit is visible to the guest and never raised |
 
+The `rlimit_data` and `rlimit_host_check` programs are also driven by `gate.xsh` from the
+workflow (`sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock
+qualification/semantics/gate.xsh verify`): it builds and runs them when the semantics input does
+not already include them, compares every section of `semantics-<runner>.txt` against the oracle
+(`compare.py` fails on a DIFF), and asserts the `rlimit_host_check` markers, including the
+externally lowered 4 GiB host `RLIMIT_DATA` run.
+
 Regenerate the oracle on macOS 27.3: `sh qualification/semantics/run_native.sh` (ad-hoc signs
 `ptrace_attach` and `spawn_suspended` with the debugger entitlement, which PT_ATTACH needs on
 modern macOS).

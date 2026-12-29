@@ -96,7 +96,7 @@ jobs:
           out="semantics-$RUNNER_LABEL.txt"
           : > "$out"
           if [ "$SEMANTICS_INPUT" = "all" ]; then
-            SEMANTICS_INPUT="sigstop_kill,sigstop_wait_status,sigtstp_default_stop,ptrace_attach,ptrace_traceme,spawn_suspended,proc_thread_state,mach_exceptions,rlimit_data,rlimit_host_check"
+            SEMANTICS_INPUT="sigstop_kill,sigstop_wait_status,sigtstp_default_stop,ptrace_attach,ptrace_traceme,spawn_suspended,proc_thread_state,mach_exceptions"
           fi
           old_ifs=$IFS
           IFS=,
@@ -117,64 +117,14 @@ jobs:
           IFS=$old_ifs
           cat "$out"
 
-      - name: Compare semantics output with the macOS oracle
-        if: always()
+      - name: Gate RLIMIT_DATA against the macOS oracle and the host limit
+        if: ${{ always() && (inputs.semantics == 'all' || contains(inputs.semantics, 'rlimit_data') || contains(inputs.semantics, 'rlimit_host_check')) }}
         shell: sh
-        env:
-          RUNNER_LABEL: ${{ matrix.runner }}
-        run: |
-          set -eu
-          rc=0
-          python3 qualification/semantics/compare.py qualification/semantics/oracle \
-            "semantics-$RUNNER_LABEL.txt" > compare.txt || rc=$?
-          cat compare.txt
-          test "$rc" -eq 0
-
-      - name: Verify RLIMIT_DATA leaves the host limit alone
-        if: ${{ always() && (inputs.semantics == 'all' || contains(inputs.semantics, 'rlimit_host_check')) }}
-        shell: sh
-        env:
-          RUNNER_LABEL: ${{ matrix.runner }}
-        run: |
-          set -eu
-          out="semantics-$RUNNER_LABEL.txt"
-          grep -q '^host_before_unlimited=1$' "$out"
-          grep -q '^guest_set_1t_rc=0 errno=0$' "$out"
-          grep -q '^host_after_set_unlimited=1$' "$out"
-          grep -q '^guest_lower_512g_rc=0 errno=0$' "$out"
-          grep -q '^host_after_lower_unlimited=1$' "$out"
-          grep -q '^guest_values_kept=1$' "$out"
-          grep -q '^host_rlimit_unchanged=1$' "$out"
-
-      - name: Verify an externally lowered host RLIMIT_DATA is never raised
-        if: ${{ always() && (inputs.semantics == 'all' || contains(inputs.semantics, 'rlimit_host_check')) }}
-        shell: bash
         env:
           RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
           RUNNER_LABEL: ${{ matrix.runner }}
-        run: |
-          set -euo pipefail
-          root=/tmp/f4-semantics-hostext
-          rm -rf "$root"
-          mkdir -p "$root/bin" "$root/.home/.darling" "$root/.tmp"
-          HOME="$root/.home" TMPDIR="$root/.tmp" DARLING_NONROOT=1 "$RUNTIME_ROOT/bin/darling" prefix create >/dev/null 2>&1 || true
-          zig cc -target aarch64-macos.27.0 -O1 -Wall -o "$root/bin/rlimit_host_check" qualification/semantics/rlimit_host_check.c
-          out="semantics-hostext-$RUNNER_LABEL.txt"
-          rc=0
-          ( ulimit -Sd 4194304
-            ulimit -Hd 4194304
-            cd "$root"
-            HOME="$root/.home" TMPDIR="$root/.tmp" LANG=C.UTF-8 \
-              python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" \
-                --runtime-root "$RUNTIME_ROOT" --case-dir "$root" \
-                --timeout 30 --mode nonroot -- ./bin/rlimit_host_check ) > "$out" 2>&1 || rc=$?
-          cat "$out"
-          test "$rc" -eq 0
-          grep -q '^external_guest_sees_host_limit=1$' "$out"
-          grep -q '^external_raise_rc=-1 errno=1$' "$out"
-          grep -q '^external_1g_rc=-1 errno=22$' "$out"
-          grep -q '^external_host_unchanged=1$' "$out"
-          grep -q '^host_rlimit_unchanged=1$' "$out"
+          SEMANTICS_TIMEOUT: ${{ inputs.timeout }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/semantics/gate.xsh verify
 
       - name: Upload semantics output
         if: always()
