@@ -1,0 +1,197 @@
+# F4-16 descriptor isolation (lane F4-16)
+
+Owner steering (2026-12-29, via Chief of Staff): fix internal descriptor isolation properly.
+Darling exposes its own RPC sockets, lifetime watches and vchroot descriptors through guest
+`/dev/fd`; merely hiding them from directory enumeration is insufficient — guest descriptor
+allocation, lookup, duplication and inheritance must consistently distinguish internal runtime
+descriptors from application-owned descriptors.
+
+Related: `F4-14-flaky-class.md` §2.3 (oxish-client
+`descriptors::connections_that_fail_or_close_release_their_descriptors`, 10/15 & 7/15 `left: 11
+right: 10`) and §2.4 (xsh `macos_logged_process_group_spawn_closes_unlisted_descriptors`,
+`macos_process_group_spawn_closes_unlisted_descriptors`,
+`macos_with_tty_spawn_closes_unlisted_descriptors`); `darling-fork-plan.md`.
+
+## 1. Root cause
+
+Darling shares the process's Linux descriptor table between the application and its runtime:
+darlingserver's per-thread RPC socket, the `.darlingserver.alive` lifetime watch, the vchroot
+prefix descriptors and the mount table are ordinary host descriptors of the guest process, and
+the guest sees that table as-is:
+
+| internal descriptor | opened by | baseline number |
+|---|---|---|
+| vchroot prefix descriptors (3) | `vchroot_userspace.c` `vch_prefix_fd_get` | 1000–1001–1002 (`VCH_HIGH_FD 1000`) |
+| process lifetime watch (`.darlingserver.alive` pipe) | mldr | 16382 (`SOCKET_BITMAP_MAX_LIMIT` counting down) |
+| per-thread darlingserver RPC socket | mldr `__mldr_create_rpc_socket` / `socket_bitmap` | 16383 downward |
+| mount table descriptor, libkqueue backing descriptors (eventfds, timerfds, signalfds, inotify, epoll, kqchan sockets) | libsystem_kernel / libkqueue | lowest free (1000+) |
+
+They are real host descriptors in the guest's table, so `/dev/fd` and `/proc/self/fd` (the host
+`/proc/self/fd`) list them, and the guest can address them by number: `fcntl(F_GETFD)`, `dup`,
+`fstat`, `close`, `stat("/dev/fd/N")` and `spawn` file actions all succeed on them (probe
+evidence in §5: baseline run 52542442805 lists `0,1,2,1000,1001,1002,16382,16383`; guesses
+1000, 1001, 1002, 16382 and 16383 are live; `F_DUPFD(min>=10240)` hands out internal numbers;
+`/dev/null`-style checks). That is the rotating-flake mechanism of F4-14 §2.3/§2.4: a Thread's
+RPC socket appears and disappears from `/dev/fd` between two counts (oxish-client `left: 11
+right: 10`), and a test's "lowest free" socket lands on or next to an internal descriptor in a
+densely populated table (xsh `spawn_closes_unlisted_descriptors` exits 7).
+
+Darwin's contract is the opposite: a program owns the numbers `0 .. OPEN_MAX-1` (OPEN_MAX =
+10240, `getdtablesize()`), its descriptors are dense from 0, its soft `RLIMIT_NOFILE` (and
+`F_DUPFD`/`F_DUPFD_CLOEXEC` invalid above it, `dup2` EBADF above it) governs only its own
+descriptors, and kernel-internal state (including kqueue internal descriptors) never appears
+in `/dev/fd` or is reachable/closeable/duplicable by number. Oracle on macOS 27
+(`.work/tmp/f4-16/oracle/oracle2.c`, and the probe run natively): soft limit 10240;
+`F_DUPFD(10239)=10239`, `F_DUPFD(10240)=-1 EINVAL`; `dup2(sock,10240)=-1 EBADF`,
+`dup2(sock,10239)=10239`; after lowering RLIMIT_NOFILE, `dup` returns `EMFILE`, existing
+descriptors stay usable, `dup2(sock,5)` EBADF.
+
+## 2. Design — split the descriptor namespace at OPEN_MAX
+
+The fix splits the single host descriptor table into two disjoint number ranges and enforces the
+split at the syscall boundary, not by filtering one listing:
+
+- **Program range**: `0 .. DARLING_INTERNAL_FD_BASE-1` = `0 .. 10239` (`DARWIN_OPEN_MAX` =
+  `DARLING_OPEN_MAX` = 10240). Everything a program allocates, duplicates or inherits lives here.
+- **Internal range**: `10240 .. 16383` (`DARLING_INTERNAL_FD_BASE` .. the Linux soft limit mldr
+  raises, 16384). Everything Darling opens for itself lives here.
+
+`elfcalls.h` (mldr and libsystem_kernel share it through the SDK) defines `DARLING_OPEN_MAX` and
+`DARLING_INTERNAL_FD_BASE`; `internal_fd.h` static-asserts it equals `DARWIN_OPEN_MAX`
+(`getrlimit.h`).
+
+### 2.1 Fork `darling-xnu` — `libsystem_kernel`
+
+`darling/src/libsystem_kernel/emulation/include/common/internal_fd.h` +
+`src/common/internal_fd.c` hold the single set of helpers; every fd-taking or fd-producing
+syscall entry goes through them (84 files, no per-syscall ad-hoc filters):
+
+- `darling_fd_lookup(fd)`: a descriptor argument received from the program. Returns `fd` when
+  `(unsigned) fd < 10240`, else `-EBADF`. Called at the entry of every fd-taking syscall
+  (`close`, `read`, `write`, `readv`/`writev`, `pread`/`pwrite`, `lseek`, `dup`, `dup2`,
+  `fcntl`, `fstat`/`fstat64`/`fstatfs`, `ftruncate`, `fsync`/`fdatasync`, `flock`, `fchdir`,
+  `fchmod`, `fchown`, `fchflags`, `futimes`, `fgetxattr`/`fsetxattr`/`flistxattr`/`fremovexattr`,
+  `ioctl`, `mmap`, `mprotect` via dfd, `poll`/`pselect` fds, `socket`/`bind`/`connect`/`listen`/
+  `accept`/`getpeername`/`getsockname`/`getsockopt`/`setsockopt`/`shutdown`/`recvfrom`/`sendto`/
+  `sendmsg`/`recvmsg`/`msg_x`/`sendfile`, `kevent`/`kevent64`/`kevent_qos`/`kevent_id`/`kqueue`,
+  `proc_pidfdinfo`/`proc_pidfdpath`/`proc_pidlistfds`/`proc_rlimit_control`, `fsgetpath`,
+  `getdirentries`/`getdirentries64`, `getattrlist`/`getattrlistbulk`/`getattrlistat`, `aio_*`,
+  `audit`, `shm_open`/`shm_unlink`, `fileport_makefd`, `openat_dprotected_np` auth fd).
+  Path-based syscalls (`stat`/`open`/`openat`/`unlinkat`/`renameat`/...) pass their `dfd` through
+  the new check in `vchroot_expand_ex` (`dfd != AT_FDCWD && (dfd < 0 || dfd >= 10240)` → EBADF)
+  and `vchroot_fdpath` (`args->fd` internal → EBADF).
+- **Created descriptors**: `nofile_limit_exceeded(fd)` returns true for internal-range numbers
+  too, and `nofile_limit_check_new(fd)` closes an internal-range result and returns `-EMFILE`
+  (open/openat, pipe, socket, socketpair, accept, dup, F_DUPFD/F_DUPFD_CLOEXEC, fileport_makefd,
+  kqueue, shm_open, route/bpf/kernel-control/internal sockets). A program therefore never
+  receives an internal number from allocation or duplication; at its limit it gets Darwin's
+  `EMFILE`/`EINVAL`/`EBADF`.
+- **`fcntl`** on an internal number is `EBADF` except the two calls libkqueue (Darwin code inside
+  the process) makes on its own backing descriptors: `F_SETFD FD_CLOEXEC` and `F_SETFL
+  O_NONBLOCK`, honoured only for registered service descriptors.
+- **Service descriptors** (`darling_service_fd_register/forget/is_service`,
+  `darling_fd_service_lookup`): libkqueue creates eventfds, timerfds, signalfds, inotify and
+  epoll descriptors and kqchan sockets through the `ext/*` shims and the `for-libkqueue.c` RPC
+  helpers; each is moved into the internal range with `darling_internal_fd()` (non-inline now:
+  `F_DUPFD_CLOEXEC 10240` + close low, carrying the service bit to the new number) and registered
+  as a service descriptor. `read`/`write`/`recv`/`send` and the two `fcntl` calls above accept a
+  registered service descriptor as-is; nothing else about it is visible or reachable by number.
+  The bit is cleared by `close_internal()` and `close()`.
+- **Enumeration**: `darling_fd_entry_hidden(dirfd, name)` hides numeric entries >= 10240 only
+  when `darling_fd_dir_lists_descriptors(dirfd)` says `dirfd` is an fd listing directory
+  (resolved via `readlink /proc/self/fd/<dirfd>`: `/proc/<id>/fd`, `.../task/<id>/fd`, `/dev/fd`).
+  Applied in `getdirentries`/`getdirentries64` (a batch containing only hidden entries is not
+  the end of the directory), `getattrlistbulk` and `getattrlist_generic`; `proc_pidlistfds` skips
+  internal pids/fds; `proc_pidfdinfo`/`proc_pidfdpath` return EBADF for an internal number.
+- **Path lookups of internal numbers**: `vch_hides_internal_fd()` in `vchroot_userspace.c`
+  rejects after resolution any `/dev/fd/<n>`, `/proc/<id>/fd/<n>` or `/proc/<id>/fdinfo/<n>` with
+  `n >= 10240` with `ENOENT`, on both the fast path and the component walk, before the procfs
+  magic link is followed — so `stat`/`open`/`readlink`/`fstatat` of a guessed internal number
+  fail as on Darwin (ENOENT), while enumerating `/dev/fd` still works.
+- **Inheritance / spawn**: mldr opens the RPC socket, lifetime watch and prefix descriptors with
+  close-on-exec (already the case; `socket_bitmap` now starts at 10240); `darling_internal_fd`
+  uses `F_DUPFD_CLOEXEC`; `posix_spawn` skips internal numbers in its `CLOEXEC_DEFAULT` sweep, rejects
+  `PSFA_CLOSE` of an internal number with EBADF, and `PSFA_DUP2`/`PSFA_INHERIT` go through
+  `sys_dup2`/`sys_fcntl` (EBADF for internal numbers). `cmsg.c` rejects `SCM_RIGHTS` carrying an
+  internal-range number (EBADF) so a program cannot send one to another process.
+  `execve` keeps the lifetime pipe and passes `__mldr_nofile` as before.
+- **mldr / `darling` superproject**: `socket_bitmap` stops at `OPEN_MAX` (10240) and never falls
+  back to a low number when its range is full (`socket_bitmap.h`/`.c`); the lifetime watch
+  fails (no low-number fallback); `__mldr_hide_fd` closes instead of leaving a descriptor low;
+  the vchroot prefix moves from `VCH_HIGH_FD 1000` to `DARLING_INTERNAL_FD_BASE` (10240).
+  `tests/mldr/socket_bitmap.c` extends the host test (base at OPEN_MAX, no low fallback).
+
+`/dev/fd` remains the host `/proc/self/fd`; the guest sees the program range only, dense from 0.
+Internal descriptors at 10240+ still exist in the host table but are not the program's: lookup,
+duplication, closing, inheritance, enumeration and path access all refuse them.
+
+### 2.2 Limits of the mechanism / explicit non-goals
+
+- `darling`'s own descriptors above 10240 occupy real host fd numbers; a program that genuinely
+  holds 10240 descriptors and then allocates more gets `EMFILE` (Linux allocates at 10240+ and
+  `nofile_limit_check_new` closes it) — matching Darwin, where the soft limit is 10240.
+- A program can still call `setrlimit(RLIMIT_NOFILE)` up to `OPEN_MAX` (10240) — Darwin caps the
+  soft limit at `OPEN_MAX` for normal processes; the internal range starts at that cap.
+- `close_range` from the program cannot reach 10240+ (syscall not emulated / bounded at
+  `getdtablesize` by the probe's close loop).
+- Received `SCM_RIGHTS` descriptors are still allocated by the kernel at the lowest free host
+  number; if the host ever allocated one in 10240..16383 (only possible when the program holds
+  all 10240 numbers), the program would receive a number `darling_fd_lookup` refuses. Recorded
+  as a follow-up (the receive path would have to truncate the message like Darwin).
+
+## 3. Fork branches
+
+- `laputa-systems/darling-xnu` branch `fix/f4-16-fd-isolation-v2`:
+  `bd3d1ab17a7941979b5ac6e50e2629c10bd19842` — based on `039e0176` (F4-17's RLIMIT_DATA
+  emulation rework, `fix/f4-17-rlimit`); 84 files, +917/-155. (An earlier copy
+  `fix/f4-16-fd-isolation` 64bdbe7c sits on the superseded `4c4b4cf2` base and was built as
+  artifact `b03fdc3ff`.)
+- `laputa-systems/darling` branch `fix/f4-16-fd-isolation-v2`:
+  `fd89251eb9355eb9343f86802004089ca1c4e061` — based on the combined candidate `9ca854f33c`
+  (F4-17 RLIMIT_DATA + F4-15 dyld pin); pins `src/external/xnu` to `bd3d1ab17a79`; mldr changes
+  + host test (`tests/mldr/socket_bitmap.c`, host run `socket_bitmap: OK`). Earlier copy
+  `fix/f4-16-fd-isolation` `b03fdc3ff` on `master ccab82973` pins 64bdbe7c.
+- Not merged to master — the coordinator/captain merges and pins.
+
+## 4. Tests
+
+- `qualification/repro/fd_isolation.c` (new, workflow `f4-repro.yml`, both runners): counts
+  `/dev/fd` and `/proc/self/fd` at startup and requires a dense listing from 0 with no internal
+  number; guesses internal numbers (1000–1002, 1023, 1024, 4096, 9999, 10239, 10240, 10241,
+  10242, 12288, 16382–16384, 20000, 32767) and checks `fcntl(F_GETFD)`, `dup`, `fstat`,
+  `stat("/dev/fd/n")`, `open("/dev/fd/n")`, `readlink("/dev/fd/n")`, `stat("/proc/self/fd/n")`
+  and (in a forked child) `close`; `F_DUPFD`/`F_DUPFD_CLOEXEC` with low minima and at/above
+  OPEN_MAX (EINVAL); `F_DUPFD` fill to 128 dense; `POSIX_SPAWN_CLOEXEC_DEFAULT` child lists only
+  program descriptors, `/bin/sh` does not see `/dev/fd/<raw>` in the xsh high-raw pattern, and
+  internal-range spawn file actions fail EBADF; a close loop over 3..`getdtablesize()` leaves a
+  pthread and a spawn working; a pthread round does not change the `/dev/fd` count.
+- Existing xsh probes (workflow `f4-flake-probe.yml`): `lib_descriptors` (oxish-client
+  `descriptors::connections_that_fail_or_close_release_their_descriptors`) and `lib_unlisted`
+  (xsh `spawn_closes_unlisted_descriptors`), repeat 30 both runners, on the new fork runtime.
+- Frozen qualification cases (`f4-qualify.yml`, both runners, captain dispatch): `xsh.suite.crate.xsht.v1`,
+  `xsh.suite.crate.oxish-client.v1`, `xsh.suite.crate.xsh.v1`, `xsh.suite.scripts.stdlib.v1`.
+
+## 5. Evidence
+
+Baseline (pinned runtime, pre-fix): run
+[52542442805](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52542442805)
+(`f4-repro.yml -f repro=fd_isolation -f timeout=120` on `feat/f4-16-fd-isolation`, both runners):
+26 failures — startup `/dev/fd` = `0,1,2,1000,1001,1002,16382,16383`; `/proc/self/fd` the same;
+guesses 1000, 1001, 1002, 16382, 16383 live (`F_GETFD=1`, `dup=3`, `fstat=0`, `/dev/fd/n` opens
+and readlinks); close-guess 1000/1001/16382/16383 not EBADF; `F_DUPFD(min>=10240)=min` instead
+of EINVAL; spawned child `/dev/fd` lists the internal descriptors; after allocation `/dev/fd`
+not dense. Earlier probe evidence: `lib_descriptors` 10/15 (24.04) and 6/15 (26.04) fail;
+`fd_helper_probe` child `/dev/fd` = `0,1,2,1000,1001,1002,16382,16383` (F4-14 §2.3/§2.4, run
+52519342465).
+
+Fork build (incremental over `ccab82973`, run 52532457213): run
+[52544176315](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52544176315)
+(`build_targets=src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all`) → success,
+artifact `darling-runtime-arm64-b03fdc3ff1e270161b8ef30810fe7308d12dbfd7` (darling
+`b03fdc3ff`, xnu `64bdbe7c`). The rebased pair `fd89251eb` / `bd3d1ab1` needs its own build.
+
+After-fix probe, repeat xsh probes, and frozen gate: PENDING_AFTER.
+
+## 6. Status
+
+In progress (lane F4-16).

@@ -240,9 +240,10 @@ a full clean rebuild + pin promotion stay with the coordinator/owner.
 
 ## 5. Remaining unknowns / next probes
 
-- §2.3/§2.4 fork fix: hide Darling's internal descriptors (vchroot prefix fds 1000–1002, lifetime
-  watch 16382, per-thread RPC sockets 16383↓) from guest `/proc/self/fd` / `/dev/fd` (or place
-  them outside the guest's listing); then `lib_descriptors` and `lib_unlisted` repeat ≥30.
+- §2.3/§2.4 fork fix: **in progress in lane F4-16** (`F4-16-descriptor-isolation.md`) — split the
+  descriptor namespace at OPEN_MAX (program `0..10239`, Darling internal `10240..16383`), translate
+  and refuse internal numbers on every fd-taking/creating syscall entry, hide them from `/dev/fd`
+  and `/proc/<pid>/fd` listings and lookups; then `lib_descriptors` and `lib_unlisted` repeat ≥30.
 - §2.5 journal SIGSEGV: gdb backtrace on the 24.04 crash (`lib_journal` repeat 60 with spin/gdb
   watcher); suspect compat exfat `renameatx_np` routing.
 - §2.6 signal_storm stall: sampler + gdb on the stalled scenario.
