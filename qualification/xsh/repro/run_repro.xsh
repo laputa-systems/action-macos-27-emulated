@@ -727,9 +727,12 @@ proc scenario_sigdiag(ctx: Context) -> Result[ScenarioResult, Error] {
     let done = marker in out.stdout
     var ok = out.rc == 0 and done
     if mode == "spawncheck" {
-      let want_plain = "CHILDDISP plain PIPE=default HUP=ignore" in out.stdout
+      # plain: the compat replay carries SIG_IGN (execenv's mask includes
+      # SIGPIPE); SETSIGDEF{SIGPIPE}: the runtime resets it in the child;
+      # SETSIGDEF{SIGHUP}: HUP resets while SIGPIPE stays replayed.
+      let want_plain = "CHILDDISP plain PIPE=ignore HUP=ignore" in out.stdout
       let want_pipe = "CHILDDISP defpipe PIPE=default HUP=ignore" in out.stdout
-      let want_hup = "CHILDDISP defhup PIPE=default HUP=default" in out.stdout
+      let want_hup = "CHILDDISP defhup PIPE=ignore HUP=default" in out.stdout
       assertions += [f"  spawncheck: plain={want_plain} defpipe={want_pipe} defhup={want_hup}"]
       if !(want_plain and want_pipe and want_hup) {
         ok = false
@@ -779,9 +782,14 @@ proc sigdiag_gdbwatch(ctx: Context, diag: Path) -> Result[GdbwatchResult, Error]
   let bin = fp"{case_dir}/bin/sigdiag"
   var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", bin.display(), "qualification/xsh/repro/sigdiag.c"]
   run @build
-  let addr_path = fp"{case_dir}/addr"
-  let go_path = fp"{case_dir}/go"
-  let ready_path = fp"{case_dir}/ready"
+  # Handshake files stay outside case_dir: the loader fails the run when
+  # anything inside the fixture directory changes.
+  let hs_dir = p"/tmp/f4-01/repro/sigdiag/gdbwatch-hs"
+  hs_dir.remove()?
+  hs_dir.mkdir()?
+  let addr_path = fp"{hs_dir}/addr"
+  let go_path = fp"{hs_dir}/go"
+  let ready_path = fp"{hs_dir}/ready"
   addr_path.write("")?
   go_path.write("")?
   ready_path.write("")?
