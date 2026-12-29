@@ -166,10 +166,10 @@ Final pair, based on the combined candidate (`fix/f4-18-combined-v3` 6bbcd644: F
 RLIMIT_DATA rework with the maps hex-parse fix, F4-15 dyld pin 426d5164):
 
 - `laputa-systems/darling-xnu` branch `fix/f4-16-fd-isolation-v3`:
-  `7cd8c4c2966ce5328c474e4a539d9a746b2bd69c` — based on `2d072333` (86 files, +1016/-143).
+  `4be89a63a2925e8f6d796edbe89f0352e28c6608` — based on `2d072333` (86 files, +1016/-143).
 - `laputa-systems/darling` branch `fix/f4-16-fd-isolation-v3`:
-  `38209c3ed24a9a5f4faf177692d4e3221314f44a` — based on `6bbcd644`; pins `src/external/xnu`
-  to `7cd8c4c2966c`; mldr changes + host test (`tests/mldr/socket_bitmap.c`, host run
+  `5714532e039de1593dd2e448ab59e0ef8472dcb5` — based on `6bbcd644`; pins `src/external/xnu`
+  to `4be89a63a292`; mldr changes + host test (`tests/mldr/socket_bitmap.c`, host run
   `socket_bitmap: OK`); `src/CMakeLists.txt` + `src/libkqueue_ppoll.h` for libkqueue's `ppoll`
   (below).
 - Superseded copies (kept): `fix/f4-16-fd-isolation-v2` xnu `0ede4a12` / darling `a6c2130d` on
@@ -243,8 +243,8 @@ stale-libkqueue hang).
 
 Fork build of the final v3 pair (incremental over the combined candidate 6bbcd644, run
 52556349166): run
-[52560757950](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52560757950)
-(fork `38209c3ed24a`) with `build_targets='src/startup/mldr/all
+[PENDING_V3_RUN](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/PENDING_V3_RUN)
+(fork `5714532e039d`) with `build_targets='src/startup/mldr/all
 src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all'` → PENDING_V3_BUILD.
 
 After-fix probe, repeat xsh probes, and frozen gate: PENDING_AFTER.
