@@ -432,7 +432,7 @@ proc scenario_spawn_storm(ctx: Context) -> Result[ScenarioResult, Error] {
   var guest_argv: List[Str] = [
     "./bin/spawn_probe",
     guest_path(fp"{case_dir}/bin/xsht"),
-    "6",
+    "30",
     "8",
     "2000",
   ]
