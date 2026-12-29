@@ -711,7 +711,7 @@ proc scenario_sigdiag(ctx: Context) -> Result[ScenarioResult, Error] {
   diag.mkdir()?
   var assertions: List[Str] = []
   var all_ok = true
-  for mode in ["nowrite", "latewrite", "defpipe", "cow", "directwatch"] {
+  for mode in ["nowrite", "latewrite", "defpipe", "cow", "directwatch", "spawncheck"] {
     let case_dir = fp"/tmp/f4-01/repro/sigdiag/{mode}"
     case_dir.remove()?
     fp"{case_dir}/bin".mkdir()?
@@ -725,12 +725,26 @@ proc scenario_sigdiag(ctx: Context) -> Result[ScenarioResult, Error] {
     fp"{diag}/{mode}.stderr".write(out.stderr)?
     let marker = f"sigdiag {mode} "
     let done = marker in out.stdout
-    let ok = out.rc == 0 and done
+    var ok = out.rc == 0 and done
+    if mode == "spawncheck" {
+      let want_plain = "CHILDDISP plain PIPE=default HUP=ignore" in out.stdout
+      let want_pipe = "CHILDDISP defpipe PIPE=default HUP=ignore" in out.stdout
+      let want_hup = "CHILDDISP defhup PIPE=default HUP=default" in out.stdout
+      assertions += [f"  spawncheck: plain={want_plain} defpipe={want_pipe} defhup={want_hup}"]
+      if !(want_plain and want_pipe and want_hup) {
+        ok = false
+      }
+    }
     if !ok {
       all_ok = false
     }
     assertions += [f"mode={mode} rc={out.rc} timed_out={out.timed_out} done={done} ok={ok}"]
     if !ok {
+      for line in out.stdout.lines() {
+        if "CHILDDISP" in line or "sigdiag " in line {
+          assertions += [f"  {mode}: {line.trim()}"]
+        }
+      }
       for line in out.stderr.lines() {
         if "STATUS " in line or "WATCH" in line or "LATEWRITE" in line or "DISPOSITION" in line or "SPAWN" in line or "COW-CHANGE" in line or "SLOT" in line {
           assertions += [f"  {mode}: {line.trim()}"]

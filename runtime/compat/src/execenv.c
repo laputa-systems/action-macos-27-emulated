@@ -379,34 +379,6 @@ int execvp(const char *file, char *const argv[]) {
     return compat_colon_exec(file, argv, environment);
 }
 
-static volatile int compat_spawn_lock;
-static volatile pid_t compat_spawn_lock_owner;
-
-static void compat_spawn_lock_acquire(void) {
-    pid_t self = getpid();
-    for (;;) {
-        if (__atomic_exchange_n(&compat_spawn_lock, 1, __ATOMIC_ACQUIRE) == 0) {
-            compat_spawn_lock_owner = self;
-            return;
-        }
-        if (compat_spawn_lock_owner != self) {
-            compat_spawn_lock_owner = self;
-            return;
-        }
-        sched_yield();
-    }
-}
-
-static void compat_spawn_lock_release(void) {
-    compat_spawn_lock_owner = 0;
-    __atomic_store_n(&compat_spawn_lock, 0, __ATOMIC_RELEASE);
-}
-
-struct compat_saved_action {
-    int signo;
-    struct sigaction action;
-};
-
 static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const char *path,
                                const posix_spawn_file_actions_t *file_actions,
                                const posix_spawnattr_t *attr, char *const argv[],
@@ -430,25 +402,16 @@ static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const cha
         }
     }
     uint64_t ignored = compat_ignored_dispositions();
-    struct compat_saved_action saved[64];
-    int saved_count = 0;
     if (has_defaults) {
+        /* The runtime resets the signals named in POSIX_SPAWN_SETSIGDEF in the
+           spawned child (sys_posix_spawn runs work in the fork child). Only keep
+           the compat replay from restoring SIG_IGN for them; the caller's own
+           dispositions must stay untouched: a thread writing to a broken pipe
+           while a spawn is in flight would otherwise die from the temporary
+           SIG_DFL (the compat library runs in every guest process). */
         for (int signo = 1; signo < 64; signo++) {
-            if (sigismember(&defaults, signo) != 1)
-                continue;
-            ignored &= ~(1ULL << (unsigned)signo);
-            if (signo == SIGKILL || signo == SIGSTOP)
-                continue;
-            compat_sigaction_fn query = compat_real_sigaction();
-            struct sigaction current;
-            memset(&current, 0, sizeof current);
-            if (query == NULL || query(signo, NULL, &current) != 0)
-                continue;
-            if ((uintptr_t)current.sa_sigaction == (uintptr_t)SIG_DFL)
-                continue;
-            saved[saved_count].signo = signo;
-            saved[saved_count].action = current;
-            saved_count++;
+            if (sigismember(&defaults, signo) == 1)
+                ignored &= ~(1ULL << (unsigned)signo);
         }
     }
     uint64_t blocked = 0;
@@ -496,24 +459,7 @@ static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const cha
                 (posix_spawn_file_actions_t *)effective_actions, sync_pipe[1]);
     }
 
-    if (saved_count > 0)
-        compat_spawn_lock_acquire();
-    for (int index = 0; index < saved_count; index++) {
-        struct sigaction dfl;
-        memset(&dfl, 0, sizeof dfl);
-        dfl.sa_handler = SIG_DFL;
-        sigemptyset(&dfl.sa_mask);
-        compat_sigaction_fn apply = compat_real_sigaction();
-        if (apply != NULL)
-            (void)apply(saved[index].signo, &dfl, NULL);
-    }
     int result = real(pid, path, effective_actions, attr, argv, environment);
-    compat_sigaction_fn apply = compat_real_sigaction();
-    for (int index = saved_count - 1; index >= 0; index--)
-        if (apply != NULL)
-            (void)apply(saved[index].signo, &saved[index].action, NULL);
-    if (saved_count > 0)
-        compat_spawn_lock_release();
     if (temporary_actions_live)
         posix_spawn_file_actions_destroy(&temporary_actions);
 
