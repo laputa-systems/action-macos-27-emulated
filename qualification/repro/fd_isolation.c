@@ -37,6 +37,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
@@ -183,7 +184,45 @@ static int spawn_capture(const char *path, char *const argv[],
         return -1000 - rc;
     }
     size_t used = 0;
+    bool timed_out = false;
     for (;;) {
+        struct pollfd pfd;
+        pfd.fd = pipe_fds[0];
+        pfd.events = POLLIN;
+        pfd.revents = 0;
+        int wait_ms = 15000;
+        int pr = poll(&pfd, 1, wait_ms);
+        if (pr == 0 || (pr < 0 && errno != EINTR)) {
+            if (pr == 0) {
+                timed_out = true;
+                char stat_path[64];
+                snprintf(stat_path, sizeof stat_path, "/proc/%d/stat", (int) pid);
+                char state_buf[512];
+                ssize_t sb = readlink(stat_path, state_buf, sizeof state_buf - 1);
+                printf("spawn_capture: timeout pid=%d stat=%.*s\n", (int) pid,
+                       sb > 0 ? (int) sb : 0, sb > 0 ? state_buf : "");
+                int alive = (kill(pid, 0) == 0);
+                printf("spawn_capture: timeout pid=%d alive=%d\n", (int) pid, alive);
+                char fd_dir[64];
+                snprintf(fd_dir, sizeof fd_dir, "/proc/%d/fd", (int) pid);
+                DIR *cd = opendir(fd_dir);
+                if (cd != NULL) {
+                    struct dirent *ce;
+                    while ((ce = readdir(cd)) != NULL) {
+                        if (ce->d_name[0] == '.') continue;
+                        char link_path[128], target[256];
+                        snprintf(link_path, sizeof link_path, "/proc/%d/fd/%s", (int) pid, ce->d_name);
+                        ssize_t tl = readlink(link_path, target, sizeof target - 1);
+                        if (tl > 0) target[tl] = '\0';
+                        printf("spawn_capture: timeout child-fd %s -> %s\n", ce->d_name, tl > 0 ? target : "?");
+                    }
+                    closedir(cd);
+                }
+                kill(pid, SIGKILL);
+            }
+            break;
+        }
+        if (pr < 0) continue;
         char chunk[1024];
         ssize_t got = read(pipe_fds[0], chunk, sizeof chunk);
         if (got <= 0) break;
@@ -195,10 +234,11 @@ static int spawn_capture(const char *path, char *const argv[],
         }
     }
     close(pipe_fds[0]);
-    printf("spawn_capture: eof pid=%d bytes=%zu\n", (int) pid, used);
+    printf("spawn_capture: eof pid=%d bytes=%zu%s\n", (int) pid, used, timed_out ? " (timeout)" : "");
     if (out != NULL && cap > 0) out[used] = '\0';
     int status = 0;
     if (waitpid(pid, &status, 0) < 0) return -1;
+    if (timed_out) return -2;
     return WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status) + 100);
 }
 
@@ -296,6 +336,53 @@ static void probe_close_guesses_in_child(void) {
               "close-guess %d: %s (status %d)", fd,
               WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "EBADF" : "not EBADF",
               WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status)));
+    }
+}
+
+/* poll() of the program's own descriptor space: an ignored slot (fd = -1) is
+ * left alone (revents 0, not counted), and a guessed internal number is an
+ * invalid descriptor (POLLNVAL, counted) as unreachable as it is for dup(). */
+static void probe_poll_internal(void) {
+    struct pollfd fds[3];
+    memset(fds, 0, sizeof fds);
+    fds[0].fd = -1;
+    fds[0].events = POLLIN;
+    fds[0].revents = 0x7777;
+    fds[1].fd = -1;
+    fds[1].events = POLLOUT;
+    errno = 0;
+    int r = poll(fds, 2, 0);
+    check(r == 0 && fds[0].revents == 0 && fds[1].revents == 0,
+          "poll: ignored entries (fd=-1) revents=0x%x,0x%x count=%d (want 0,0,0)",
+          (unsigned)fds[0].revents, (unsigned)fds[1].revents, r);
+
+    const int guesses_internal[] = { 1000, 1002, 10240, 16382, 16383 };
+    for (size_t i = 0; i < sizeof guesses_internal / sizeof guesses_internal[0]; i++) {
+        int internal = guesses_internal[i];
+        memset(fds, 0, sizeof fds);
+        fds[0].fd = internal;
+        fds[0].events = POLLIN;
+        errno = 0;
+        r = poll(fds, 1, 0);
+        check(r == 1 && fds[0].fd == internal && (fds[0].revents & POLLNVAL) != 0,
+              "poll: internal %d revents=0x%x count=%d (want POLLNVAL only)",
+              internal, (unsigned)fds[0].revents, r);
+    }
+
+    int pipe_fds[2];
+    if (pipe(pipe_fds) == 0) {
+        memset(fds, 0, sizeof fds);
+        fds[0].fd = pipe_fds[0];
+        fds[0].events = POLLIN;
+        fds[1].fd = -1;
+        fds[1].events = POLLIN;
+        errno = 0;
+        r = poll(fds, 2, 0);
+        check(r == 0 && fds[0].revents == 0 && fds[1].revents == 0,
+              "poll: empty pipe with ignored entry count=%d revents=0x%x,0x%x",
+              r, (unsigned)fds[0].revents, (unsigned)fds[1].revents);
+        close(pipe_fds[0]);
+        close(pipe_fds[1]);
     }
 }
 
@@ -657,6 +744,7 @@ int main(int argc, char **argv) {
 
     probe_lookup_guesses();
     probe_close_guesses_in_child();
+    probe_poll_internal();
     probe_dupfd();
 
     /* Listing still dense after the allocation probes (they close what they
