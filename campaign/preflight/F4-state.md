@@ -218,3 +218,18 @@ rebuilt on incremental builds and its hires kevent wait uses a ppoll ext. Probe:
 `qualification/repro/fd_isolation.c` (baseline run 52542442805 fails 26 checks); freeze gate on
 `xsh.suite.crate.{xsht,oxish-client,xsh}.v1`, `xsh.suite.scripts.stdlib.v1` pending the fork pin
 and both-runner qualification.
+
+Regression found and fixed (v4 candidate `a0ed8616`, build 52580872159, failed the broad gate
+52584015590): the rebuilt dyld exposed an interaction with the `RLIMIT_NOFILE` clamp — libkqueue
+sized its kqueue map (`kqmap`) from `getrlimit(RLIMIT_NOFILE).rlim_max`, now clamped to
+`OPEN_MAX` (10240), so the internal libdispatch kqueue number (>= 10240) failed
+`map_insert` and `___darling_kqueue_internal()` returned -1; libdispatch's `__dispatch_kq_create`
+hit its `brk #1` and every daemon died at startup (see doc §7). Fix: `laputa-systems/darling-libkqueue`
+(new fork) `fix/f4-16-kqmap-internal` `55e313da5a84` (`get_fd_limit()` 65536 under `DARLING`),
+pinned by `laputa-systems/darling` `fix/f4-16-isolation-v5` `2080dd081264` (on `a0ed8616`).
+Build 52619928820 on `2080dd081264`: container `/bin/sh` exit 0 (5/5, 7–10 s), 0
+exception_triage_thread(6 in the debug log, `fd_isolation` probe 81 PASS / 0 FAIL. Campaign
+main PR #61 (`05dc56a64`) adds the libkqueue fork URL map, the XSH submodule fetch entry point
+(`tools/runtime/fetch_submodules.xsh`) and the libkqueue->libsystem_kernel relink target.
+Promotion candidate remains `1d11e306`; F4-16 v5 rebases on the promoted fork master, then the
+both-runner gate.
