@@ -12,7 +12,7 @@ the default-action matrix run **52506803414** at main `792eb44645b4` (default ru
 | guest `pgrep` | `xsh.suite.scripts.top.v1::tests/xsh/process-failure-ownership.xsh::test_{early_consumer_exit,partial_input_and_output,repeated_failed_spawns}_leave_no_children_or_descriptors` | suite runner environment (fixable) |
 | guest `git` | `xsh.suite.scripts.top.v1::tests/xsh/checker-modules.xsh::test_imported_process_body_facts_reach_compact_lowering` | suite runner environment (fixable) |
 | exec-format error | `xsh.suite.scripts.top.v1::tests/xsh/run.xsh::test_run_targets_that_cannot_execute_fail_with_distinct_kinds` | upstream Darling `execve` extension (policy) |
-| small main stack | `xsh.suite.scripts.top.v1::tests/xsh/small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit` | diagnosis under way |
+| small main stack | `xsh.suite.scripts.top.v1::tests/xsh/small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit` | Darling small-stack segfault (diagnosed; open fork item) |
 | per-user process population | `usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process` | image/session policy |
 | host provisioning | `usr.suite.sync_fresh_home.v1` (5 failed tasks) | owner/policy (F4-08) |
 
@@ -78,6 +78,15 @@ Evidence:
   Darwin; 279 crates extracted).
 - fork runtime integration at run **52520525784** (before the warm-up and smoke fixes) showed
   the offline `adler2` error; the next run on the branch with the warm-up is recorded below.
+
+Folded implementation: fleet policy rejects new script files under `qualification/`
+(sh or Python), so the staging and the diagnostic are modes of the existing `run_suite.py`
+(`--stage-guest-tools`, `--guest-tools-smoke`), called by `candidate_run.sh`. Smoke run
+**52539777865** at branch `ac6d642` (default runtime `d2607f7e`, 26.04) confirms the folded
+path: `staged guest tools in /tmp/f4-01/tools: cargo git pgrep python3 rustc`, `git_rc=0`,
+`cargo_version_rc=0`, `pgrep_child=... listed=[child awk]`, `ulimit_xsh_script_rc=0`,
+`ulimit_nested_rc=139` (see 4.4), and `python_version_rc=139` on the default runtime (the dyld
+fix is only in the fork pin, §3).
 
 ## 3. Guest `python3` — CPython 3.15.1 segfaults in the guest
 
@@ -205,7 +214,13 @@ owner/policy list (`F4-08-usr-sync-gaps.md`); not fixable in the F4-15 suite run
 
 Filtered run **52519777075**: fails `assertion failed: out.status.ok` with empty stderr: the
 test runs `/bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack <xsh> <script>` with
-a 40-deep `1 + (…)` nested script and a cold `XDG_CACHE_HOME`. Smoke run **52534180011** (default
-runtime, branch `c7b8154`) shows `ulimit -S -s 256` works in the guest and `xsh --version` and a
-trivial script run under it (rc 0). The nested-script probe is `run_suite.py --guest-tools-smoke` (diagnostic, called with
-`XSH_SUITE_EXTRA_ARGS=diag:all`); the result is recorded below.
+a 40-deep `1 + (...)`) nested script and a cold `XDG_CACHE_HOME`.
+Smoke run **52534180011** (default runtime, branch `c7b8154`) shows `ulimit -S -s 256` works in
+the guest and `xsh --version` and a trivial script run under it (rc 0). Smoke run **52537881431**
+(branch `46c9f09`) runs the frozen script shape (40 nested parens, cold `XDG_CACHE_HOME`) under
+`ulimit -S -s 256`: **`Segmentation fault: 11 (core dumped)`, rc 139** — the guest stack overflow
+is the failure (`out.status.ok` false with empty stderr because the shell reports the signal on
+stderr but the xsh run captures it). On the macOS oracle the same script prepares inside the
+256 KB stack limit. This is a Darling main-thread stack (growth up to `RLIMIT_STACK`, or xsh's
+small-stack preparation) behaviour under a small stack limit, not an environment gap; **open
+item for a fork/xnu fix** (reproducer: the smoke probe `ulimit_nested_rc=139`).
