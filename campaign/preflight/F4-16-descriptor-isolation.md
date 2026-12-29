@@ -90,6 +90,16 @@ syscall entry goes through them (84 files, no per-syscall ad-hoc filters):
   kqueue, shm_open, route/bpf/kernel-control/internal sockets). A program therefore never
   receives an internal number from allocation or duplication; at its limit it gets Darwin's
   `EMFILE`/`EINVAL`/`EBADF`.
+- **libkqueue's hires kevent wait** (`linux_kevent_wait_hires`, sub-millisecond timeout):
+  libkqueue waits on its epoll descriptor with `pselect(epfd + 1, &fds)` built from a Darwin
+  `fd_set` (1024 bits), which cannot hold an internal number — `FD_SET(10240)` writes past the
+  set and `pselect` rejects `nfds > 1024`. The fork adds a `ppoll` ext symbol in
+  `libsystem_kernel` (`ext/ppoll.c`: Linux `ppoll` on a `pollfd` array, internal service
+  descriptors allowed, other internal numbers `POLLNVAL`), and the `darling` superproject
+  compiles libkqueue with `HAVE_DECL_PPOLL=1` plus a force-included declaration
+  (`src/libkqueue_ppoll.h`, `src/CMakeLists.txt`), so the hires wait polls the epoll descriptor
+  with a nanosecond timeout instead of an `fd_set`. (`poll()` itself keeps rejecting every
+  internal number for programs; `DARLING_SELECT_FD_SETSIZE` = 1024 is Darwin's `FD_SETSIZE`.)
 - **kevent idents**: libkqueue duplicates a watched descriptor (the ident of an `EVFILT_READ`/
   `EVFILT_WRITE`/`EVFILT_VNODE` knote) through `_dup_4libkqueue()` with a raw host `dup`; that
   shim refuses an internal-range ident with `EBADF`, so a program cannot register a knote on a
@@ -156,11 +166,12 @@ Final pair, based on the combined candidate (`fix/f4-18-combined-v3` 6bbcd644: F
 RLIMIT_DATA rework with the maps hex-parse fix, F4-15 dyld pin 426d5164):
 
 - `laputa-systems/darling-xnu` branch `fix/f4-16-fd-isolation-v3`:
-  `053d75641619cb562ad72c6a0b74c805e1b27a1c` — based on `2d072333` (85 files, +915/-143).
+  `7cd8c4c2966ce5328c474e4a539d9a746b2bd69c` — based on `2d072333` (86 files, +1016/-143).
 - `laputa-systems/darling` branch `fix/f4-16-fd-isolation-v3`:
-  `bffd1b5703374e9594abc09d0a5c2aaef1465ad8` — based on `6bbcd644`; pins `src/external/xnu`
-  to `053d75641619`; mldr changes + host test (`tests/mldr/socket_bitmap.c`, host run
-  `socket_bitmap: OK`).
+  `38209c3ed24a9a5f4faf177692d4e3221314f44a` — based on `6bbcd644`; pins `src/external/xnu`
+  to `7cd8c4c2966c`; mldr changes + host test (`tests/mldr/socket_bitmap.c`, host run
+  `socket_bitmap: OK`); `src/CMakeLists.txt` + `src/libkqueue_ppoll.h` for libkqueue's `ppoll`
+  (below).
 - Superseded copies (kept): `fix/f4-16-fd-isolation-v2` xnu `0ede4a12` / darling `a6c2130d` on
   039e0176 / 9ca854f33c; and the original `fix/f4-16-fd-isolation` xnu `64bdbe7c` / darling
   `b03fdc3ff` on `4c4b4cf2` / `ccab82973`.
@@ -232,9 +243,9 @@ stale-libkqueue hang).
 
 Fork build of the final v3 pair (incremental over the combined candidate 6bbcd644, run
 52556349166): run
-[52559414807](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52559414807)
-with `build_targets='src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all
-src/external/libkqueue/all'` → PENDING_V3_BUILD.
+[52560757950](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52560757950)
+(fork `38209c3ed24a`) with `build_targets='src/startup/mldr/all
+src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all'` → PENDING_V3_BUILD.
 
 After-fix probe, repeat xsh probes, and frozen gate: PENDING_AFTER.
 
