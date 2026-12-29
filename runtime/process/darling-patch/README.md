@@ -298,7 +298,13 @@ or sleeping (0004's `pth_run_state` part dropped). See
   `ccab82973e`/`9ca854f33c` — superseded) and `fix/fifo-poll-hangup-v2`
   `977c034bec9b6db2a1496165a7315d0ac1efaf57` (on `4be89a63`, the F4-16 internal-fd pin),
   pinned in `laputa-systems/darling` branch `fix/fifo-poll-hangup-v2`
-  `a61117845bf501dd9bd9ad5b3b98e5621def7049` (parent `5714532e`, F4-16 v3b).
+  `a61117845bf501dd9bd9ad5b3b98e5621def7049` (parent `5714532e`, F4-16 v3b) — and the
+  promotion candidate `fix/fifo-poll-hangup-v3`
+  `8cbf1be3b039807a0deb3b9eda2984d8d3c056a0` (same `poll.c` on `2d072333`, the healthy
+  combined-v3 base), pinned in `laputa-systems/darling` branch `fix/fifo-poll-hangup-v3`
+  `1d11e30663db9759d31e03bb5a6778a13a9ba4df` (parent `6bbcd644`), built as discriminator
+  build run 52615621831 (baseline `52556349166`; overlay `libsystem_kernel.dylib` only, dyld
+  untouched).
 - **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::unix::
   unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness` fails with
   `unix-wait-pid1-event: wake descriptor is closed or has a terminal condition`
