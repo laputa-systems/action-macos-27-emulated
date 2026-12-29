@@ -23,19 +23,34 @@ static int do_map(const char *tag, unsigned long long len) {
     }
     return p != MAP_FAILED;
 }
+static void maps_between(unsigned long long lo, unsigned long long hi) {
+    FILE *f = fopen("/proc/self/maps", "r");
+    if (!f) return;
+    char line[512];
+    while (fgets(line, sizeof line, f)) {
+        unsigned long long a = 0, b = 0;
+        if (sscanf(line, "%llx-%llx", &a, &b) == 2 && b > lo && a < hi) printf("hit %s", line);
+    }
+    fclose(f);
+}
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
+    printf("unlimited vmsize=%llu\n", vmsize());
+    do_map("u3", 3ULL * GIB);
+    do_map("u6", 6ULL * GIB);
+    do_map("u9", 9ULL * GIB);
+    do_map("u12", 12ULL * GIB);
+    do_map("u15", 15ULL * GIB);
+    do_map("u20", 20ULL * GIB);
     unsigned long long v = vmsize();
-    unsigned long long lim = ((v + 16383) & ~16383ULL) + 16ULL * GIB;
-    printf("v=%llu lim=%llu\n", v, lim);
+    unsigned long long lim = ((v + 16383) & ~16383ULL) + 20ULL * GIB;
     struct rlimit set = {lim, lim};
     errno = 0; int rc = setrlimit(RLIMIT_DATA, &set);
     printf("set rc=%d errno=%d vmsize=%llu\n", rc, errno, vmsize());
-    do_map("p15first", 15ULL * GIB);
-    do_map("p14", 14ULL * GIB);
-    do_map("p8", 8ULL * GIB);
-    do_map("p15second", 15ULL * GIB);
-    do_map("p1", 1ULL * GIB);
-    printf("end vmsize=%llu\n", vmsize());
+    maps_between(0x500000000ULL, 0x20000000000ULL);
+    do_map("l15", 15ULL * GIB);
+    maps_between(0x500000000ULL, 0x20000000000ULL);
+    do_map("l12", 12ULL * GIB);
+    do_map("l9", 9ULL * GIB);
     return 0;
 }
