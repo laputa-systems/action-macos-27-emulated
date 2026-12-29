@@ -197,16 +197,20 @@ static int spawn_capture(const char *path, char *const argv[],
     return WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status) + 100);
 }
 
-static char *self_path(void) {
+static char *self_path(const char *argv0) {
     static char path[4096];
-    ssize_t len = readlink("/proc/self/exe", path, sizeof path - 1);
-    if (len <= 0) {
-        /* macOS has no /proc; _NSGetExecutablePath lives in dyld.h */
-        return NULL;
+    /* Under Darling /proc/self/exe is the host mldr, not the guest binary:
+     * argv[0] is the path the loader was given for this program. */
+    if (argv0 != NULL && (argv0[0] == '/' || argv0[0] == '.')) {
+        snprintf(path, sizeof path, "%s", argv0);
+        if (access(path, X_OK) == 0) return path;
     }
+    ssize_t len = readlink("/proc/self/exe", path, sizeof path - 1);
+    if (len <= 0) return NULL;
     path[len] = '\0';
     char *cut = strchr(path, '#');
     if (cut != NULL) *cut = '\0';
+    if (access(path, X_OK) != 0) return NULL;
     return path;
 }
 
@@ -500,6 +504,41 @@ static void probe_spawn(const char *self) {
     close(close_me);
 }
 
+/* The xsh flake: in a process with a dense descriptor table the lowest free
+ * number is one Darling once placed an internal descriptor at (1000..1002);
+ * the spawned /bin/sh then finds /dev/fd/<raw> through its own internal
+ * descriptors. */
+static void probe_spawn_high_raw(void) {
+    int held[1200];
+    int n = 0;
+    for (;;) {
+        int fd = dup(0);
+        if (fd < 0) break;
+        if (fd >= 1000) { close(fd); break; }
+        held[n++] = fd;
+    }
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+    printf("high-raw: held=%d sock=%d\n", n, sock);
+    if (sock >= 1000) {
+        fcntl(sock, F_SETFD, 0);
+        char script[128];
+        snprintf(script, sizeof script,
+                 "if test -e /dev/fd/%d; then exit 7; else exit 0; fi", sock);
+        char sh_name[] = "/bin/sh";
+        char sh_dashc[] = "-c";
+        char *sh_argv[] = { sh_name, sh_dashc, script, NULL };
+        char out[256];
+        int sh_err = 0;
+        int st = spawn_capture(sh_name, sh_argv, out, sizeof out, &sh_err);
+        check(st == 0, "high-raw: /bin/sh sees /dev/fd/%d absent (exit %d rc=%d)",
+              sock, st, sh_err);
+    } else {
+        check(false, "high-raw: socket() did not land at 1000 (got %d)", sock);
+    }
+    if (sock >= 0) close(sock);
+    for (int i = 0; i < n; i++) close(held[i]);
+}
+
 static void *thread_round(void *arg) {
     (void)arg;
     int s = socket(AF_INET, SOCK_STREAM, 0);
@@ -609,23 +648,10 @@ int main(int argc, char **argv) {
     check(after_count >= 0 && dense_from_zero(numbers, after_count),
           "after allocation probes /dev/fd is dense 0..%d", after_count - 1);
 
-    char self_buf[4096];
-    char *self = self_path();
-    if (self == NULL) {
-        ssize_t len = readlink("/Volumes/SystemRoot/proc/self/exe", self_buf, sizeof self_buf - 1);
-        if (len > 0) {
-            self_buf[len] = '\0';
-            char *cut = strchr(self_buf, '#');
-            if (cut != NULL) *cut = '\0';
-            self = self_buf;
-        }
-    }
-    if (self != NULL) {
-        probe_spawn(self);
-    } else {
-        /* argv[0] is the guest path of this binary. */
-        probe_spawn(argv[0]);
-    }
+    char *self = self_path(argv[0]);
+    printf("self=%s\n", self != NULL ? self : "(unresolved)");
+    probe_spawn(self != NULL ? self : argv[0]);
+    probe_spawn_high_raw();
     probe_threads();
     probe_close_loop();
 
