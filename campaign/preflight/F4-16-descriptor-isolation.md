@@ -276,10 +276,24 @@ Fork build with `src/external/dyld/all` added: run
 [52567661753](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52567661753)
 (fork `5714532e039d`, xnu `4be89a63a292`, baseline 52556349166/6bbcd644, targets
 `src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all
-src/external/dyld/all`) → success, artifact `darling-runtime-arm64-5714532e039d…`. After-fix
-probe (run 52570341976), repeat xsh flake probes (run 52570356119: `lib_descriptors`,
-`lib_unlisted` ×30 both runners) and the both-runner frozen gate (captain dispatch,
-`fork_runtime_run_id=52567661753`): PENDING_AFTER.
+src/external/dyld/all`) → success, artifact `darling-runtime-arm64-5714532e039d…`. Probe on
+that artifact (run
+[52570341976](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52570341976),
+both runners, timeout 120): **descriptor namespace clean** — `listing startup /dev/fd=0,1,2`
+(and `/proc/self/fd=0,1,2`), dense, no internal descriptor; every guess (1000–1002, 1023, 1024,
+4096, 9999, 10239, 10240–10242, 12288, 16382–16384, 20000, 32767) fails `fcntl(F_GETFD)`/`dup`/
+`fstat`/`stat`/`open`/`readlink`/`/proc/self/fd` and `close` EBADF; `F_DUPFD`/`F_DUPFD_CLOEXEC`
+at or above 10240 EINVAL, low minima in the program range, 128-fill dense; `/dev/fd` dense after
+allocation probes; the spawned child's `/dev/fd` is `0,1,2` dense; spawn rounds 0/1 pass
+(24.04 round 0). The probe then times out inside the remaining spawn round(s) (24.04 round 1,
+26.04 round 2) — the candidate's FIFO poll regression (`7cfcd718` `poll_fifo_fixup`, the
+oxish-client hostile-test failure found in matrix 52562302086; not introduced by this lane's
+change and present on the same base without it). After-fix repeat xsh flake probes (run
+52570356119: `lib_descriptors`, `lib_unlisted` ×30 both runners) and the both-runner frozen gate
+(captain dispatch, `fork_runtime_run_id=52567661753`): **held** until F4-15's narrowed
+`poll_fifo_fixup` lands on top of xnu `4be89a63a292`; this lane's darling pin branch
+(`fix/f4-16-fd-isolation-v3`) will be re-pinned to that xnu commit and the probe + flake probes
++ gate rerun on its artifact. PENDING_AFTER.
 
 ## 6. Status
 
