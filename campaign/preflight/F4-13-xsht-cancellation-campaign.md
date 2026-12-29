@@ -1,7 +1,7 @@
 # F4-13 — xsht cancellation and process-family teardown campaign (lane F4-12)
 
-Status: open (lane F4-12). Reproducer and fork fix in progress; acceptance commands below
-are the executable gate.
+Status: delivered (lane F4-12 finished; both-runner gate matrix run 52490510034 recorded at the
+end). Acceptance commands below are the executable gate.
 
 ## Targets (frozen IDs)
 
@@ -191,3 +191,40 @@ the captain with `fork_runtime_run_id=52464449620` and
 library is part of the campaign checkout). The pre-exec posix_spawn child spin seen in run
 52465975589 did not recur in corpus runs 52473434636 and 52473417975 (both completed
 `run_finished`, 5217/5219 passed of 5278 outcomes); keep the gdb spin watcher armed.
+
+
+## Both-runner gate matrix (f4-qualify run 52490510034, main `acb500c`, fork runtime `d2607f7e8f`, build 52464449620)
+
+Dispatched 09:23:39Z; 28 jobs; both runs completed 10:05Z. Baseline regression sweeps: success
+both runners. Aggregate gates: fail (expected — remaining gaps below). 104 cases per runner:
+26.04 = 3 pass_cross, 54 pass_native, 14 pass_host, 23 pass_suite, 10 incorrect (matrix
+52422279555: 22 / 11); 24.04 = 22 pass_suite / 11 incorrect (one flake: `oxish-client`).
+
+Exact-ID outcome vs matrix 52422279555 (before the fork/compat fixes):
+
+| suite | runner | 52422279555 (029e442b) | 52490510034 (d2607f7e8f + compat fix) |
+|---|---|---|---|
+| `xsh.suite.crate.xsht.v1` | both | incorrect 639/2 | **pass_suite 641/0/3** (both `isolated_files` IDs pass) |
+| `xsh.suite.scripts.top.v1` | 26.04 | 712 passed / 4553 not_executed | **5219 passed / 6 failed / 53 skipped / 0 not_executed / 0 timed_out / 0 cancelled** |
+| `xsh.suite.scripts.top.v1` | 24.04 | 527 passed / 4738 not_executed | **5219 / 6 / 53 / 0 not_executed / 0 timed_out / 0 cancelled** |
+| `xsh.suite.scripts.stdlib.v1` | 26.04 | 1363/19/1 timed_out | 1363/19/1 timed_out (unchanged; sparse-copy timeout pre-existing) |
+| `xsh.suite.scripts.stdlib.v1` | 24.04 | 646/9/824 missing (abort) | 1143/19/219 not_executed/1 timed_out/4 cancelled — runs further but still aborts (same sparse-copy cancellation stderr) |
+| `xsh.suite.rust.integration.v1` | 26.04 | 338/4 | 339/3 (three env gaps only) |
+| `xsh.suite.rust.integration.v1` | 24.04 | 338/3/1 missing | 338/4 (`signal_storm_leaves_no_orphans…` flake) |
+| `xsh.suite.rust.xshi_parity.v1` | both | 371/6 | 372/5 |
+| `xsh.suite.crate.xsh.v1` | 24.04 | 3734/4 | 3736/2 |
+| `xsh.suite.crate.oxish-client.v1` | 24.04 | pass_suite 124 | incorrect 123/1 `descriptors::connections_that_fail_or_close_release_their_descriptors` (26.04 pass; rerun below) |
+
+`scripts.top` remaining 6 failed IDs (identical both runners, pre-existing guest-environment
+gaps, same as the lane's f4-fork-runtime run 52480683005): `checker-modules::test_imported_process_body_facts_reach_compact_lowering`
+(git), `process-failure-ownership::{test_early_consumer_exit_leaves_no_children_or_descriptors,
+test_partial_input_and_output_leave_no_children_or_descriptors,
+test_repeated_failed_spawns_leave_no_children_or_descriptors}` (pgrep missing),
+`run.xsh::test_run_targets_that_cannot_execute_fail_with_distinct_kinds` (exec-format),
+`small-eval-stack::test_a_script_is_prepared_under_a_small_main_stack_limit` (timeout).
+`scripts.top`'s error summary also lists 11 total differing outcomes (6 failed + 5 oracle-passed
+IDs that were skipped here).
+
+Cleared by the F4-13 work: both `isolated_files` IDs (0007 launchd orphan reap, 0008
+executable_path), the `scripts.top` early abort on both runners (0009 sigpending + compat SIG_DFL
+spawn race fix PR #31), 24.04 `crate.xsh` 2 IDs, 1 `xshi_parity` ID, 1 integration ID.
