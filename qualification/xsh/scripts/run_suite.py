@@ -178,7 +178,7 @@ GUEST_SOURCE_ROOT = "/tmp/f4-01/xsh-src"
 GUEST_VISIBLE_HOST_ROOT = "/Volumes/SystemRoot"
 GUEST_TOOLS_ROOT = "/tmp/f4-01/tools"
 GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
-# Cases whose guest run needs the staged Darwin tools (stage_guest_tools.sh):
+# Cases whose guest run needs the staged Darwin tools (stage_guest_tools.py):
 # integration runs `cargo metadata` (libc_hygiene) and `python3` (signal_storm);
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
 # (process-failure-ownership). No other case gets the extra PATH entries.
@@ -215,7 +215,7 @@ def guest_tools_path(guest_tools):
     tools = os.path.abspath(guest_tools or GUEST_TOOLS_ROOT)
     bin_dir = os.path.join(tools, "bin")
     if not os.path.isdir(bin_dir):
-        raise SystemExit("guest tools not staged: missing {} (run stage_guest_tools.sh)".format(bin_dir))
+        raise SystemExit("guest tools not staged: missing {} (run stage_guest_tools.py)".format(bin_dir))
     return guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH
 
 
