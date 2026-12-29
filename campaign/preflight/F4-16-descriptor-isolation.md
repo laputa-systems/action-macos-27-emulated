@@ -77,6 +77,10 @@ syscall entry goes through them (84 files, no per-syscall ad-hoc filters):
   `proc_pidfdinfo`/`proc_pidfdpath`/`proc_pidlistfds`/`proc_rlimit_control`, `fsgetpath`,
   `getdirentries`/`getdirentries64`, `getattrlist`/`getattrlistbulk`/`getattrlistat`, `aio_*`,
   `audit`, `shm_open`/`shm_unlink`, `fileport_makefd`, `openat_dprotected_np` auth fd).
+  `sys_pselect_common` rejects `nfds < 0` or `nfds > 1024` with `EINVAL` (Darwin `FD_SETSIZE`;
+  verified natively on macOS 27 and expected by the fork's `tests/select-unix2003.c`), so a
+  descriptor set cannot name an internal number; `poll` entries naming an internal number are
+  taken out of the kernel's list and reported `POLLNVAL`.
   Path-based syscalls (`stat`/`open`/`openat`/`unlinkat`/`renameat`/...) pass their `dfd` through
   the new check in `vchroot_expand_ex` (`dfd != AT_FDCWD && (dfd < 0 || dfd >= 10240)` → EBADF)
   and `vchroot_fdpath` (`args->fd` internal → EBADF).
@@ -86,6 +90,11 @@ syscall entry goes through them (84 files, no per-syscall ad-hoc filters):
   kqueue, shm_open, route/bpf/kernel-control/internal sockets). A program therefore never
   receives an internal number from allocation or duplication; at its limit it gets Darwin's
   `EMFILE`/`EINVAL`/`EBADF`.
+- **kevent idents**: libkqueue duplicates a watched descriptor (the ident of an `EVFILT_READ`/
+  `EVFILT_WRITE`/`EVFILT_VNODE` knote) through `_dup_4libkqueue()` with a raw host `dup`; that
+  shim refuses an internal-range ident with `EBADF`, so a program cannot register a knote on a
+  guessed internal descriptor. The kqueue argument itself goes through
+  `darling_fd_service_lookup()` (the program's kqueue or libkqueue's own internal one only).
 - **`fcntl`** on an internal number is `EBADF` except the two calls libkqueue (Darwin code inside
   the process) makes on its own backing descriptors: `F_SETFD FD_CLOEXEC` and `F_SETFL
   O_NONBLOCK`, honoured only for registered service descriptors.
@@ -132,8 +141,10 @@ duplication, closing, inheritance, enumeration and path access all refuse them.
   `nofile_limit_check_new` closes it) — matching Darwin, where the soft limit is 10240.
 - A program can still call `setrlimit(RLIMIT_NOFILE)` up to `OPEN_MAX` (10240) — Darwin caps the
   soft limit at `OPEN_MAX` for normal processes; the internal range starts at that cap.
-- `close_range` from the program cannot reach 10240+ (syscall not emulated / bounded at
-  `getdtablesize` by the probe's close loop).
+- `select`'s never-connected-TCP watch (`select_watches` in `select.c`) keeps a transient
+  eventfd at a low number while such a `select` is blocked; it is closed when the `select`
+  returns. Moving it into the internal range needs the watch code's fd_set buffers widened past
+  1024 bits; recorded as a follow-up.
 - Received `SCM_RIGHTS` descriptors are still allocated by the kernel at the lowest free host
   number; if the host ever allocated one in 10240..16383 (only possible when the program holds
   all 10240 numbers), the program would receive a number `darling_fd_lookup` refuses. Recorded
@@ -142,13 +153,13 @@ duplication, closing, inheritance, enumeration and path access all refuse them.
 ## 3. Fork branches
 
 - `laputa-systems/darling-xnu` branch `fix/f4-16-fd-isolation-v2`:
-  `bd3d1ab17a7941979b5ac6e50e2629c10bd19842` — based on `039e0176` (F4-17's RLIMIT_DATA
-  emulation rework, `fix/f4-17-rlimit`); 84 files, +917/-155. (An earlier copy
+  `0ede4a12b1258a6283e34415e480f829646384f5` — based on `039e0176` (F4-17's RLIMIT_DATA
+  emulation rework, `fix/f4-17-rlimit`); 85 files, +915/-143. (An earlier copy
   `fix/f4-16-fd-isolation` 64bdbe7c sits on the superseded `4c4b4cf2` base and was built as
   artifact `b03fdc3ff`.)
 - `laputa-systems/darling` branch `fix/f4-16-fd-isolation-v2`:
-  `fd89251eb9355eb9343f86802004089ca1c4e061` — based on the combined candidate `9ca854f33c`
-  (F4-17 RLIMIT_DATA + F4-15 dyld pin); pins `src/external/xnu` to `bd3d1ab17a79`; mldr changes
+  `a6c2130d07a5108630ac0408c52b8b9740df367e` — based on the combined candidate `9ca854f33c`
+  (F4-17 RLIMIT_DATA + F4-15 dyld pin); pins `src/external/xnu` to `0ede4a12b125`; mldr changes
   + host test (`tests/mldr/socket_bitmap.c`, host run `socket_bitmap: OK`). Earlier copy
   `fix/f4-16-fd-isolation` `b03fdc3ff` on `master ccab82973` pins 64bdbe7c.
 - Not merged to master — the coordinator/captain merges and pins.
