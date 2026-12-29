@@ -145,6 +145,10 @@ jobs:
           MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
         run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/run_repro.xsh build
 
+      - name: Install gdb for the spinning-child watcher
+        shell: sh
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gdb
+
       - name: Run xsht cancellation scenarios
         shell: sh
         env:

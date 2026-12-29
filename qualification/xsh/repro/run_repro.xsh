@@ -175,8 +175,19 @@ proc sample_run(
       f"{sampler_max_secs}",
     ]
     let handle = spawn run @sampler_argv ?
+    let spin_dir = fp"{ctx.out_dir}/diagnostics/spin-{label}"
+    spin_dir.mkdir()?
+    var watch_argv: List[Str] = [
+      "sh",
+      "qualification/xsh/repro/spin_watch.sh",
+      spin_dir.display(),
+      fp"{spin_dir}/stop".display(),
+    ]
+    let watcher = spawn run @watch_argv ?
     let got = invoke_loader(cmd, case_dir)?
+    fp"{spin_dir}/stop".write("stop")?
     let _ = handle.cancel(signal: "TERM", kill_after: 1s)
+    let _ = watcher.cancel(signal: "TERM", kill_after: 1s)
     got
   } else {
     invoke_loader(cmd, case_dir)?
