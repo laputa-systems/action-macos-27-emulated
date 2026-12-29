@@ -167,6 +167,7 @@ Runs (GitHub-hosted runners only; no local Darling runtime):
 | 52555421535 | fork `ee3da9be75` | `f4-flake-probe` both runners SUCCESS: `lib_soundness` 3/3 pass on both (no timeouts); `rlimit_data_probe` rc 0 both (`setrlimit_data_1GiB rc=-1 errno=22`, `reserved_bytes=4 GiB`); `rlimit_data_free` rc 0 both |
 | 52555436070 | fork `ee3da9be75` (26.04) | `f4-fork-runtime` SUCCESS: `xsh.suite.crate.xsh-fuzz.v1` 36 passed + 1 failed = the oracle-failing ID above (37/37 oracle parity; `soundness::*` 20/20 passed); `xsh.suite.crate.xsh.v1` 3736 passed / 2 failed (`an_atomic_write_…`, `child_close_…`, both stable gaps) |
 | 52545416787 | combined `9ca854f33c` (both runners) | main `20f77de` acceptance matrix; see `F4-state.md`; its artifact still carries xnu `039e0176`, so its `rlimit_data` section is expected to show the two DIFF lines above |
+| 52562742993 | fork `ee3da9be75`, `main` `b47ab43` (PR #52 merged) | `f4-semantics` through the merged XSH gate (`qualification/semantics/gate.xsh verify`): both runners SUCCESS, the `Gate RLIMIT_DATA against the macOS oracle and the host limit` step passed |
 
 Note on the 26.04 `lib_soundness` timeout (run 52542542404, attempt 0, older artifact): the test run printed
 `metamorphic::generated_programs_keep_their_output_when_reordered_renamed_and_made_explicit has
