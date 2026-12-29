@@ -1,4 +1,4 @@
-/* Temporary diagnostic: process address-space size and RLIMIT_DATA behavior. */
+/* Temporary diagnostic: sbrk/brk/malloc/mmap behavior in the guest. */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,53 +19,45 @@ static void show(const char *tag) {
            (unsigned long long)rl.rlim_cur, (unsigned long long)rl.rlim_max);
 }
 
-static void status_fields(void) {
-    FILE *f = fopen("/proc/self/status", "r");
-    if (f == NULL) { printf("status none\n"); return; }
-    char line[256];
-    while (fgets(line, sizeof line, f) != NULL) {
-        if (strncmp(line, "VmSize:", 7) == 0 || strncmp(line, "VmData:", 7) == 0 ||
-            strncmp(line, "VmRSS:", 6) == 0) {
-            printf("status %s", line);
-        }
-    }
-    fclose(f);
-}
-
 int main(int argc, char **argv) {
     (void)argc; (void)argv;
     setvbuf(stdout, NULL, _IONBF, 0);
     struct proc_taskinfo ti;
     int r = proc_pidinfo(getpid(), PROC_PIDTASKINFO, 0, &ti, sizeof ti);
-    printf("proc_pidinfo rc=%d size=%zu virtual_size=%llu resident=%llu\n", r, sizeof ti,
-           (unsigned long long)ti.pti_virtual_size, (unsigned long long)ti.pti_resident_size);
-#ifdef __APPLE__
-    task_vm_info_data_t vi;
-    mach_msg_type_number_t cnt = TASK_VM_INFO_COUNT;
-    kern_return_t kr = task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&vi, &cnt);
-    printf("task_vm_info kr=%d virtual_size=%llu\n", kr, (unsigned long long)vi.virtual_size);
-#endif
-    status_fields();
+    printf("pti_virtual_size=%llu\n", (unsigned long long)ti.pti_virtual_size);
     show("default");
+    void *s0 = sbrk(0);
+    printf("sbrk0=%p\n", s0);
+    for (int i = 0; i < 6; i++) {
+        errno = 0;
+        void *p = sbrk(1 << 20);
+        printf("sbrk+1M #%d -> %s errno=%d\n", i, p == (void *)-1 ? "FAIL" : "ok", errno);
+    }
+    errno = 0;
+    void *b = (void *)(long)brk(0);
+    printf("brk0 -> %p errno=%d\n", b, errno);
+    errno = 0;
+    int br = (int)(long)brk((char *)s0 + (1 << 20));
+    printf("brk+1M rc=%d errno=%d\n", br, errno);
+    errno = 0;
+    void *m = malloc(128ULL << 20);
+    printf("malloc128M ok=%d errno=%d\n", m != NULL, m == NULL ? errno : 0);
+    if (m != NULL) free(m);
+    errno = 0;
+    void *a = mmap(NULL, 4ULL << 30, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
+    printf("mmap4G ok=%d errno=%d\n", a != MAP_FAILED, a == MAP_FAILED ? errno : 0);
+    if (a != MAP_FAILED) munmap(a, 4ULL << 30);
+    // sbrk under a small (currently accepted) limit
     struct rlimit oneg = {1ULL << 30, 1ULL << 30};
     errno = 0;
     int rc = setrlimit(RLIMIT_DATA, &oneg);
-    printf("set 1G rc=%d errno=%d(%s)\n", rc, errno, strerror(errno));
-    show("after 1G");
-    void *m = mmap(NULL, 128ULL << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    printf("mmap128M ok=%d errno=%d\n", m != MAP_FAILED, m == MAP_FAILED ? errno : 0);
-    if (m != MAP_FAILED) munmap(m, 128ULL << 20);
-    status_fields();
-    unsigned long long v = ((unsigned long long)ti.pti_virtual_size + 4095) & ~4095ULL;
-    struct rlimit big = {v + (256ULL << 20), v + (256ULL << 20)};
-    if (big.rlim_cur < (1ULL << 30)) big.rlim_cur = big.rlim_max = (1ULL << 30);
+    printf("set 1G rc=%d errno=%d\n", rc, errno);
     errno = 0;
-    rc = setrlimit(RLIMIT_DATA, &big);
-    printf("set v+256M(=%llu) rc=%d errno=%d(%s)\n", (unsigned long long)big.rlim_cur, rc, errno, strerror(errno));
-    show("after big");
-    unsigned long long len = big.rlim_max >= (2ULL << 30) ? (1ULL << 30) : ((big.rlim_max >= (1ULL << 30)) ? (512ULL << 20) : (64ULL << 20));
-    m = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-    printf("mmap %llu ok=%d errno=%d\n", len >> 20, m != MAP_FAILED, m == MAP_FAILED ? errno : 0);
-    status_fields();
+    void *p = sbrk(1 << 20);
+    printf("after-limit sbrk+1M -> %s errno=%d\n", p == (void *)-1 ? "FAIL" : "ok", errno);
+    errno = 0;
+    void *mm = mmap(NULL, 512ULL << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
+    printf("after-limit mmap512M ok=%d errno=%d\n", mm != MAP_FAILED, mm == MAP_FAILED ? errno : 0);
+    show("end");
     return 0;
 }
