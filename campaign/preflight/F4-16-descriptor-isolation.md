@@ -302,3 +302,69 @@ change and present on the same base without it). After-fix repeat xsh flake prob
 ## 6. Status
 
 In progress (lane F4-16).
+
+## 7. Regression investigation: rebuilt dyld and the non-root bootstrap lookups
+
+The v4 candidate `a0ed861620b03be7c9f48ad67cca342182def33b` (xnu
+`955646e081a404ec276899991bc3b6ce3efb7dbd` = `4be89a63a292` + F4-15's narrowed FIFO
+`poll_fifo_fixup` `977c034bec9b` + the poll negative-slot fix; build run
+[52580872159](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52580872159),
+baseline 52579037499/`a61117845bf5`) failed the both-runner acceptance gate 52584015590 broadly:
+many suites timed out or hung on both arches (`xshi.v1`, `xsht.v1`, `scripts.spec`,
+`scripts.stdlib`, `usr.library_bootstrap`, `rust-integration`), while suites that do not touch the
+non-root bootstrap path still passed (`oxish-client` 124/0, `xsh-fs`, `xsh-root`).
+
+Bisect with the fd probe (all on GitHub ore local arm64 container; artifacts unpacked from the
+campaign repo):
+
+- **Overlay delta v3c vs v3b-with-dyld is only dyld/libdyld.** Build 52562765537 (`5714532e`,
+  targets `mldr`, `libsystem_kernel`, `libkqueue`) replaced 23 files (mldr, 20 xtrace-mig
+  dylibs, `libsystem_kernel.dylib`, `bin/mldr`); build 52567661753 (same fork SHA, targets plus
+  `src/external/dyld/all`) replaced 25: the same plus `usr/lib/dyld` and
+  `usr/lib/system/libdyld.dylib`. `mldr` is byte-identical across all artifacts
+  (`64e316d45d51…`). The fd probe passed every `/bin/sh` spawn round on the 52562765537 artifact
+  (run 52565722550, 10/10) and timed out in every spawn round on the 52567661753 artifact (run
+  52570341976) and on v4 (run 52583756591).
+- **Local repro** (arm64 Linux container with the v4 artifact and the probe binary compiled by
+  host clang, run through `runtime/loader/loader.py --mode nonroot`): v4 reproduces the runner
+  failure exactly — startup `/dev/fd=0,1,2` dense and every namespace check passes, then every
+  spawn round's `/bin/sh` stays alive with fds 0,1,2 and never exits; the stuck child's thread is
+  in `recvmsg` on its darlingserver RPC socket (fd 16383) with a pending `mach_msg_overwrite`
+  call: option `SEND|RCV|TRAILER_AUDIT`, send 188, rcv 108, `msgh_id` 404
+  (`vproc_mig_look_up2`), body `com.apple.system…` — bash's `libsystem_notify` startup lookup
+  of `com.apple.system.notification_center`.
+- **dserver debug log** (a copy of the container's loader with `DSERVER_LOG_LEVEL=debug`, fresh
+  prefix): the first lookup to the system launchd gets `VPROC_ERR_TRY_PER_USER`; the
+  `lookup_per_user_context` call creates the per-user launchd job and its upfront machservice
+  port `puc` (added to the demand portset 0x40002), replies `puc` to the caller (send right) and
+  spawns `/sbin/launchd`; the caller's second lookup is sent to `puc`, queued and preposted;
+  the kqchan `EVFILT_MACHPORT` event is delivered and read; then `job_dispatch()` of the
+  per-user job calls `job_ignore()` after the spawn, whose `machservice_ignore()` →
+  `runtime_remove_mport()` → `mach_port_move_member(task, puc, MACH_PORT_NULL)` **unlinks
+  `puc`'s waitq from the demand portset and clears its prepost** (`waitq_unlink_all_unlock` /
+  `waitq_clear_prepost_locked`) while the lookup message is still queued on `puc`.
+  Independently, the per-user launchd's first post-check-in `mach_msg` call (a 24-byte
+  header-only MIG request) is sent to another upfront service port in the system launchd's task
+  that `job_ignore()` had already unlinked from the demand portset (in the same trace the same
+  pattern appears for every daemon's `notify_register_check` to the notifyd service port: the
+  first message triggers the job dispatch, `job_ignore` unlinks the port, the dispatched process
+  (`/usr/sbin/notifyd`) checks in, receives one message, then dies with an `EXC_BREAKPOINT`
+  (`exception_triage_thread(6, [1,0])`, signal 5) — `exception_triage_thread` appears 20 times in
+  the log — and all queued senders, including the per-user launchd and bash's lookup, block
+  forever waiting for replies).
+- **Race, not a value error.** Repeating the v4 probe in the container gives partial success
+  (spawn pass counts 1/5, 1/5, 2/5 over three runs); the old-dyld artifact (`5714532e`) also hangs
+  in the slower container (0/5 spawns) although it passed on the runners, and the same old-dyld
+  artifact with the new `libsystem_kernel` (hybrid) worked 4/4 echoes. The rebuilt dyld (which
+  statically carries the emulation code: its `open`/`stat`/vchroot paths and the `getdirentries`
+  per-entry `readlink /proc/self/fd/<dirfd>` do a different amount of work during launchd's
+  startup) shifts the timing enough to lose the race every time on the runners.
+- The deep cause of notifyd's `EXC_BREAKPOINT` and of the lost delivery of messages queued on a
+  port that is unlinked from a portset before being added to another one is tracked as the next
+  unit: a narrow fork patch (launchd `job_ignore`/`machservice_ignore` must not remove a
+  per-user upfront machservice from the demand portset before its receive right has been handed
+  over, and/or the duct-tape portset-unlink/prepost handling must re-advertise queued messages
+  when a waitq is linked into a set) validated by the container A/B and the runner fd probe.
+  Descriptor isolation itself (v4 artifact: `/dev/fd` dense 0,1,2, guesses/F_DUPFD/close/poll
+  checks all pass) is unaffected; the dyld rebuild remains required for internal descriptors in
+  dyld's static emulation copy.
