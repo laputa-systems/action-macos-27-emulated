@@ -169,14 +169,43 @@ static void dump_child_state(const char *tag, pid_t pid) {
     snprintf(path, sizeof path, "/proc/%d/wchan", (int)pid);
     if (read_proc_file(path, buf, sizeof buf) > 0) printf("%s pid=%d wchan=%s\n", tag, (int)pid, buf);
     snprintf(path, sizeof path, "/proc/%d/syscall", (int)pid);
-    unsigned long long sp = 0;
+    unsigned long long sp = 0, args6[6] = {0};
     if (read_proc_file(path, buf, sizeof buf) > 0) {
         printf("%s pid=%d syscall=%s\n", tag, (int)pid, buf);
         /* fields: nr a0..a5 sp pc */
         char *save2 = NULL, *tok = strtok_r(buf, " ", &save2);
         for (int f = 0; tok != NULL; f++) {
-            if (f == 7) { sp = strtoull(tok, NULL, 0); break; }
+            unsigned long long v = strtoull(tok, NULL, 0);
+            if (f >= 1 && f <= 6) args6[f - 1] = v;
+            if (f == 7) { sp = v; break; }
             tok = strtok_r(NULL, " ", &save2);
+        }
+    }
+    if (args6[0] != 0 && args6[1] != 0 && sp != 0) {
+        char mem_path[64];
+        snprintf(mem_path, sizeof mem_path, "/proc/%d/mem", (int)pid);
+        int mem = open(mem_path, O_RDONLY);
+        if (mem >= 0) {
+            unsigned long long hdr[8] = {0};
+            ssize_t n = pread(mem, hdr, sizeof hdr, (off_t)args6[1]);
+            if (n == (ssize_t)sizeof hdr) {
+                printf("%s pid=%d msghdr name=0x%llx namelen=%llu iov=0x%llx iovlen=%llu control=0x%llx controllen=%llu\n",
+                       tag, (int)pid, hdr[0], hdr[1], hdr[2], hdr[3], hdr[4], hdr[5]);
+                if (hdr[2] != 0 && hdr[3] >= 1) {
+                    unsigned long long iov[2] = {0};
+                    if (pread(mem, iov, sizeof iov, (off_t)hdr[2]) == (ssize_t)sizeof iov) {
+                        printf("%s pid=%d recv-iov base=0x%llx len=%llu\n", tag, (int)pid, iov[0], iov[1]);
+                        unsigned char rb[64] = {0};
+                        ssize_t rn = pread(mem, rb, sizeof rb, (off_t)iov[0]);
+                        if (rn > 0) {
+                            uint32_t *rw = (uint32_t *)rb;
+                            printf("%s pid=%d recv-buf words=%08x %08x %08x %08x %08x %08x %08x %08x n=%zd\n",
+                                   tag, (int)pid, rw[0], rw[1], rw[2], rw[3], rw[4], rw[5], rw[6], rw[7], rn);
+                        }
+                    }
+                }
+            }
+            close(mem);
         }
     }
     if (sp != 0) scan_pending_call(pid, sp);
