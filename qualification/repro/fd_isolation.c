@@ -292,6 +292,43 @@ static void scan_pending_call(pid_t pid, unsigned long long sp) {
     if (found == 0) printf("spawn_capture: timeout no call-candidate found (sp=0x%llx range=0x%llx..0x%llx)\n", sp, from, to);
 }
 
+/* Lists the visible host processes with their state and current syscall, to
+ * see whether the guest daemons (launchd, darlingserver) are alive and where
+ * they are blocked. Run once. */
+static void dump_processes(const char *tag) {
+    static int done = 0;
+    if (done) return;
+    done = 1;
+    DIR *pd = opendir("/proc");
+    if (pd == NULL) { printf("%s proc dir errno=%d\n", tag, errno); return; }
+    struct dirent *de;
+    int shown = 0;
+    while ((de = readdir(pd)) != NULL && shown < 40) {
+        int ok = 1;
+        for (const char *c = de->d_name; *c; c++) if (*c < '0' || *c > '9') ok = 0;
+        if (!ok) continue;
+        char path[128], buf[512];
+        snprintf(path, sizeof path, "/proc/%s/exe", de->d_name);
+        ssize_t el = readlink(path, buf, sizeof buf - 1);
+        if (el <= 0) continue;
+        buf[el] = '\0';
+        char statbuf[256] = "", sysbuf[256] = "";
+        snprintf(path, sizeof path, "/proc/%s/stat", de->d_name);
+        if (read_proc_file(path, statbuf, sizeof statbuf) > 0) {
+            /* comm is in parentheses; state is the first field after it */
+            char *rp = strrchr(statbuf, ')');
+            if (rp != NULL && rp[1] == ' ') { char *q = rp + 2; char *sp = strchr(q, ' '); if (sp) *sp = '\0'; }
+        }
+        snprintf(path, sizeof path, "/proc/%s/syscall", de->d_name);
+        if (read_proc_file(path, sysbuf, sizeof sysbuf) > 0) {
+            char *nl = strchr(sysbuf, '\n'); if (nl) *nl = '\0';
+        }
+        printf("%s proc pid=%s exe=%s state=%.4s syscall=%.70s\n", tag, de->d_name, buf, statbuf, sysbuf);
+        shown++;
+    }
+    closedir(pd);
+}
+
 static void report_bin_sh(void) {
     int fd = open("/bin/sh", O_RDONLY);
     if (fd < 0) {
@@ -371,6 +408,7 @@ static int spawn_capture(const char *path, char *const argv[],
                        (int) pid, (int) wr, wn_status);
                 if (wr == pid) { reaped = true; reaped_status = wn_status; }
                 dump_dserver_log_tail("spawn_capture: timeout");
+                dump_processes("spawn_capture: timeout");
                 dump_child_state("spawn_capture: timeout", pid);
                 int alive = (kill(pid, 0) == 0);
                 printf("spawn_capture: timeout pid=%d alive=%d\n", (int) pid, alive);
