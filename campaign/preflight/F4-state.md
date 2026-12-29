@@ -145,3 +145,14 @@ Plan, mechanism hypothesis, reproducer and executable acceptance:
 IDs, the `xsh.suite.scripts.top.v1` early abort after the xsht cancellation hang
 (`native test thread remains running after 6s of cancellation`), and the `scripts.stdlib`
 early aborts.
+
+## F4-14 rotating flake class (lane F4-14)
+
+Ledger, root causes, reproducer commands and deterministic dispositions:
+`campaign/preflight/F4-14-flaky-class.md`; probe workflow `f4-flake-probe.yml` +
+`qualification/xsh/repro/flake_probe.xsh` (both runners). Fixed this lane: the stdlib
+sparse-copy timeout (compat `lseek` SEEK_HOLE/SEEK_DATA tail, PR #42) and the xsh-fuzz
+soundness rotation (fork RLIMIT_DATA Darwin emulation, `darling-xnu 4c4b4cf2`, fork
+`ccab82973e`); reproduced with probes: oxish descriptors and xsh unlisted-descriptor spawn
+tests (Darling internal fds visible in guest `/dev/fd`), xsh-root journal SIGSEGV (24.04),
+integration signal_storm stall, scripts.top scalar-routes load stall (upstream xsh pump).
