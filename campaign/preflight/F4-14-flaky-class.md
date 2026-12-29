@@ -36,7 +36,7 @@ result. `F` = the ID is in the run's `failed_ids` (failed, timed_out or cancelle
 | suite | arch | ID | failed / complete runs | disposition |
 |---|---|---|---|---|
 | `xsh.suite.scripts.stdlib.v1` | both | `fs_prims.xsh::test_copy_file_sparse_always_turns_zero_blocks_into_holes` | 3/3 (26.04), 1/1 (24.04) — `timed_out`, xsht `test did not produce a result during bounded cancellation` + abort stderr | **fixed** — compat `lseek` SEEK_HOLE/SEEK_DATA tail disagreement (PR #42) |
-| `xsh.suite.crate.xsh-fuzz.v1` | both | `soundness::domain_failures_run_defers_and_report_expected_error`, `soundness::well_typed_programs_run_and_match_the_reference_evaluator`, `soundness::metamorphic::generated_programs_keep_their_output_when_reordered_renamed_and_made_explicit`, `soundness::metamorphic::generic_programs_keep_their_output_under_equivalent_rewrites`, `soundness::accepted_registry_probes_run_without_internal_or_type_errors`, `soundness::sandbox_kills_a_child_over_the_memory_limit`, `soundness::pipeline_stage_blocks_observe_loop_body_mutations` | 3–4 of 37 IDs per run, rotating (sets differ every run) | **fixed in fork** — RLIMIT_DATA bounds mmap (xnu `4c4b4cf2`, fork `ccab82973e`); verification in §3 |
+| `xsh.suite.crate.xsh-fuzz.v1` | both | `soundness::domain_failures_run_defers_and_report_expected_error`, `soundness::well_typed_programs_run_and_match_the_reference_evaluator`, `soundness::metamorphic::generated_programs_keep_their_output_when_reordered_renamed_and_made_explicit`, `soundness::metamorphic::generic_programs_keep_their_output_under_equivalent_rewrites`, `soundness::accepted_registry_probes_run_without_internal_or_type_errors`, `soundness::sandbox_kills_a_child_over_the_memory_limit`, `soundness::pipeline_stage_blocks_observe_loop_body_mutations` | 3–4 of 37 IDs per run, rotating (sets differ every run) | **reworked in fork (F4-17)** — `4c4b4cf2`/`ccab82973e` rejected in owner review (raised the host limit, state lost on execve, get/set contract wrong); Darwin RLIMIT_DATA emulation redone, see `F4-17-rlimit-data-rework.md` |
 | `xsh.suite.crate.xsh-fuzz.v1` | both | `xsh-fuzz::generator::tests::signed_zero_equality_witnesses_are_filled_into_generated_assertions` | 4/4 every run | **not a flake** — fails identically on the native macOS oracle (pinned printer parenthesizes nested equality; recorded in `campaign/cases/suite.tsv`, F4-closing-set); candidate reproduces the oracle outcome |
 | `xsh.suite.crate.oxish-client.v1` | 24.04 | `descriptors::connections_that_fail_or_close_release_their_descriptors` | 2/4 (52490510034, 52506803414) | Darling internal per-thread fd visible in `/dev/fd` (§2.3); probe 16/30 fail isolated |
 | `xsh.suite.crate.xsh.v1` | both | `modules::unix::tests::macos_process_group_spawn_closes_unlisted_descriptors`, `macos_with_tty_spawn_closes_unlisted_descriptors`, `macos_logged_process_group_spawn_closes_unlisted_descriptors` | 1–2/4 each, rotating | Darling internal fds visible in the spawned child's `/dev/fd` (§2.4) |
@@ -117,8 +117,10 @@ reserved=503316480 chunks=30 vmdata_kib=1062448` (rc 2) — private anonymous ma
 `VmData` reaches the 1 GiB limit. Without the limit (`rlimit_data_free`):
 `reserved_bytes=4294967296 chunks=256` (rc 0) on both arches. Natively on macOS 27.3.1 the probe
 reserves 4 GiB (rc 0) and `setrlimit(RLIMIT_DATA, 1 GiB)` returns EINVAL while `mmap` is
-unaffected — XNU does not enforce `RLIMIT_DATA` on `mmap`, and xsh-fuzz ignores `setrlimit`'s
-result.
+unaffected — **correction (F4-17)**: the EINVAL is XNU's `vm_map_set_data_limit` refusing a soft
+limit below the process's VM map size (466 GiB on arm64: the dyld shared cache and its guard
+regions), so the limit stayed unlimited and `mmap` was unaffected; `vm_map_enter` does bound
+map growth by `data_limit` once a limit is accepted. xsh-fuzz ignores `setrlimit`'s result.
 
 Note: the fork pins on top of `160e90384c` ("fix(poll): pin the darling-xnu fork with FIFO poll
 hangup semantics", built as `darling-runtime-arm64-160e90384c…`, run 52518482390), which landed
@@ -211,6 +213,13 @@ tests (only in the interrupted 52490510034 run), `xshi_parity` catchup/editor (5
 | fork build + verify | `fork-runtime-build` run 52527373957 (fork `ccab82973e`, baseline `160e90384c`/52518482390) | see §4 |
 
 ## 4. Fork verification (xnu `4c4b4cf2` RLIMIT_DATA)
+
+**Superseded by F4-17** (`F4-17-rlimit-data-rework.md`): owner review rejected `4c4b4cf2` (it
+raised the host `RLIMIT_DATA` to unlimited, its emulated state did not survive execve, and
+`setrlimit(RLIMIT_DATA, 1 GiB)` returned success where the native oracle returns EINVAL). The
+runs below remain as the evidence that the xsh-fuzz soundness rotation was caused by the guest
+`RLIMIT_DATA=1 GiB` landing on Linux's mmap rule; F4-17 replaces the fix with Darwin's actual
+contract and re-verifies the same probes.
 
 Incremental build `fork-runtime-build` run 52527373957, fork `ccab82973e82cec6bc8be832c1458abc4cb14f0b`,
 artifact `darling-runtime-arm64-ccab82973e82cec6bc8be832c1458abc4cb14f0b`. `f4-flake-probe.yml`

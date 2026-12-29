@@ -156,3 +156,10 @@ soundness rotation (fork RLIMIT_DATA Darwin emulation, `darling-xnu 4c4b4cf2`, f
 `ccab82973e`); reproduced with probes: oxish descriptors and xsh unlisted-descriptor spawn
 tests (Darling internal fds visible in guest `/dev/fd`), xsh-root journal SIGSEGV (24.04),
 integration signal_storm stall, scripts.top scalar-routes load stall (upstream xsh pump).
+
+## F4-17 RLIMIT_DATA rework (lane F4-17)
+
+Owner-review rework of the fork's RLIMIT_DATA emulation (`4c4b4cf2` rejected). Ledger, native
+macOS 27.3.1 oracle contract, reworked fork commits (`darling-xnu fix/f4-17-rlimit`, `darling
+fix/f4-17-rlimit-pin`), semantics gate and verification runs: `F4-17-rlimit-data-rework.md`.
+The F4-14 §2.2/§4 RLIMIT_DATA entries are corrected/superseded there.
