@@ -25,16 +25,19 @@ fork-runtime artifact inputs `fork_runtime_run_id`/`fork_runtime_sha`; `scenario
   the session listing within xsht's `GRACE` (2000 ms); prints the observed latency per round.
   On the unfixed runtime the orphan stays a zombie until launchd's 5 s orphan timer fires.
 - `iso_orphan` — the frozen `integration::cli::isolated_files::
-  each_ended_test_fails_by_name_and_the_rest_still_report` fixture under
-  `xsht test --isolate-files --jobs 1`. Asserts the nine `case_finished` outcomes equal the
-  frozen oracle (`a_pass` passed, `b_abort`/`c_killed`/`d_told_to_stop`/`g_failure` failed,
-  `e_timeout` timed_out, `f_skip` skipped, `h_pass` passed, `peer` passed), loader rc 1, no
-  `timed out stopping isolated file descendants` / file-supervisor cleanup token, and
-  `orphan.pid` was written.
+  each_ended_test_fails_by_name_and_the_rest_still_report` fixture run as the test runs it
+  (`xsht test tests/ --events-jsonl <root>/events.jsonl --isolate-files`, child `TMPDIR` set to
+  the fixture's `tmp/`). Asserts the nine `case_finished` outcomes equal the frozen oracle
+  (`a_pass` passed, `b_abort`/`c_killed`/`d_told_to_stop`/`g_failure` failed, `e_timeout`
+  timed_out, `f_skip` skipped, `h_pass` passed, `peer` passed), loader rc 1, no
+  `timed out stopping isolated file descendants` / file-supervisor cleanup token,
+  `orphan.pid` was written and the fixture `tmp/` is empty.
 - `iso_ordinary` — the frozen `integration::cli::isolated_files::
-  ordinary_selections_report_the_same_with_and_without_isolation` fixture. Asserts for all
-  nine selections that the isolated run's (rc, duration-stripped stdout, stderr) equals the
-  ordinary run's and the rc equals the expected status; `--keep-temp e_pass` succeeds.
+  ordinary_selections_report_the_same_with_and_without_isolation` fixture with the child
+  `TMPDIR` at the fixture's `tmp/`. Asserts for all nine selections that the isolated run's
+  (rc, duration-stripped stdout, stderr) equals the ordinary run's, the rc equals the expected
+  status and `tmp/` is empty after each; `--keep-temp e_pass --isolate-files` exits 0 and
+  leaves exactly one directory.
 - `top_timeout` — `tests/xsh/lint-typed-advice.xsh::
   test_list_any_union_advice_covers_closed_writes` (the `scripts.top` timeout) with
   `--jobs 1 --timeout <top_timeout>s` and one guard test from

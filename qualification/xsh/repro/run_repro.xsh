@@ -123,6 +123,7 @@ proc sample_run(
   case_dir: Path,
   guest_argv: List[Str],
   guest_cwd: Str?,
+  guest_tmpdir: Str?,
   timeout_secs: Int,
   samples_path: Path?,
   sampler_max_secs: Int,
@@ -148,6 +149,10 @@ proc sample_run(
   let cwd = guest_cwd
   if cwd != null {
     cmd += ["--env", f"REPRO_GUEST_CWD={cwd}"]
+  }
+  let tmp = guest_tmpdir
+  if tmp != null {
+    cmd += ["--env", f"REPRO_GUEST_TMPDIR={tmp}"]
   }
   cmd += ["--"]
   for arg in guest_argv {
@@ -249,6 +254,16 @@ proc report(result: ScenarioResult) -> ScenarioResult {
   result
 }
 
+proc leftover_names(dir: Path) -> Result[List[Str], Error] {
+  let names = [e.name for e in fs.children(dir)?]
+  Ok(names)
+}
+
+proc leftover_count(dir: Path) -> Result[Int, Error] {
+  let names = [e.name for e in fs.children(dir)?]
+  Ok(names.len())
+}
+
 proc scenario_probe(ctx: Context) -> Result[ScenarioResult, Error] {
   let case_dir = p"/tmp/f4-01/repro/probe/case"
   case_dir.remove()?
@@ -260,7 +275,7 @@ proc scenario_probe(ctx: Context) -> Result[ScenarioResult, Error] {
   run @build
   let diag = fp"{ctx.out_dir}/diagnostics/probe"
   diag.mkdir()?
-  let out = sample_run(ctx, "probe", case_dir, ["./bin/probe_session"], null, ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
+  let out = sample_run(ctx, "probe", case_dir, ["./bin/probe_session"], null, null, ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
   var assertions: List[Str] = []
   assertions += [f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}"]
   for line in out.stdout.lines() {
@@ -279,24 +294,23 @@ proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
   let work = p"/tmp/f4-01/repro/iso_orphan/work"
   work.remove()?
   fp"{work}/tests".mkdir()?
+  fp"{work}/tmp".mkdir()?
   fp"{work}/tests/mixed.xsh".write(MIXED)?
   fp"{work}/tests/peer.xsh".write(PEER)?
-  let events = fp"{case_dir}/.tmp/events.jsonl"
+  let events = fp"{work}/events.jsonl"
   events.remove()?
   var guest_argv: List[Str] = [
     "./bin/repro_shim",
     guest_path(fp"{case_dir}/bin/xsht"),
     "test",
-    "--isolate-files",
-    "--jobs",
-    "1",
+    "tests/",
     "--events-jsonl",
     guest_path(events),
-    "tests/",
+    "--isolate-files",
   ]
   let diag = fp"{ctx.out_dir}/diagnostics/iso_orphan"
   diag.mkdir()?
-  let out = sample_run(ctx, "iso_orphan", case_dir, guest_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
+  let out = sample_run(ctx, "iso_orphan", case_dir, guest_argv, guest_path(work), guest_path(fp"{work}/tmp"), ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
   let outcomes = read_events(events)?
   let observed = list_join([f"{o.id}={o.outcome}" for o in outcomes], ",")
   let combined = out.stdout + out.stderr
@@ -317,6 +331,7 @@ proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
     f"outcomes match frozen oracle: {observed == ISO_ORPHAN_EXPECTED}",
     f"no supervisor cleanup error: {bad.len() == 0}",
     f"orphan.pid present: {fp"{work}/orphan.pid".exists()?}",
+    f"TMPDIR empty after run: {leftover_count(fp"{work}/tmp")? == 0}",
   ]
   if observed != ISO_ORPHAN_EXPECTED {
     assertions += [f"observed={observed}"]
@@ -324,7 +339,11 @@ proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
   for token in bad {
     assertions += [f"forbidden stderr/stdout token: {token}"]
   }
-  let passed = out.rc == 1 and !out.timed_out and observed == ISO_ORPHAN_EXPECTED and bad.len() == 0
+  let leftovers = leftover_count(fp"{work}/tmp")?
+  if leftovers > 0 {
+    assertions += [f"left in TMPDIR: {list_join(leftover_names(fp"{work}/tmp")?, ", ")}"]
+  }
+  let passed = out.rc == 1 and !out.timed_out and observed == ISO_ORPHAN_EXPECTED and bad.len() == 0 and leftovers == 0
   Ok(ScenarioResult(name: "iso_orphan", passed: passed, assertions: assertions, rc: out.rc))
 }
 
@@ -333,6 +352,7 @@ proc scenario_iso_ordinary(ctx: Context) -> Result[ScenarioResult, Error] {
   let work = p"/tmp/f4-01/repro/iso_ordinary/work"
   work.remove()?
   fp"{work}/tests".mkdir()?
+  fp"{work}/tmp".mkdir()?
   fp"{work}/tests/broken.xsh".write(BROKEN)?
   fp"{work}/tests/ordinary.xsh".write(ORDINARY)?
   fp"{work}/tests/peer.xsh".write(PEER)?
@@ -362,8 +382,13 @@ proc scenario_iso_ordinary(ctx: Context) -> Result[ScenarioResult, Error] {
     var isolated_argv: List[Str] = ["./bin/repro_shim", gxsht]
     isolated_argv += base
     isolated_argv += ["--isolate-files"]
-    let ordinary = sample_run(ctx, f"ordinary-{index}", case_dir, ordinary_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/sampler-ordinary-{index}.txt", 60)?
-    let isolated = sample_run(ctx, f"isolated-{index}", case_dir, isolated_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/sampler-isolated-{index}.txt", 60)?
+    let work_tmp = guest_path(fp"{work}/tmp")
+    let ordinary = sample_run(ctx, f"ordinary-{index}", case_dir, ordinary_argv, guest_path(work), work_tmp, ctx.timeout_secs, fp"{diag}/sampler-ordinary-{index}.txt", 60)?
+    let isolated = sample_run(ctx, f"isolated-{index}", case_dir, isolated_argv, guest_path(work), work_tmp, ctx.timeout_secs, fp"{diag}/sampler-isolated-{index}.txt", 60)?
+    let leftover = leftover_count(fp"{work}/tmp")?
+    if leftover > 0 {
+      mismatches += [f"selection {index} left {leftover} entries in TMPDIR: {list_join(leftover_names(fp"{work}/tmp")?, ", ")}"]
+    }
     let same = ordinary.rc == isolated.rc and untimed(ordinary.stdout) == untimed(isolated.stdout) and ordinary.stderr == isolated.stderr
     if !same or ordinary.timed_out or isolated.timed_out {
       let args_text = list_join(["--jobs", "1"] + selection.args, " ")
@@ -376,8 +401,9 @@ proc scenario_iso_ordinary(ctx: Context) -> Result[ScenarioResult, Error] {
     }
     index += 1
   }
-  var keep_argv: List[Str] = ["./bin/repro_shim", gxsht, "test", "--isolate-files", "--keep-temp", "e_pass"]
-  let keep = sample_run(ctx, "keep-temp", case_dir, keep_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/sampler-keep-temp.txt", 60)?
+  var keep_argv: List[Str] = ["./bin/repro_shim", gxsht, "test", "--keep-temp", "e_pass", "--isolate-files"]
+  let keep = sample_run(ctx, "keep-temp", case_dir, keep_argv, guest_path(work), guest_path(fp"{work}/tmp"), ctx.timeout_secs, fp"{diag}/sampler-keep-temp.txt", 60)?
+  let kept = leftover_count(fp"{work}/tmp")?
   var assertions: List[Str] = [f"selections matched: {selections.len() - mismatches.len()}/{selections.len()}"]
   for mismatch in mismatches {
     assertions += [mismatch]
@@ -385,9 +411,9 @@ proc scenario_iso_ordinary(ctx: Context) -> Result[ScenarioResult, Error] {
   if keep.rc != 0 or keep.timed_out {
     assertions += [f"--keep-temp e_pass rc={keep.rc} expected 0"]
   } else {
-    assertions += ["--keep-temp e_pass rc=0"]
+    assertions += [f"--keep-temp e_pass rc=0 kept={kept}"]
   }
-  let passed = mismatches.len() == 0 and keep.rc == 0 and !keep.timed_out
+  let passed = mismatches.len() == 0 and keep.rc == 0 and !keep.timed_out and kept == 1
   Ok(ScenarioResult(name: "iso_ordinary", passed: passed, assertions: assertions, rc: 0))
 }
 
@@ -413,7 +439,7 @@ proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
   let diag = fp"{ctx.out_dir}/diagnostics/top_timeout"
   diag.mkdir()?
   let loader_timeout = ctx.top_timeout_secs + 120
-  let out = sample_run(ctx, "top_timeout", case_dir, guest_argv, "/tmp/f4-01/xsh-src", loader_timeout, fp"{diag}/proc-samples.txt", ctx.top_timeout_secs + 60)?
+  let out = sample_run(ctx, "top_timeout", case_dir, guest_argv, "/tmp/f4-01/xsh-src", null, loader_timeout, fp"{diag}/proc-samples.txt", ctx.top_timeout_secs + 60)?
   let outcomes = read_events(events)?
   var target_ok = false
   var guard_ok = false
