@@ -30,10 +30,14 @@ MAPPED = (
     ("src/external/darling/src/", None),  # placeholder that never matches; see SUBMODULE_DIRS
 )
 
-# Paths whose change also requires rebuilding a target that includes the changed header: the SDK's
-# darling/emulation/... headers are symlinks into the xnu submodule's libsystem_kernel/emulation/include,
-# and libkqueue includes them (kq_fd.h -> common/internal_fd.h).
+# Paths whose change also requires rebuilding a target that compiles the changed sources/headers:
+# - the SDK's darling/emulation/... headers are symlinks into the xnu submodule's
+#   libsystem_kernel/emulation/include, and libkqueue includes them (kq_fd.h -> common/internal_fd.h);
+# - dyld statically links system_kernel_static64, built from the same emulation sources
+#   (emulation_dyld objects), so its copy of the fd translation, vchroot and path code must be
+#   relinked whenever libsystem_kernel changes.
 EXTRA_TARGETS = (
+    ("src/external/xnu/darling/src/libsystem_kernel/", "src/external/dyld/all"),
     ("src/external/xnu/darling/src/libsystem_kernel/emulation/include/", "src/external/libkqueue/all"),
 )
 
