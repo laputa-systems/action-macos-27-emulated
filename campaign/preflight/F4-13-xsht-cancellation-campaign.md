@@ -154,12 +154,40 @@ shells). Fix: PR #31 (commit `dc503e6`) removes the parent-side save/restore and
 lock from `compat_spawn_common`; the `ignored` mask still drops SETSIGDEF signals so the
 compat env replay does not re-ignore them; `runtime/compat/bin/libdarwin27compat.dylib` and
 `binary.sha256` are rebuilt (`e8c7b8d8...`). `sigdiag spawncheck` verifies child
-dispositions: plain -> PIPE=default HUP=ignore; SETSIGDEF{SIGPIPE} -> PIPE=default
-HUP=ignore; SETSIGDEF{SIGHUP} -> PIPE=default HUP=default.
+dispositions: plain (compat replay) -> PIPE=ignore HUP=ignore; SETSIGDEF{SIGPIPE} ->
+PIPE=default HUP=ignore; SETSIGDEF{SIGHUP} -> PIPE=ignore HUP=default.
 
-Next: rerun `sigdiag,sigspawn,duplex` and `f4-fork-runtime` (26.04) with the fixed compat
-library; then have the captain dispatch `f4-qualify` with `fork_runtime_run_id`/
-`fork_runtime_sha` for the both-runner gate (24.04 xsht/top/stdlib). The pre-exec
-posix_spawn child spin seen in run 52465975589 did not recur in corpus runs 52473434636 and
-52473417975 (both completed `run_finished`, 5217/5219 passed of 5278 outcomes); keep the
-gdb spin watcher armed.
+Verified on 26.04 with the fixed compat library (`main` after PR #31/#33, fork runtime
+artifact build run 52464449620, `fork_sha d2607f7e8f...`):
+
+- `f4-xsht-cancel-repro` run 52481564888 (`sigdiag,sigspawn,duplex`): all three pass;
+  `sigdiag` latewrite/defpipe/nowrite/cow/directwatch/spawncheck/gdbwatch pass (gdbwatch
+  sees only the initial `handler=1` store, no `1 -> 0` flip), `sigspawn` 7/7 modes,
+  `duplex` 13/13 tests.
+- `f4-fork-runtime` run 52480683005:
+  - `xsh.suite.crate.xsht.v1`: 641 passed / 0 failed / 3 skipped (both `isolated_files`
+    IDs pass).
+  - `xsh.suite.scripts.top.v1`: **5217 passed / 8 failed / 53 skipped of 5278 IDs,
+    not_executed 0, missing 0, timed_out 0, cancelled 0**, exit 1, 1283 s — the full
+    frozen suite ran to completion (previously aborted at 815 passed with exit 141 SIGPIPE).
+    The 8 failures are the pre-existing guest-environment gaps also seen in the `corpus`
+    repro run: 3x `pgrep` missing (`process-failure-ownership`), `git` version missing
+    (`checker-modules`), `garbage` script not an exec-format error (`run.xsh`), 2 timeouts
+    (`scalar-routes-live-contexts`, `stage-deadlines`), `small-eval-stack`.
+  - `xsh.suite.scripts.stdlib.v1`: in that job (run after the 21-minute top case) 3 FIFO
+    tests in `stdlib/process.xsh` hit the 2-minute limit and the run stopped scheduling
+    (`not_executed 278`, `cancelled 2`, exit 1). Rerun alone in run 52488002071:
+    1363 passed / 19 failed / 213 skipped of 1596 IDs (`timed_out 1`
+    `fs_prims::test_copy_file_sparse_always_turns_zero_blocks_into_holes`, missing 0,
+    not_executed 0, cancelled 0), exit 1. The stderr `native test thread remains running
+    after 6s of cancellation` line comes from that pre-existing sparse-copy timeout test
+    and is also present in the run before the compat fix (52465978596); the repro `stdlib`
+    run 52488006874 likewise completed all 1596 outcomes (1363 passed / 19 failed /
+    1 timed_out).
+
+Next: the both-runner gate (24.04 `xsht`/`top`/`stdlib`) needs `f4-qualify` dispatched by
+the captain with `fork_runtime_run_id=52464449620` and
+`fork_runtime_sha=d2607f7e8f5add8877f8c3fb6a15b51a85dc250b` on `main` (the fixed compat
+library is part of the campaign checkout). The pre-exec posix_spawn child spin seen in run
+52465975589 did not recur in corpus runs 52473434636 and 52473417975 (both completed
+`run_finished`, 5217/5219 passed of 5278 outcomes); keep the gdb spin watcher armed.
