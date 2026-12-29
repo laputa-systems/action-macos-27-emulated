@@ -38,6 +38,11 @@ on:
         required: false
         default: ''
         type: string
+      xsh_src_ref:
+        description: DIAGNOSTIC ONLY — build the probes from laputa-systems/xsh at this ref (branch or commit) instead of the pinned archive; the frozen corpus pin is unchanged
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -89,14 +94,15 @@ jobs:
             /tmp/f4-01/artifacts.jsonl
             ~/.cargo/registry
             ~/.cargo/git
-          key: xsh-repro-products-cbfcff17-v2-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: xsh-repro-products-${{ inputs.xsh_src_ref || 'cbfcff17' }}-v2-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            xsh-repro-products-cbfcff17-v2-
+            xsh-repro-products-${{ inputs.xsh_src_ref || 'cbfcff17' }}-v2-
 
       - name: Stage XSH source and build verification products
         shell: sh
         env:
           MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          XSH_SRC_REF: ${{ inputs.xsh_src_ref }}
         run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh build
 
       - name: Run repeated flake probes
