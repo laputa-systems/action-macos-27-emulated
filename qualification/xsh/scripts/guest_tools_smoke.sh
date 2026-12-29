@@ -72,14 +72,18 @@ git --version 2>&1; echo git_rc=\$?
 echo '== cargo --version'
 cargo --version 2>&1; echo cargo_version_rc=\$?
 echo '== cargo metadata (xsh-src)'
-cargo metadata --format-version=1 --manifest-path /tmp/f4-01/xsh-src/Cargo.toml > \"\$PWD/.home/meta.json\" 2> \"\$PWD/.home/meta.err\"; echo cargo_metadata_rc=\$?
+cargo metadata --locked --format-version=1 --manifest-path /Volumes/SystemRoot/tmp/f4-01/xsh-src/Cargo.toml > \"\$PWD/.home/meta.json\" 2> \"\$PWD/.home/meta.err\"; echo cargo_metadata_rc=\$?
 head -c 400 \"\$PWD/.home/meta.err\"; echo; wc -c \"\$PWD/.home/meta.json\"
 echo '== ulimit'
 /bin/sh -c 'ulimit -S -s 256; echo ulimit_rc=\$?; ulimit -S -s'
-if [ -x /tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh ]; then
-/bin/sh -c 'ulimit -S -s 256 || exit 99; exec \"\$@\"' small-stack /Volumes/SystemRoot/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh --version 2>&1; echo ulimit_xsh_rc=\$?
+XSH=/Volumes/SystemRoot/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh
+if [ -x \"\$XSH\" ]; then
+\"\$XSH\" --version 2>&1; echo xsh_version_rc=\$?
+/bin/sh -c 'ulimit -S -s 256 || exit 99; exec \"\$@\"' small-stack \"\$XSH\" --version 2>&1; echo ulimit_xsh_rc=\$?
+printf 'print 41+1\\n' > \"\$PWD/.home/stack.xsh\"
+/bin/sh -c 'ulimit -S -s 256 || exit 99; exec \"\$@\"' small-stack \"\$XSH\" \"\$PWD/.home/stack.xsh\" 2>&1; echo ulimit_xsh_script_rc=\$?
 else
-echo 'ulimit_xsh skipped: xsh not built'
+echo 'ulimit_xsh skipped: xsh not visible'
 fi
 echo '== pgrep'
 sleep 20 &
