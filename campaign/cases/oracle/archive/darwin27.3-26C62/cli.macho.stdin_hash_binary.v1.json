@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/stdin_hash"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.stdin_hash_binary.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/stdin_hash",
+  "fixture_sha256": "9b84c95c3e1f24c2c062e950266515897e2ecb8755ce765aa1034330bef76df3",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": "b736fc28bcf2c71a43ea2c5d3501218f3883d71e2a779463a588f807f9329620",
+  "stdout_b64": "Ynl0ZXM9NTE1CmZudj01MjNkNzczNDQ4ZmFlMjI2CnNoYTI1Nj1iNzM2ZmMyOGJjZjJjNzFhNDNlYTJjNWQzNTAxMjE4ZjM4ODNkNzFlMmE3Nzk0NjNhNTg4ZjgwN2Y5MzI5NjIwCg==",
+  "stdout_sha256": "050975b03758e8d81ba27cb391ea027da635187cf9aa01f411898c580868b909"
+}

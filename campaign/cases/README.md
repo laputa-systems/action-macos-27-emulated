@@ -37,9 +37,12 @@ regenerated baseline.
   are compared byte-for-byte on re-recording (`make oracle`) so volatile oracle behavior fails loudly.
 - `fixtures/buildproj/` — the source tree for the single cross-profile case.
 
-Oracle epoch: `darwin27.3-26C62` (macOS 27.3 build 26C62 on the Mac17,7 Apple M5 Max host; see
-`probes/oracle/identity.json`). The oracle page size is 16384 while the hosted ARM Linux runners report
-4096; that difference is deliberate and must be compared, not normalized away.
+Oracle epoch: `darwin27.3.1-26C91` (macOS 27.3.1 build 26C91 on the Mac17,7 Apple M5 Max host; see
+`probes/oracle/identity.json` and the epoch record at the end of this file). The oracle page size is
+16384 while the hosted ARM Linux runners report 4096; that difference is deliberate and must be
+compared, not normalized away. Epochs `darwin27.3-26C62` (F0–F3 and the first F4 freeze) and
+`darwin27.3.1-26C91` (from 2026-12-29) are distinct reference epochs; the old epoch's receipts are
+archived in `oracle/archive/darwin27.3-26C62/`.
 
 Counts at F0 freeze: runtime required 42 (`cli` 35, `packaging` 4, `services` 1, `swift` 2), host
 required 14, cross required 1, exclusions 7.

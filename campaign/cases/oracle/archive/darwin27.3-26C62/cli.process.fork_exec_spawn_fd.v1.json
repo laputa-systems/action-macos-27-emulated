@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/process_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.process.fork_exec_spawn_fd.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/process_probe",
+  "fixture_sha256": "648c6cd1e0796a675f1ee798a025e7b50ae252f837b13008e04bbe615e2ea085",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "cGlwZV9uPTUKcGlwZV9kYXRhPWNoaWxkCmZvcmtfZXhpdGVkPTEKZm9ya19leGl0X3N0YXR1cz03CmNoaWxkLWV4ZWMtc3Rkb3V0CmV4ZWNfZXhpdGVkPTEKZXhlY19leGl0X3N0YXR1cz00MgpjaGlsZC1zcGF3bi1zdGRvdXQKcG9zaXhfc3Bhd25fcmM9MApzcGF3bl9leGl0ZWQ9MQpzcGF3bl9leGl0X3N0YXR1cz05CmluaGVyaXRlZF9yZWFkX249MQppbmhlcml0ZWRfYnl0ZT1ICmluaGVyaXRfY2hpbGRfc3RhdHVzPTAKY2xvZXhlY19mY250bF9yYz0tMQpjbG9leGVjX2Vycm5vPTkKY2xvZXhlY19jaGlsZF9zdGF0dXM9MAo=",
+  "stdout_sha256": "9041925c8665bfd427cc63b5b4e20e7639e2c72c9fadc26f95fc605ae73eac6d"
+}

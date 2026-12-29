@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/svc_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "services.bootstrap.lookup.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/svc_probe",
+  "fixture_sha256": "5b1afe5cdb10a77ac1848e28b11999cf7d76b379dbd5b6c601c62716946e8a67",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "Ym9vdHN0cmFwX3BvcnRfa3I9MApsb29rdXBfc3lzdGVtX2xvZ2dlcj0wCmxvb2t1cF9wb3J0X3ZhbGlkPTEKbG9va3VwX25vbmV4aXN0ZW50X25vbnplcm89MQo=",
+  "stdout_sha256": "d527b0018b8d3c693c9a9aa1196979db3165a2feece5ac213a3a583b25d677ac"
+}

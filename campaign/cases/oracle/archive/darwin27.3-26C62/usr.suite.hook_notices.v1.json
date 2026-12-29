@@ -1,0 +1,48 @@
+{
+  "case_id": "usr.suite.hook_notices.v1",
+  "kind": "suite_oracle",
+  "manifest": "campaign/cases/suites/usr.suite.hook_notices.v1.json",
+  "manifest_sha256": "a94fa70b829a638f3ccb0b833232466410ede961604ac20202372c3ccba479fb",
+  "oracle_argv_sha256": "d0e222e63ab8d307524b4eaa7c965c468d641b229c942cbd1783e54ea087c363",
+  "oracle_entry": {
+    "cache_xsh_assets": [
+      "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141",
+      "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141.stamp"
+    ],
+    "case_id": "usr.suite.hook_notices.v1",
+    "commands": [
+      {
+        "argv": [
+          "sh",
+          "bootstrap/xsh-run",
+          "aarch64-apple-darwin",
+          "bootstrap/xsh-runtime.lock",
+          "tools/usr-hook/notices.xsh",
+          "--check"
+        ],
+        "duration_ms": 57943.094,
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_preview": "",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 0,
+        "stdout_preview": "",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "step": "notices_check",
+        "timed_out": false
+      }
+    ],
+    "error": "",
+    "kind": "usr",
+    "source_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
+    "status": "pass_usr",
+    "target": "oracle",
+    "xsh_asset_bytes": 23550208,
+    "xsh_asset_sha256": "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141"
+  },
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "profile": "usr",
+  "runner": "usr_suite",
+  "schema": "action-macos-27.suite-oracle-receipt.v1"
+}

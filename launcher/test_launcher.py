@@ -403,7 +403,7 @@ class LauncherContractTests(unittest.TestCase):
         self.assertEqual(doc["fallback_count"], 0)
         self.assertEqual(doc["backend_sha"], self.manifest["backend"]["commit"])
         self.assertEqual(doc["runtime_digest"], self.manifest["runtime_digest"]["value"])
-        self.assertEqual(doc["target"]["oracle_epoch"], "darwin27.3-26C62")
+        self.assertEqual(doc["target"]["oracle_epoch"], "darwin27.3.1-26C91")
         self.assertEqual(doc["runtime_provenance"]["marker"], "source_pinned")
         self.assertTrue(doc["runtime_provenance"]["source_pinned"])
         self.assertIsInstance(doc["action_sha"], (str, type(None)))

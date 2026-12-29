@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/errno_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.fs.errno.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/errno_probe",
+  "fixture_sha256": "3779fa1aa32798624fe4aa9014cfb25c2bfd8c998d38864e14d27b5fcdc7f1c9",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "b3Blbl9taXNzaW5nPWVycm9yCm9wZW5fbWlzc2luZy5lcnJubz0yCm1rZGlyX2V4aXN0aW5nPWVycm9yCm1rZGlyX2V4aXN0aW5nLmVycm5vPTE3CnJtZGlyX25vbmVtcHR5PWVycm9yCnJtZGlyX25vbmVtcHR5LmVycm5vPTY2Cm9wZW5fZGlyX3dyaXRlPWVycm9yCm9wZW5fZGlyX3dyaXRlLmVycm5vPTIxCm9wZW5fbm90X2Rpcj1lcnJvcgpvcGVuX25vdF9kaXIuZXJybm89MjAKb3Blbl9zeW1saW5rX2xvb3A9ZXJyb3IKb3Blbl9zeW1saW5rX2xvb3AuZXJybm89NjIKb3Blbl9uYW1lX3Rvb19sb25nPWVycm9yCm9wZW5fbmFtZV90b29fbG9uZy5lcnJubz02Mwp3cml0ZV9iYWRfZmQ9ZXJyb3IKd3JpdGVfYmFkX2ZkLmVycm5vPTkKdW5saW5rX2Rpcj1lcnJvcgp1bmxpbmtfZGlyLmVycm5vPTEKc3RhdF9taXNzaW5nPWVycm9yCnN0YXRfbWlzc2luZy5lcnJubz0yCmNoZGlyX21pc3Npbmc9ZXJyb3IKY2hkaXJfbWlzc2luZy5lcnJubz0yCnJlbmFtZV9taXNzaW5nPWVycm9yCnJlbmFtZV9taXNzaW5nLmVycm5vPTIKcmVhZF9kaXI9ZXJyb3IKcmVhZF9kaXIuZXJybm89MjEKcm1kaXJfbWlzc2luZz1lcnJvcgpybWRpcl9taXNzaW5nLmVycm5vPTIK",
+  "stdout_sha256": "228c8a8c4ab3185133c70d7a358a9673a86e95bdb69355cd6b5c5b92cc726b53"
+}

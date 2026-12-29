@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/net_probe",
+    "tcp"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.net.tcp_loopback.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/net_probe",
+  "fixture_sha256": "c02892502a0d8f7f672a0e0c4b860f49fa551f481ecf21bc5ce38c0e0b429031",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "dGNwX3NvY2tldD0wCnRjcF9iaW5kPTAKdGNwX2xpc3Rlbj0wCnRjcF9hY2NlcHQ9MAp0Y3BfcmVhZF9uPTYKdGNwX2RhdGE9dGNwLW9rCnRjcF9jaGlsZF9zdGF0dXM9MAo=",
+  "stdout_sha256": "e4cafdbc63e66f0fa55913485c1d3e96bb698c6d2a4d88935f6cd03c0ecce0e5"
+}

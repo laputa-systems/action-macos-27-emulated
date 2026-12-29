@@ -13,7 +13,7 @@ container (`dev-evidence.md`).
 
 ## Guest page semantics
 
-The oracle epoch `darwin27.3-26C62` is arm64 Darwin with 16 KiB pages; the Linux host is
+The oracle epoch `darwin27.3.1-26C91` (previously `darwin27.3-26C62`, same 16 KiB page size) is arm64 Darwin with 16 KiB pages; the Linux host is
 4 KiB. `pagesize.c` interposes `mmap`, `mprotect` and `munmap` in the flat namespace and
 implements the Darwin rules on top of the host calls:
 

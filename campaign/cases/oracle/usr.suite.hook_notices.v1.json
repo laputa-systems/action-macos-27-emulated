@@ -20,7 +20,6 @@
           "tools/usr-hook/notices.xsh",
           "--check"
         ],
-        "duration_ms": 57943.094,
         "rc": 0,
         "stderr_bytes": 0,
         "stderr_preview": "",
@@ -32,16 +31,13 @@
         "timed_out": false
       }
     ],
-    "error": "",
     "kind": "usr",
     "source_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
-    "status": "pass_usr",
-    "target": "oracle",
     "xsh_asset_bytes": 23550208,
     "xsh_asset_sha256": "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "usr",
   "runner": "usr_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

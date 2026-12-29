@@ -135,7 +135,7 @@
       "require_unprivileged_userns": false
     }
   },
-  "manifest_digest": "sha256:ef6841f3376b597f8308835dc543b21eb856531b27258ba4bee666f5a5652644",
+  "manifest_digest": "sha256:db175ba375a0c449621ced0ddb68c15b7023e9f9e81059a877a8242f49430278",
   "manifest_version": 1,
   "runtime": {
     "artifacts": [
@@ -279,11 +279,11 @@
   },
   "runtime_digest": {
     "algorithm": "sha256",
-    "definition_digest": "sha256:d48b7f0e9ce9246c8f91d285753d4656966427de989a7eb0cd7d3d7386c9c4cb",
+    "definition_digest": "sha256:6e7f61f04d5e5374ca3d0cc2c5f4615509f3319edb931e494e4c2fdbc88c7694",
     "digest_rule": "sha256 over canonical JSON (UTF-8, sorted keys, separators ',' and ':', ensure_ascii) of {backend, target, runtime}; value is null while status is pending_build and must equal definition_digest once every artifact, toolchain and sdk_sysroot is built with recorded hashes",
     "pending_marker": "pending_build",
     "status": "built",
-    "value": "sha256:d48b7f0e9ce9246c8f91d285753d4656966427de989a7eb0cd7d3d7386c9c4cb"
+    "value": "sha256:6e7f61f04d5e5374ca3d0cc2c5f4615509f3319edb931e494e4c2fdbc88c7694"
   },
   "schema": "action-macos-27.runtime-manifest.v1",
   "target": {
@@ -307,8 +307,8 @@
         },
         "oracle": {
           "hw.pagesize": 16384,
-          "kern.osproductversion": "27.3",
-          "kern.osversion": "26C62",
+          "kern.osproductversion": "27.3.1",
+          "kern.osversion": "26C91",
           "release": "27.3.0"
         }
       },
@@ -324,21 +324,21 @@
         }
       }
     ],
-    "oracle_build": "26C62",
-    "oracle_epoch": "darwin27.3-26C62",
+    "oracle_build": "26C91",
+    "oracle_epoch": "darwin27.3.1-26C91",
     "oracle_identity": {
       "digest_rule": "sha256 of the raw file bytes; validate --manifest with a repository root (default root inferred from runtime/manifest/manifest.json) checks the file exists and matches this digest, schema and must_match fields; a changed oracle identity requires a manifest refresh",
       "must_match": {
         "arch": "arm64",
-        "oracle_epoch": "darwin27.3-26C62",
-        "os_build_version": "26C62",
-        "os_product_version": "27.3",
+        "oracle_epoch": "darwin27.3.1-26C91",
+        "os_build_version": "26C91",
+        "os_product_version": "27.3.1",
         "page_size": 16384
       },
       "path": "probes/oracle/identity.json",
       "relative_to": "repository_root",
       "schema": "action-macos-27.oracle-identity.v1",
-      "sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2"
+      "sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4"
     },
     "oracle_page_size_bytes": 16384,
     "oracle_release": "27.3.0",

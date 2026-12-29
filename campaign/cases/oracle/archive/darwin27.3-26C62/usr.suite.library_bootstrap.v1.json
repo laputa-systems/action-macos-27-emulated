@@ -1,0 +1,65 @@
+{
+  "case_id": "usr.suite.library_bootstrap.v1",
+  "kind": "suite_oracle",
+  "manifest": "campaign/cases/suites/usr.suite.library_bootstrap.v1.json",
+  "manifest_sha256": "27943d038d88e038987f9892b6656fabecbb6aea1aa2c4712734218c5f1729d1",
+  "oracle_argv_sha256": "49d1e7d5aac789815d12d99b37e3df3c43816d9cd2497c9d7a794413f9855a39",
+  "oracle_entry": {
+    "cache": {
+      "library": {
+        "entries": 31,
+        "entries_sha256": "090ee04040e1aaaf9d6aa763980c7cc5e47986271321b0fb6d9aa828a98fdcd8"
+      },
+      "ok": true,
+      "xsh_asset": {
+        "bytes": 23550208,
+        "sha256": "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141"
+      }
+    },
+    "cache_dir": "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.library_bootstrap.v1",
+    "case_id": "usr.suite.library_bootstrap.v1",
+    "commands": [
+      {
+        "argv": [
+          "sh",
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.library_bootstrap.v1/ws/bootstrap/xsh-library-run",
+          "aarch64-apple-darwin",
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.library_bootstrap.v1/ws/bootstrap/xsh-runtime.lock",
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.library_bootstrap.v1/ws/bootstrap/xsh-library.lock",
+          "tools/sync/test_runtime_driver.xsh"
+        ],
+        "duration_ms": 9576.184,
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_preview": "",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 455,
+        "stdout_preview": "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.library_bootstrap.v1/home/.cache/usr-xsh/96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141\n/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.library_bootstrap.v1/home/.cache/usr-xsh/buildlib-0b3d4c614c",
+        "stdout_sha256": "12bd84600d4acb2ba89b9b2c0c2b40a3d9cc9633b84f096f86036cdf1a943aac",
+        "step": "library_bootstrap",
+        "timed_out": false
+      }
+    ],
+    "error": "",
+    "kind": "usr",
+    "source_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
+    "status": "pass_usr",
+    "stdout_norm": {
+      "basenames": [
+        "96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141",
+        "buildlib-0b3d4c614c30af4487b60a833385bf31cba642a94406d8d47f1a2ea9d918994f"
+      ],
+      "lines": [
+        "<CACHE>/96d5cc12e4db6d87c6d81e7683a19e53215a35dcd365e66763394d00cf259141",
+        "<CACHE>/buildlib-0b3d4c614c30af4487b60a833385bf31cba642a94406d8d47f1a2ea9d918994f"
+      ],
+      "sha256": "9f2cb960921366f97c4a8b6223f1fe2525c6c6f9daf8286384c9d1c8f437a88b"
+    },
+    "target": "oracle"
+  },
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "profile": "usr",
+  "runner": "usr_suite",
+  "schema": "action-macos-27.suite-oracle-receipt.v1"
+}

@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/exitcode",
+    "42"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.exit_nonzero.v1",
+  "env_json": {},
+  "exit_code": 42,
+  "fixture": "bin/exitcode",
+  "fixture_sha256": "b426cf934e5560441fffe62cacde25546b1915d1d2797e7a06fc96570c3cee04",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "",
+  "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

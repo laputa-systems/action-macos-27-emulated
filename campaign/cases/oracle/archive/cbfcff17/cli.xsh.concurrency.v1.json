@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "./bin/xsh_prebuilt",
+    "bin/xsh_concurrency.xsh"
+  ],
+  "aux_sha256": {
+    "bin/xsh_concurrency.xsh": "5eaff72033ad5e5f22d56eb5cb2c3f3a41c6e94e68e5ee1705709575b0ff781a"
+  },
+  "case_id": "cli.xsh.concurrency.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/xsh_prebuilt",
+  "fixture_sha256": "0db586ffe6fbbbacc0f62fecd6e3d9581bf3a9fc08887db243a33e68f972595b",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "cGFyX3NxdWFyZXM9WzEsNCw5LDE2LDI1LDM2LDQ5LDY0LDgxLDEwMCwxMjEsMTQ0XQpwYXJfc3VtPTY1MApwYXJfd2VpZ2h0ZWRfc3VtPTIyMgpwYXJfb3JkZXJfb2s9dHJ1ZQpzcGF3bl93YWl0ZWQ9NAo=",
+  "stdout_sha256": "25d3387639f7a9b225dc6cfd8beeb832760edcff821113506a77ae3b51f093e3"
+}

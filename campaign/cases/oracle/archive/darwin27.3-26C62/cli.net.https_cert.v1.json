@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/net_public_probe",
+    "https"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.net.https_cert.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/net_public_probe",
+  "fixture_sha256": "eed8636946ff9da4b0a54d9bfc1758cff20b664ec85aaf765981a1a09a02f6cd",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "aHR0cHNfY3VybF9leGl0PTAKaHR0cHNfc3RhdHVzPTIwMApodHRwc19zc2xfdmVyaWZ5X3Jlc3VsdD0wCmh0dHBzX29rPTEK",
+  "stdout_sha256": "b0dd1cefdbd1422ef9882f635018300bec70e4fab0736fe2ddce53bab62b4bc9"
+}

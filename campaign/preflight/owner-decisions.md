@@ -325,3 +325,29 @@ Applied as proposed in `campaign/preflight/F4-sync-scope-proposal.md`:
    `sw_vers` identity, desktop installers/Bun Apple frameworks, Ghostty DMG/hdiutil, gui-domain
    `launchctl`, python3 sqlite3/ssl), no longer blocking the fleet CLI/build gate. Nothing else is
    excluded; F4-qualification.md must report the host-provisioning status alongside.
+
+## Oracle epoch advance and XSH revision advance (owner-delegated, Chief of Staff, 2026-12-29)
+
+Chief of Staff relay 2026-12-29T20:55Z (owner-delegated decision, lane F4-18): **APPROVED** —
+option (a) of the oracle identity drift raised by F4-18. The oracle host was upgraded in place
+(sw_vers macOS 27.3 → 27.3.1, build 26C62 → 26C91); `probes/oracle/identity.py --verify` failed on
+exactly `oracle_epoch`, `os_product_version` and `os_build_version` with every other identity
+field identical (kernel 27.3.0, Xcode 27.2/27B52, SDK 27.2, clang 21.0.0, Swift 6.4.2, M5 Max,
+18 CPUs, 51539607552 B, page size 16384). Approved scope, in one branch:
+1. Oracle epoch advanced `darwin27.3-26C62` → `darwin27.3.1-26C91`: `probes/oracle/identity.json`
+   regenerated, `runtime/manifest/manifest.json` `target.oracle_*` + `oracle_identity.sha256` +
+   identity divergence record refreshed with its `runtime_digest`/`manifest_digest`, manifest
+   tool/test epoch expectations updated, old receipts archived unedited under
+   `campaign/cases/oracle/archive/darwin27.3-26C62/` with the superseded `baseline.json`,
+   `campaign/preflight/oracle-epoch-darwin27.3-26C91.md` recorded.
+2. XSH revision advance (same owner steering, earlier relay 2026-12-29): re-pin `workload-xsh`
+   from `laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549` to the XSH `origin/master`
+   after PR #1815 (the `fix/stdin-pump-starvation` signal-relay fix), archive the old cbfcff17
+   receipts, re-freeze the 24 per-case manifests at the new revision, rebuild the release fixture
+   at the new revision, and write the old-vs-new revision comparison. No further qualification
+   cycles run on cbfcff17.
+3. All 92 oracle receipts re-recorded on the new epoch on this host and the baseline regenerated
+   (`make baseline FORCE=1 PRESERVE_ACCEPTED=1`), followed by evaluator self-checks (`make
+   preflight`, `make manifest`).
+The runtime pin, fork pins and the both-runner qualification gate are not changed by this
+decision (the captain runs the both-runner gate separately).

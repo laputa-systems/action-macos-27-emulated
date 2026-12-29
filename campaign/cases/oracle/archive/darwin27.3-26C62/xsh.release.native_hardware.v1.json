@@ -1,0 +1,64 @@
+{
+  "case_id": "xsh.release.native_hardware.v1",
+  "kind": "suite_oracle",
+  "manifest": "campaign/cases/suites/xsh.release.native_hardware.v1.json",
+  "manifest_sha256": "bae24b8a217b6e50332203f1846bbd01ab0492806a03f80a44e806eec83f21ed",
+  "oracle_argv_sha256": "259cc3a85a87ee2700bc2ee9e15c7e2eae88b498278d7c6e94a6570ef17af141",
+  "oracle_entry": {
+    "artifact_sha256": "cb7e6f9a9b8808f0e72a3e4aacc2bd7efd2d3c3d478707ad2c08d9df40d94376",
+    "artifact_size": 23679296,
+    "case_id": "xsh.release.native_hardware.v1",
+    "error": null,
+    "kind": "release_suite",
+    "native": {
+      "artifact_sha256": "cb7e6f9a9b8808f0e72a3e4aacc2bd7efd2d3c3d478707ad2c08d9df40d94376",
+      "artifact_size": 23679296,
+      "startup": {
+        "argv": [
+          "./xsh",
+          "--startup"
+        ],
+        "exit_code": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "version": {
+        "exit_code": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "xsh 0.0.1\n"
+      },
+      "workload": {
+        "argv": [
+          "./xsh",
+          "./workload.xsh"
+        ],
+        "exit_code": 0,
+        "stderr": "",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "write_read=true\nalpha_size=16\nbinary_len=4 binary_matches=true\nsymlink_read=true\nrename_old_absent=true rename_new_present=true\nchildren=alpha.txt,link.txt,moved.bin,nested\nalpha_removed=true dangling_read_fails=true\nchildren_after=link.txt,moved.bin,nested\n",
+        "stdout_sha256": "6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b"
+      },
+      "xshi_smoke": {
+        "argv": [
+          "./xshi",
+          "--no-config",
+          "-c",
+          "echo ok"
+        ],
+        "exit_code": 0,
+        "stderr": "",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout": "ok\n",
+        "stdout_sha256": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      }
+    },
+    "runner": "release_suite",
+    "status": "pass_release",
+    "target": "oracle"
+  },
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "profile": "release",
+  "runner": "release_suite",
+  "schema": "action-macos-27.suite-oracle-receipt.v1"
+}

@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/fs_basic"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.fs.basic.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/fs_basic",
+  "fixture_sha256": "6fe0ddacdbc91a5ca783aed0cb6a77881f1b332a1a333a86899526310e334723",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "bWtkaXI9MApvcGVuX2V4Y2w9MAp3cml0ZTY9Ngpmc3luY19maWxlPTAKc3RhdF9zaXplPTYKc3RhdF9tb2RlPTQxNgpwcmVhZDY9NgpyZWFkX21hdGNoPTEKZnRydW5jYXRlND0wCnN0YXRfYWZ0ZXJfdHJ1bmM9NApyZW5hbWU9MApzdGF0X29sZF9hZnRlcl9yZW5hbWU9LTEKc3RhdF9vbGRfZXJybm89MgpzeW1saW5rPTAKcmVhZGxpbmtfbGVuPTEKcmVhZGxpbmtfdGFyZ2V0PWcKbHN0YXRfaXNfbGluaz0xCnN0YXRfbGlua19zaXplPTQKaGFyZGxpbms9MApubGlua190d289Mgp1bmxpbmtfaGFyZD0wCm5saW5rX29uZT0xCmNobW9kPTAKbW9kZV9hZnRlcl9jaG1vZD0zODQKb3Blbl9kaXI9MApmc3luY19kaXI9MApta2RpcmF0PTAKcm1kaXJfc3ViMj0wCnVubGlua19maWxlPTAKdW5saW5rX2xpbms9MApybWRpcj0wCg==",
+  "stdout_sha256": "9440fb7aba00db4a7b9aa28ea80a9dd1f9a9b705061792b6eb3d307607f712aa"
+}

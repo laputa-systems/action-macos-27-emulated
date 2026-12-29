@@ -238,9 +238,10 @@ directly.
   open; **no redistribution claim and no license-closure claim** is made.
 - No Apple firmware/IPSW, Xcode, SDK/sysroot, proprietary system library or owngoal code/asset is
   downloaded, cached, referenced or distributed by the action or launcher. The iDroid/Apple path
-  remains blocked. Oracle epoch stays `darwin27.3-26C62`; Darling identity divergences
-  (`26.4`/`25E246`/`4K`/Swift 26 vs oracle `27.3`/`26C62`/`16K`/27) stay visible failures, never
-  normalized.
+  remains blocked. Oracle epoch is `darwin27.3.1-26C91` (advanced 2026-12-29 from
+  `darwin27.3-26C62`; `campaign/preflight/oracle-epoch-darwin27.3-26C91.md`); Darling identity
+  divergences (`26.4`/`25E246`/`4K`/Swift 26 vs oracle `27.3.1`/`26C91`/`16K`/27) stay visible
+  failures, never normalized.
 
 ## Known gaps and observed behavior
 

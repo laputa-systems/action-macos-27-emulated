@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/pagesize_probe",
+    "file_mmap_tail"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.pagesize.file_mmap_tail.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/pagesize_probe",
+  "fixture_sha256": "ac453b3d4cef0d0de50bb4d41b85585091178b4fa631ede5db5b443c78e3252c",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "ZmlsZV9hX2NyZWF0ZV9vaz0xCmZpbGVfYV9tbWFwX29rPTEKZmlsZV9hX2xhc3RfYnl0ZT00MQpmaWxlX2FfdGFpbDRrX3JlYWQ9MCB0YWlsNGtfdmFsdWU9MApmaWxlX2JfY3JlYXRlX29rPTEKZmlsZV9iX21tYXBfb2s9MQpmaWxlX2JfcGFnZTFfbGFzdF9ieXRlPTQxCmZpbGVfYl9wYWdlMl9maXJzdF9ieXRlPTQxCmZpbGVfYl90YWlsNGtfcmVhZD0wIHRhaWw0a192YWx1ZT0wCmZpbGVfY19jcmVhdGVfb2s9MQpmaWxlX2NfbW1hcF9vaz0xCmZpbGVfY19wYWdlMV9sYXN0X2J5dGU9NDEKZmlsZV9jX2JvdW5kYXJ5X3JlYWQ9MTAK",
+  "stdout_sha256": "db14e0fa2c89e66a44eac894c6a1fe4cc3e6311a66dfb037f5e05019e023b08e"
+}

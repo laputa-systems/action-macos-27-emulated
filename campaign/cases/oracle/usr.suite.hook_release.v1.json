@@ -5,10 +5,7 @@
   "manifest_sha256": "ab4d9868f1c37e302e6caf9ef59322e84c4cad35ab9e82ada6bf712c932de929",
   "oracle_argv_sha256": "cc8c320a57d7bd8156f98e643a6c34e054fed661d8d291c89b5cc6ae294e894d",
   "oracle_entry": {
-    "artifact_exists": true,
     "artifact_macho_arm64": true,
-    "artifact_sha256": "3a973502e9dd74addfd70903bed8a4e1309d23ed9584e2d10103c3c2ebc7a967",
-    "artifact_size": 1392904,
     "case_id": "usr.suite.hook_release.v1",
     "commands": [
       {
@@ -18,16 +15,15 @@
           "--locked",
           "--release",
           "--target-dir",
-          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.hook_release.v1/ws/target"
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-18-xsh-repin/.work/tmp/usr-cases-oracle/work-usr.suite.hook_release.v1/ws/target"
         ],
-        "duration_ms": 135163.956,
         "rc": 0,
-        "stderr_bytes": 2584,
-        "stderr_preview": "    Updating crates.io index\n Downloading crates ...\n  Downloaded block-buffer v0.12.1\n  Downloaded cfg-if v1.0.5\n  Downloaded crypto-common v0.2.2\n  Downloaded cpufeatures v0.3.1\n  Downloaded itoa v1.0.19\n  Downloaded zmij v1.0.23\n  Downloaded digest v0.11.3\n  Downloaded hybrid-array v0.4.15\n  Downloaded sha2 v0.11.3\n  Downloaded serde_core v1.0.229\n  Downloaded memchr v2.8.3\n  Downloaded aho-cor",
-        "stderr_sha256": "57aedf7767640ccee1d0ea1ddff8d637bb9241ed615267c5f8fa6857b3a8bb46",
+        "stderr_bytes": 2608,
+        "stderr_preview": "    Updating crates.io index\n Downloading crates ...\n  Downloaded cpufeatures v0.3.1\n  Downloaded crypto-common v0.2.2\n  Downloaded cfg-if v1.0.5\n  Downloaded block-buffer v0.12.1\n  Downloaded itoa v1.0.19\n  Downloaded digest v0.11.3\n  Downloaded zmij v1.0.23\n  Downloaded hybrid-array v0.4.15\n  Downloaded serde_core v1.0.229\n  Downloaded sha2 v0.11.3\n  Downloaded memchr v2.8.3\n  Downloaded serde_j",
+        "stderr_sha256": "f360d2570a2d908887932c3c85d200652500f52e2b5d6ac5136544380cd29c1b",
         "stdout_bytes": 4741,
-        "stdout_preview": "\nrunning 59 tests\ntest guard::tests::a_raw_substring_gate_would_miss_a_block ... ok\ntest guard::tests::the_launcher_is_blocked_but_mentions_and_the_reload_tool_are_not ... ok\ntest guard::tests::mcp_names_follow_the_reference_regex ... ok\ntest mail::session::tests::a_path_ending_in_a_slash_is_not_an_agent ... ok\ntest mail::http::tests::only_plain_http_origins_are_accepted ... ok\ntest mail::http::te",
-        "stdout_sha256": "5a05a0d7c3800fb8b2a13ae89867b606f2642503a1873236cda430a6ac41a11c",
+        "stdout_preview": "\nrunning 59 tests\ntest guard::tests::mcp_names_follow_the_reference_regex ... ok\ntest guard::tests::a_raw_substring_gate_would_miss_a_block ... ok\ntest guard::tests::the_launcher_is_blocked_but_mentions_and_the_reload_tool_are_not ... ok\ntest mail::http::tests::only_plain_http_origins_are_accepted ... ok\ntest mail::session::tests::a_path_ending_in_a_slash_is_not_an_agent ... ok\ntest mail::session:",
+        "stdout_sha256": "99f2a9f1826cdb9522251967da5bb6a0e2039001160254ffdc4f847775a627fc",
         "step": "cargo_test",
         "test_ids": {
           "guard::tests::a_raw_substring_gate_would_miss_a_block": "ok",
@@ -90,7 +86,7 @@
           "standards::tests::plain_text_is_printable_ascii_and_whitespace": "ok",
           "standards::tests::python_paths_drop_dot_components": "ok"
         },
-        "test_summary": "test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s",
+        "test_summary": "test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
         "timed_out": false
       },
       {
@@ -102,15 +98,14 @@
           "--bin",
           "usr-hook",
           "--target-dir",
-          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.hook_release.v1/ws/target",
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-18-xsh-repin/.work/tmp/usr-cases-oracle/work-usr.suite.hook_release.v1/ws/target",
           "--target",
           "aarch64-apple-darwin"
         ],
-        "duration_ms": 43283.447,
         "rc": 0,
-        "stderr_bytes": 1730,
-        "stderr_preview": "   Compiling typenum v1.20.1\n   Compiling libc v0.2.191\n   Compiling regex-syntax v0.8.12\n   Compiling memchr v2.8.3\n   Compiling itoa v1.0.19\n   Compiling cfg-if v1.0.5\n   Compiling serde_core v1.0.229\n   Compiling zmij v1.0.23\n   Compiling serde_json v1.0.154\n   Compiling hybrid-array v0.4.15\n   Compiling cpufeatures v0.3.1\n   Compiling regex-automata v0.4.19\n   Compiling block-buffer v0.12.1\n  ",
-        "stderr_sha256": "e5154496980fc1aeccce1c5353acdc64486b20dd297d2e94a3b2162a18278c2c",
+        "stderr_bytes": 1746,
+        "stderr_preview": "   Compiling typenum v1.20.1\n   Compiling regex-syntax v0.8.12\n   Compiling memchr v2.8.3\n   Compiling itoa v1.0.19\n   Compiling cfg-if v1.0.5\n   Compiling libc v0.2.191\n   Compiling zmij v1.0.23\n   Compiling serde_core v1.0.229\n   Compiling serde_json v1.0.154\n   Compiling hybrid-array v0.4.15\n   Compiling cpufeatures v0.3.1\n   Compiling crypto-common v0.2.2\n   Compiling block-buffer v0.12.1\n   C",
+        "stderr_sha256": "bc1d0c99b80cf747a2aced54e3553f0b37478c317fe4815466c6dcc0c7fc270f",
         "stdout_bytes": 0,
         "stdout_preview": "",
         "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -119,10 +114,9 @@
       },
       {
         "argv": [
-          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.hook_release.v1/ws/target/aarch64-apple-darwin/release/usr-hook",
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-18-xsh-repin/.work/tmp/usr-cases-oracle/work-usr.suite.hook_release.v1/ws/target/aarch64-apple-darwin/release/usr-hook",
           "--version"
         ],
-        "duration_ms": 677.181,
         "rc": 0,
         "stderr_bytes": 0,
         "stderr_preview": "",
@@ -134,12 +128,9 @@
         "timed_out": false
       }
     ],
-    "error": "",
     "grep_ok": true,
     "kind": "usr",
     "source_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
-    "status": "pass_usr",
-    "target": "oracle",
     "test_id_count": 59,
     "test_ids": {
       "guard::tests::a_raw_substring_gate_would_miss_a_block": "ok",
@@ -202,12 +193,12 @@
       "standards::tests::plain_text_is_printable_ascii_and_whitespace": "ok",
       "standards::tests::python_paths_drop_dot_components": "ok"
     },
-    "test_summary": "test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s",
+    "test_summary": "test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
     "version_stdout": "usr-hook 0.1.0\n",
     "version_stdout_sha256": "11e59b917240ddb429c4d3ebb1b51dff1b9a65434d821d404214c93821bb431c"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "usr",
   "runner": "usr_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

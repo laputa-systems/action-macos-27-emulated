@@ -8,7 +8,7 @@ oracle receipts in `campaign/cases/oracle/`, baseline in `campaign/baseline/`).
 Recorded by `probes/oracle/identity.py` into `probes/oracle/identity.json` (sha256 is stored in every
 oracle receipt as `oracle_identity_sha256`). Verified facts at recording time:
 
-- macOS 27.3, build `26C62`, kernel `Darwin 27.3.0` (`xnu-13432.61.2~6/RELEASE_ARM64_T6050`)
+- macOS 27.3.1, build `26C91`, kernel `Darwin 27.3.0` (`xnu-13432.61.2~6/RELEASE_ARM64_T6050`)
 - `machine_model` = `Mac17,7` (MacBook Pro, Apple M5 Max, 18 CPUs, 48 GiB RAM)
 - page size 16384; clang 21.0.0 (`arm64-apple-darwin27.3.0`); Swift 6.4.2 (`arm64-apple-macosx27.3.0`)
 - Xcode 27.2 (27B52), MacOSX SDK 27.2
@@ -16,9 +16,11 @@ oracle receipt as `oracle_identity_sha256`). Verified facts at recording time:
 `python3 probes/oracle/identity.py --verify probes/oracle/identity.json` exits 0 only on that host.
 
 The oracle may be replaced by an authorized Apple Silicon Mac (or isolated trusted hardware) only for a
-new recorded epoch; the epoch string is `<os product>-<build>` (`darwin27.3-26C62`). The ROADMAP notes
-27.2.1 as the initial reference target if available; this host runs 27.3 (26C62), so that actual build
-is the frozen reference epoch and is recorded rather than assumed.
+new recorded epoch; the epoch string is `<os product>-<build>` (`darwin27.3.1-26C91`). The ROADMAP notes
+27.2.1 as the initial reference target if available; this host ran 27.3 (26C62) when the first
+epoch was frozen and was upgraded in place to 27.3.1 (26C91); the owner approved the epoch
+advance on 2026-12-29 (`campaign/preflight/oracle-epoch-darwin27.3-26C91.md`) and the old epoch's
+receipts are preserved in `campaign/cases/oracle/archive/darwin27.3-26C62/`.
 
 ## Fixtures
 

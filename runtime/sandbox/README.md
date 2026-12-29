@@ -16,7 +16,7 @@ Owner constraints applied here:
 - No Apple firmware/IPSW, Xcode, SDK/sysroot, proprietary libraries or owngoal assets are used or
   referenced; Darling is the owner-approved default redistributable candidate (GPL-3.0, dev
   trials under source/notice compliance, no redistribution claim until legal review closes).
-- Oracle epoch stays `darwin27.3-26C62`; the 4K host page versus 16K oracle page comparison is
+- Oracle epoch is `darwin27.3.1-26C91` (advanced 2026-12-29 from `darwin27.3-26C62`); the 4K host page versus 16K oracle page comparison is
   never normalized.
 - The qualified runners (`ubuntu-26.04-arm`, `ubuntu-24.04-arm`) block unprivileged `uid_map`
   and unprivileged mount/PID/net namespaces through AppArmor and have no `/dev/kvm`; this module

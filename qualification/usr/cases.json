@@ -3,7 +3,7 @@
   "profile": "usr",
   "gate": "F4",
   "owner_approval": "F4 checkpoint form answer 3: all four usr.suite.* cases (usr-hook test+build, notices via pinned XSH bootstrap, fresh-home sync, library bootstrap)",
-  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_epoch": "darwin27.3.1-26C91",
   "source": {
     "repository": "joshuarli/usr",
     "commit": "99ad59773c5ddd86c25909697e6512c576168c53",

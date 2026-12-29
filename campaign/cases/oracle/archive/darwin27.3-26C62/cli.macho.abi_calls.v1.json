@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/abi_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.abi_calls.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/abi_probe",
+  "fixture_sha256": "b10e11b041405bb48d432296f252984bbee34b61bff7d9ab46a3637273423c21",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "c3VtMTI9NjUwCmRzdW0xMj02ODcuNjI1MAp0cmlwbGU9Nzo0MDBjMDAwMDAwMDAwMDAwOjkKbWl4ZWQ9OTUKdmFyYXJncz02NTAK",
+  "stdout_sha256": "e1cfb9934094fb8306d16e937348dbb84db3f9d179deadbb48c8a8c7f03b75d5"
+}

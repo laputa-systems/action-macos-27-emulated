@@ -1,0 +1,23 @@
+{
+  "build_argv": [
+    "sh",
+    "src/build.sh",
+    "{build_dir}/out/xsh"
+  ],
+  "case_id": "build.xsh_release.v1",
+  "exit_code": 0,
+  "kind": "cross_oracle",
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "out_path": "out/xsh",
+  "run_argv": [
+    "./out/workload.xsh"
+  ],
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "source_manifest_sha256": "b863fb6c802aba53ca2bce8ed89060889ad4a9a3e48a5ca4676c831977c4304d",
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_b64": "d3JpdGVfcmVhZD10cnVlCmFscGhhX3NpemU9MTYKYmluYXJ5X2xlbj00IGJpbmFyeV9tYXRjaGVzPXRydWUKc3ltbGlua19yZWFkPXRydWUKcmVuYW1lX29sZF9hYnNlbnQ9dHJ1ZSByZW5hbWVfbmV3X3ByZXNlbnQ9dHJ1ZQpjaGlsZHJlbj1hbHBoYS50eHQsbGluay50eHQsbW92ZWQuYmluLG5lc3RlZAphbHBoYV9yZW1vdmVkPXRydWUgZGFuZ2xpbmdfcmVhZF9mYWlscz10cnVlCmNoaWxkcmVuX2FmdGVyPWxpbmsudHh0LG1vdmVkLmJpbixuZXN0ZWQK",
+  "stdout_sha256": "6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b"
+}

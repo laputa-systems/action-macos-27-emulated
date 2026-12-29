@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/pty_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.process.pty.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/pty_probe",
+  "fixture_sha256": "678c039680a58b8c5abc25dd945e972c97eb6d580783feae80b294ab9532a822",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "cG9zaXhfb3BlbnB0PTAKZ3JhbnRwdD0wCnVubG9ja3B0PTAKcHRzbmFtZV9vaz0xCnRjZ2V0YXR0cl9tYXN0ZXI9LTEKaXNhdHR5X21hc3Rlcj0xCnB0eV9yZWFkX3Bvc2l0aXZlPTEKcHR5X2NvbnRhaW5zX2NoaWxkX291dHB1dD0xCnB0eV9jaGlsZF9leGl0ZWQ9MQpwdHlfY2hpbGRfc3RhdHVzPTAK",
+  "stdout_sha256": "0e674f24ca67cdd949d06cad27be0d08576ab92471ceddb01bbfb56bf8b3b078"
+}
