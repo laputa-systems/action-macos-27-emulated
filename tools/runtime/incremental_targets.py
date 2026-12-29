@@ -35,13 +35,18 @@ MAPPED = (
 #   libsystem_kernel/emulation/include, and libkqueue includes them (kq_fd.h -> common/internal_fd.h);
 # - dyld statically links system_kernel_static64, built from the same emulation sources
 #   (emulation_dyld objects), so its copy of the fd translation, vchroot and path code must be
-#   relinked whenever libsystem_kernel changes.
+#   relinked whenever libsystem_kernel changes;
+# - libkqueue is linked into libsystem_kernel.dylib as object files, so a change inside it must
+#   relink libsystem_kernel as well.
 EXTRA_TARGETS = (
     ("src/external/xnu/darling/src/libsystem_kernel/", "src/external/dyld/all"),
     ("src/external/xnu/darling/src/libsystem_kernel/emulation/include/", "src/external/libkqueue/all"),
+    ("src/external/libkqueue/", "src/external/xnu/darling/src/libsystem_kernel/all"),
 )
 
 # Direct superproject paths that are not part of the installed runtime (tests, docs): no target.
+# `.gitmodules` only records submodule URLs: the build follows the gitlink commits, which are mapped
+# through SUBMODULE_DIRS.
 IGNORED_PREFIXES = ("tests/",)
 
 # Submodule gitlink path -> {submodule path prefix: Ninja target}.
@@ -132,6 +137,8 @@ def main():
                     targets.add(target)
             continue
         if any(path.startswith(prefix) for prefix in IGNORED_PREFIXES):
+            continue
+        if path == ".gitmodules":
             continue
         if path in SUBMODULE_DIRS:
             sub_targets, sub_unmapped, diff = submodule_targets(args.darling, path, args.baseline_sha, args.fork_sha)
