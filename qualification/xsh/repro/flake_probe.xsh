@@ -953,8 +953,41 @@ proc setup_host() -> Result[Unit, Error] {
   Ok(())
 }
 
+# DIAGNOSTIC ONLY: build the probes from laputa-systems/xsh at an arbitrary ref
+# (e.g. an upstream fix branch) instead of the frozen pin archive. The frozen
+# corpus pin and manifests are untouched; the probe results are labelled with
+# the ref in the output directory.
+proc diagnostic_build(ref: Str) -> Result[Unit, Error] {
+  let src = p"SRC_ROOT"
+  let marker = fp"{SRC_ROOT}/.diagnostic-ref"
+  let current = read_optional(marker)
+  if !(fp"{SRC_ROOT}/Cargo.toml".exists() ?? false) or current.trim() != ref {
+    src.remove()?
+    p"/tmp/f4-01/artifacts.jsonl".remove()?
+    src.mkdir()?
+    var init: List[Str] = ["git", "-C", SRC_ROOT, "init", "-q"]
+    run @init
+    var remote: List[Str] = ["git", "-C", SRC_ROOT, "remote", "add", "origin", "https://github.com/laputa-systems/xsh"]
+    run @remote
+    var fetch: List[Str] = ["git", "-C", SRC_ROOT, "fetch", "-q", "--depth", "1", "origin", ref]
+    run @fetch
+    var checkout: List[Str] = ["git", "-C", SRC_ROOT, "checkout", "-q", "FETCH_HEAD"]
+    run @checkout
+    marker.write(ref + "\n")?
+    print f"diagnostic build: laputa-systems/xsh {ref}"
+  }
+  var build: List[Str] = ["sh", "qualification/xsh/scripts/build_host.sh", SRC_ROOT, "/tmp/f4-01"]
+  run @build
+  Ok(())
+}
+
 proc build_products() -> Result[Unit, Error] {
   p".work/tmp/prebuild".mkdir()?
+  let ref = env.get_or("XSH_SRC_REF", "")?
+  if ref != "" {
+    diagnostic_build(ref)?
+    return Ok(())
+  }
   var build: List[Str] = ["sh", "qualification/xsh/scripts/candidate_run.sh", "build", ".work/tmp/prebuild"]
   run @build
   Ok(())

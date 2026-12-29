@@ -263,3 +263,26 @@ Delivered (lane F4-14):
 - Deterministic repro + root cause identified (fix pending in next fork unit): oxish descriptors
   (§2.3), xsh unlisted spawn descriptors (§2.4), journal SIGSEGV (§2.5), signal_storm (§2.6),
   scripts.top scalar-routes load stall (§2.7, upstream xsh).
+
+## 6. Corrections and follow-ups after lane close (2026-12-29)
+
+- §2.7 xsh load stall: the upstream root cause was located by the XSH-740 lane from our
+  flake-probe artifacts (runs 52524969820/52524979591) — it is **not** stdin-pump starvation. The
+  script completed, the child was reaped, the hook ran exit 7 and fd 4 closed; the stuck main
+  thread is in `do_sigtimedwait` (`libc::sigwait`) inside XSH's Darwin-only
+  `SignalsRoutedToWorker::relay_pending_signals` (`src/runtime/process.rs`): the joining thread
+  blocks every signal and relays process-directed pending ones via `sigpending()` → `sigwait()`;
+  under load the worker can take the pending signal between the two calls, so `sigwait` blocks
+  forever, `join` never returns and the process never exits until `run.capture --timeout=30s`.
+  The blocked `sh`/`wc` on the stdin pipe are the normal waiting state. The same class covers
+  `signal-hook-publication`, `unix_daemon` startup signals, FIFO signal waits and
+  `process-regrouped-cancel`. Fix lane on `laputa-systems/xsh` branch `fix/stdin-pump-starvation`
+  (XSH-740 PR #1812); re-verified through the diagnostic `xsh_src_ref` input of `f4-flake-probe.yml`.
+- Third load-mode observation (XSH-740 lane, `top_rotating_load` 24.04 lane 0 item 8): the
+  parent was waiting in direct `posix_spawn`'s 8-byte handshake pipe that the spawned `sh`
+  inherited — a Darling-side lead to check (posix_spawn handshake descriptor inheritance) if it
+  recurs after the XSH fix.
+- The `RLIMIT_DATA` fix from §2.2 (`darling-xnu 4c4b4cf2`) is superseded by the F4-17 rework
+  (xnu `039e0176`: guest values kept in libsystem_kernel with XNU map-size/EINVAL checks, execve
+  inheritance through `__mldr_rlimit_data`, host limit only read as ceiling) — see
+  `campaign/preflight/F4-17-rlimit-data-rework.md`.

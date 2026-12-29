@@ -1,0 +1,226 @@
+# F4-15 — guest environment gaps (lane F4-15, opened 2026-12-29)
+
+Scope: the guest-environment failures that keep the F4 aggregate gate red. Starting evidence is
+the default-action matrix run **52506803414** at main `792eb44645b4` (default runtime
+`runtime-dev-d2607f7e`), aggregate JSON in the captain worktree `.work/tmp/mxd2607`.
+
+| gap | frozen IDs | kind |
+|---|---|---|
+| guest `cargo` (Darwin Rust toolchain) | `xsh.suite.rust.integration.v1::integration::libc_hygiene::no_migratable_libc_calls` | suite runner environment (fixable) |
+| guest `python3` | `xsh.suite.rust.integration.v1::integration::runtime::signal_storm::signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` | suite runner environment + Darling dyld (in scope) |
+| FIFO `POLLHUP` | `xsh.suite.rust.integration.v1::integration::runtime::unix::unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness` | fork source fix |
+| guest `pgrep` | `xsh.suite.scripts.top.v1::tests/xsh/process-failure-ownership.xsh::test_{early_consumer_exit,partial_input_and_output,repeated_failed_spawns}_leave_no_children_or_descriptors` | suite runner environment (fixable) |
+| guest `git` | `xsh.suite.scripts.top.v1::tests/xsh/checker-modules.xsh::test_imported_process_body_facts_reach_compact_lowering` | suite runner environment (fixable) |
+| exec-format error | `xsh.suite.scripts.top.v1::tests/xsh/run.xsh::test_run_targets_that_cannot_execute_fail_with_distinct_kinds` | upstream Darling `execve` extension (policy) |
+| small main stack | `xsh.suite.scripts.top.v1::tests/xsh/small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit` | Darling small-stack segfault (diagnosed; open fork item) |
+| per-user process population | `usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process` | image/session policy |
+| host provisioning | `usr.suite.sync_fresh_home.v1` (5 failed tasks) | owner/policy (F4-08) |
+
+Frozen manifests, oracles, the evaluator argv and the XSH test sources are unchanged; nothing in
+this lane installs anything into the product runtime. Branch: `feat/f4-15-env-gaps`.
+
+## 1. FIFO poll semantics (fork fix 0010)
+
+Darwin's `poll()` reports no `POLLHUP`/`POLLERR` on a named FIFO (the reader times out when the
+last writer closed; a FIFO descriptor is always writable) and keeps `POLLHUP` for anonymous
+pipes. Verified on the macOS 27.3 host with `poll()`/`select()` probes
+(`qualification/repro/fifo_poll.c` passes there). Darwin's poll emulation passed Linux's
+`POLLHUP`/`POLLERR` through, so `unix.wait_pid1_event(wake_fd: reader)` failed with
+`wake descriptor is closed or has a terminal condition`.
+
+- `laputa-systems/darling-xnu` branch `fix/fifo-poll-hangup`
+  `7cfcd718b02ed6b3687ae4f547c5071d078adca4` (on the `a363d6c6` lineage):
+  `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/select/poll.c` clears
+  `POLLERR`/`POLLHUP` for named FIFOs (`S_IFIFO` whose `fstatfs` is not Linux's pipefs), sets
+  `POLLOUT` when requested on any FIFO end, and recomputes the ready count; pipes and sockets
+  keep Linux's bits. Ledger entry 0010 in `runtime/process/darling-patch/README.md`.
+- Pinned in `laputa-systems/darling` master: `160e90384c1b9853b05e5540a4813740a278416a`
+  (fork master later fast-forwarded by the captain to `ccab82973e82cec6bc8be832c1458abc4cb14f0b`
+  with the F4-14 RLIMIT_DATA pin; `darling-xnu 4c4b4cf2`).
+- Fork runtime builds: `160e90384c` run **52518482390** (incremental over `d2607f7e`, artifact
+  `darling-runtime-arm64-160e90384c1b9853b05e5540a4813740a278416a`); `ccab82973e` run
+  **52532457213**. Both `success`.
+- Reproducer (default runtime `d2607f7e`, run **52517985600**, both runners): `FAILED fifo poll
+  check: failures=3`, loader rc 1 (FIFO reader `revents=0x10` POLLHUP where Darwin reports 0x0;
+  read end `POLLOUT` 0x0 where Darwin reports 0x4). Reproducer on fork runtime `160e90384c`
+  (run **52520521936**, both runners): `PASS fifo poll check: failures=0`, loader rc 0.
+- Test level: `f4-fork-runtime` run **52520525784** (26.04, fork `160e90384c`):
+  `xsh.suite.rust.integration.v1` 339 passed / 3 failed and the wake-descriptor ID passes.
+
+## 2. Guest tool staging in the XSH suite runner
+
+`run_suite.py --stage-guest-tools` (called by `candidate_run.sh`) stages pinned tools in the case-visible host
+tree `/tmp/f4-01/tools` (guest `/Volumes/SystemRoot/tmp/f4-01/tools`); `run_suite.py` adds
+`/Volumes/SystemRoot/tmp/f4-01/tools/bin` in front of the guest's default PATH
+(`/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin`) only for `xsh.suite.rust.integration.v1` and
+`xsh.suite.scripts.top.v1`. Nothing is installed into the runtime; every other case keeps the
+plain guest environment.
+
+| tool | pinned source | used by |
+|---|---|---|
+| `cargo`/`rustc` | `qualification/usr/fetch-darwin-cargo.sh` (Rust `1.100.1-aarch64-apple-darwin`) with the runner's `CARGO_HOME`/`RUSTUP_HOME` exposed under `/Volumes/SystemRoot` and `CARGO_NET_OFFLINE=true`; the registry is warmed with `cargo metadata --locked` before the guest run | `integration::libc_hygiene::no_migratable_libc_calls` (spawns `cargo metadata --format-version=1`) |
+| `python3` | `laputa-systems/python-build` release `release-eba18a204a0a33a6470be0469390eb7ff3583eeb`, asset `cpython-3.15.1-aarch64-apple-darwin.tar.xz` sha256 `1afacadb…` (the same pinned asset as usr's `tools/sync/tools.lock.json`) | `integration::runtime::signal_storm::…escapes_cleanup` (`python3 -c 'import os,sys; os.setsid(); …'`) |
+| `git` | `laputa-systems/git-build` release `release-ce37e7876c0f365862c09b57805363e41acd6560`, asset `git-2.56.0-aarch64-apple-darwin.tar.xz` sha256 `05f072a8…` (usr's pinned asset) | `checker-modules.xsh::test_imported_process_body_facts_reach_compact_lowering` (`git --version`) |
+| `pgrep` | a `/bin/sh` wrapper over the guest's `ps -axo pid=,ppid=` and `awk` (the image ships no `pgrep`; it excludes its own shell from the listing) | `process-failure-ownership.xsh` (`pgrep -P <pid>`) |
+
+Evidence:
+
+- `git-2.56.0` works in the guest: `git --version` rc 0 (smoke run **52530544783**; filtered
+  `scripts.top` run **52519777075** shows `checker-modules…compact_lowering ... ok`).
+- `pgrep` wrapper: filtered run **52519777075** exposed the wrapper's own shell as a child of the
+  script; the exclusion in the wrapper fixes it; smoke run **52530544783** lists only
+  the `sleep` child.
+- `cargo --version` rc 0 in the guest (smoke **52530544783**). The first guest
+  `cargo metadata` failed offline on `adler2 v2.0.1` because the cross build had only fetched
+  the crates the cross target needs; the `cargo metadata --locked` warm-up in
+  the warm-up fetches the whole lockfile. `cargo metadata` with the warm cache and
+  `CARGO_NET_OFFLINE=true` resolves on the macOS host with both cargoes (1.100.1 Linux and
+  Darwin; 279 crates extracted).
+- fork runtime integration at run **52520525784** (before the warm-up and smoke fixes) showed
+  the offline `adler2` error; the next run on the branch with the warm-up is recorded below.
+
+Folded implementation: fleet policy rejects new script files under `qualification/`
+(sh or Python), so the staging and the diagnostic are modes of the existing `run_suite.py`
+(`--stage-guest-tools`, `--guest-tools-smoke`), called by `candidate_run.sh`. Smoke run
+**52539777865** at branch `ac6d642` (default runtime `d2607f7e`, 26.04) confirms the folded
+path: `staged guest tools in /tmp/f4-01/tools: cargo git pgrep python3 rustc`, `git_rc=0`,
+`cargo_version_rc=0`, `pgrep_child=... listed=[child awk]`, `ulimit_xsh_script_rc=0`,
+`ulimit_nested_rc=139` (see 4.4), and `python_version_rc=139` on the default runtime (the dyld
+fix is only in the fork pin, §3).
+
+## 3. Guest `python3` — CPython 3.15.1 segfaults in the guest
+
+Smoke diagnostics through `runtime/loader/loader.py` (run **52527030755** at `4e834cb`, run
+**52530544783** at `f7c0987`, default runtime `d2607f7e`, 26.04):
+
+- `python3.15 --version` → `Segmentation fault: 11 (core dumped)`, rc 139.
+- `python3.15 -c 'print(1+1)'` → rc 139 (so not an argument-parsing issue).
+- Without the compat dylib (`env -u DYLD_INSERT_LIBRARIES -u DYLD_FORCE_FLAT_NAMESPACE`) → rc 139
+  (not a compat interposer issue).
+- The binary is a chained-fixups Mach-O (`LC_DYLD_CHAINED_FIXUPS`, 1 import,
+  `DYLD_CHAINED_IMPORT`) linking `@rpath/libpython3.15.dylib` with `LC_RPATH
+  @loader_path/../lib`; `libpython3.15.dylib` (the large image that contains the interpreter)
+  uses `LC_DYLD_INFO_ONLY` (bind opcodes, weak imports) and loads (no "Library not loaded"
+  error).
+- Zig-built minimal `@loader_path`/`@executable_path` rpath fixtures run as `./bin/<probe>`
+  report `Library not loaded: /tmp/f4-01/smoke/lib/libprobe.dylib` — the loader expands
+  `@loader_path` to the host path without the `/Volumes/SystemRoot` prefix, so the guest cannot
+  open it; the pinned CPython, started by absolute `/Volumes/SystemRoot/...` path, resolves its
+  rpath and loads libpython.
+
+Upstream `darlinghq/darling-dyld` has commits after the fork's previous pin `839d13cd` that
+touch exactly this area: `13fbd93` + `2672844` (PR #145 weakBind: unsorted tables and an image's
+own definitions; bind nothing for an unstarted iterator) and `2fb6e46` (PR #146 rewrite
+`TPIDRRO_EL0` reads in arm64 images loaded from disk). The fork pinned `839d13cd`; branch
+`fix/dyld-pin-20261229` (`d91fda7dfd735267fe0cdb280d61b830e70325d2`, based on `ccab82973e`)
+pins `src/external/dyld` to `426d51644844fee6bdb429be5992e897e9e32b0f` (upstream HEAD).
+
+Result: on fork `d91fda7dfd` (with `darling-dyld 426d5164`) the guest CPython 3.15.1 runs: the
+frozen `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` passes (integration suite
+run **52535487259**; the test's `python3` descendant detached and wrote its marker). The fork's
+`fix/dyld-pin-20261229` branch (`d91fda7dfd`, based on `ccab82973e`) pins `src/external/dyld`
+to `426d51644844fee6bdb429be5992e897e9e32b0f` (upstream HEAD); the incremental build (target
+`src/external/dyld/all`, run **52534045067**) replaces only `libexec/darling/usr/lib/dyld` and
+`libexec/darling/usr/lib/system/libdyld.dylib`.
+
+### Integration suite on the fixed runtimes (26.04)
+
+- Fork `160e90384c` (before the cargo warm-up), `f4-fork-runtime` run **52520525784**: 339 passed
+  / 3 failed — `unix_pid1_wake_descriptor…` passes (FIFO fix); `libc_hygiene` fails offline on
+  `adler2 v2.0.1`; both `signal_storm` IDs fail (`python3` segfault).
+- Fork `ccab82973e` (FIFO fix + F4-14 RLIMIT_DATA pin, warm cargo cache), `f4-fork-runtime` run
+  **52534184849** at branch `c7b8154`: **341 passed / 1 failed / 2 skipped** —
+  `libc_hygiene::no_migratable_libc_calls` passes (`cargo metadata` in the guest with the warmed
+  registry), `unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness` passes (FIFO),
+  `signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order` passes; the only remaining
+  failure is `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` (guest python3).
+
+- Dyld-pinned fork `d91fda7dfd` (`ccab82973e` + `darling-dyld` `426d5164`), `f4-fork-runtime`
+  run **52535487259** (26.04, branch `c7b8154`, build run **52534045067**, artifact
+  `darling-runtime-arm64-d91fda7dfd735267fe0cdb280d61b830e70325d2`): **341 passed / 1 failed /
+  2 skipped**. `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup` **passes** (the
+  guest `python3 -c 'import os,sys; os.setsid(); ...'` detached a `sleep` descendant: the dyld
+  pin fixes the CPython segfault); `libc_hygiene` and `unix_pid1_wake_descriptor...` pass; the
+  single failure is `signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`
+  (`cleanup order ["outer"] is not a prefix of ["outer-err", "outer"]`, seed 15, `stderr:
+  signal TERM escalated cleanup after TERM`) - the timing-sensitive signal_storm flake class
+  recorded in F4-14 (`F4-14-flaky-class.md`); it passed in the predecessor run 52534184849.
+
+## 4. Policy and owner decisions (not hackable in the runner/compat)
+
+Per the captain's steering (13:50Z), each of these is recorded as an owner/policy decision with
+its evidence; no hack-around was applied.
+
+### 4.1 `scripts.top` — `run.xsh::test_run_targets_that_cannot_execute_fail_with_distinct_kinds`
+
+The test writes an executable text file `garbage` (`not a native executable\n`, mode 0755) and
+expects `run <path>` to fail with the `exec-format` kind (Darwin `ENOEXEC`, status 3). On macOS
+27.3 host (C probe, `qualification` `exectest`): `execv` returns `ENOEXEC` ("Exec format error").
+Darling's `execve` emulation has an **upstream, deliberate Darwin extension**
+(`darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/process/execve.c`, the
+`istext(shebang[0..3])` heuristic: a file that is not Mach-O, not `#!` and whose first bytes are
+printable ASCII is run through `/bin/sh` instead). Filtered run **52519777075** (branch
+`9a68cb8`): the test fails with `stderr does not contain "exec-format"`; `garbage` ran as a
+shell script (`line 1: not: command not found`, exit 127, status 3). The same extension is in
+upstream `darlinghq/darling-xnu` master and is asserted by the fork's own host regression test
+`darling/tests/execve-script-interpreter-host.c` (`started("echo text without the two
+characters\n", …, "/bin/sh")`). **Decision needed (owner/upstream):** either keep the extension
+(the frozen ID is then a known oracle divergence for `scripts.top`: the candidate cannot match
+the macOS `exec-format` kind for a text file) or drop the text-file heuristic in the fork (it
+would break the fork's own regression test and any Darling script that relies on it). Not an
+environment gap; left as recorded.
+
+### 4.2 `usr.suite.hook_release.v1` — `matches_ps_for_every_readable_process` (4 < 6)
+
+Run **52516920043** (branch `e77e46c`, both runners): 58/59, the failing test panics `only 4
+processes were comparable` (`src/mail/session.rs:178`). The test lists processes with `ps -axo
+pid=,ppid=,lstart=,comm=`, calls `proc_pidinfo(PROC_PIDTBSDINFO)` on each and counts those
+whose full record is readable and whose parent/lstart/comm match. On Darwin an unprivileged
+caller gets `EPERM` for another user's full record (verified on the macOS 27.3 host with
+`proc_pidinfo`: uid-0 processes return got=0 errno=1), so only the caller's own (uid 1001)
+processes count. The guest process list (`guest_ps` in the run JSON) has per-user launchd
+`/sbin/launchd` (uid 1001, started by the fork runtime), per-session `shellspawn`, `/bin/sh`
+and the test binary itself = **4 steady uid-1001 processes**; `ps` is transient (not in both
+listings) and the remaining ~17 processes (`launchd` PID 1, `launchctl`, `securityd`,
+`eventmonitor`, `usernoted`, `launchservicesd`, `iokitd`, `configd`, `mediaremoted`,
+`locationd`, `opendirectoryd`, `memberd`, `diskarbitrationd`, `settingsd`, `syslogd`,
+`notifyd`, `aslmanager`) run as uid 0. The runtime image's four LaunchAgents (`com.apple.secd`,
+`com.apple.trustd.agent`, `com.apple.systemuiserver.screencapture`, `com.openssh.ssh-agent`;
+binaries shipped: `/usr/libexec/secd`, `/usr/libexec/trustd`, `/usr/libexec/screenshotserviced`,
+`/usr/bin/ssh-agent`) are demand-only (MachServices / Sockets keys; no `RunAtLoad`) and do not
+start at session init; a normal macOS login runs dozens of user agents. A compat change that
+returned other users' full records would contradict Darwin and regress
+`xsh.suite.crate.xshi.v1::…ancestry_passes_through_a_process_of_another_user` (360/360).
+**Decision needed (image/session policy):** either ship a user-session startup population in
+the runtime (start the user LaunchAgents as the session user at container boot, e.g. the
+per-user launchd running the demand agents at login the way a macOS login does) or record the
+frozen `hook_release` ID as an environment difference of the non-GUI Darling session.
+
+### 4.3 `usr.suite.sync_fresh_home.v1` (host provisioning, gate HP)
+
+Run **52516924153** (both runners, default runtime): `✗ 5 failed · 49 applied · 2 tolerated · 1
+up to date` against the oracle's `✓ 54 applied · 1 tolerated · 2 up to date`. Failing tasks:
+`host:mac-packages` (Homebrew install: no CLT git usable by Homebrew; image has no Homebrew),
+`tool:claude` (Bun `dlopen`/dlopen dependency order, F4-08 §loader), `tool:ctrs` (new vs F4-08:
+`ctrs-guest-aarch64.tar.xz does not hold Image, initramfs.cpio, data.img`, stderr `data.img:
+Write failed: No space left on device` — the ~10 GiB `data.img` cannot be written in the
+guest's tmp/pipefs, an image/disk-space policy or sync-tool environment gap), `tool:ghostty-custom`
+(darling-dmg UDIF/APFS attach), `tool:mactop` (`launchctl bootstrap gui/<uid>` missing in
+Darling's 2011 launchctl); tolerated: `kache` (failed prerequisites `host:mac-packages`) and
+`tool:python3` (CPython smoke segfault, §3). This remains the F4-08 host-provisioning lane's
+owner/policy list (`F4-08-usr-sync-gaps.md`); not fixable in the F4-15 suite runner.
+
+### 4.4 `scripts.top` — `small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit`
+
+Filtered run **52519777075**: fails `assertion failed: out.status.ok` with empty stderr: the
+test runs `/bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack <xsh> <script>` with
+a 40-deep `1 + (...)`) nested script and a cold `XDG_CACHE_HOME`.
+Smoke run **52534180011** (default runtime, branch `c7b8154`) shows `ulimit -S -s 256` works in
+the guest and `xsh --version` and a trivial script run under it (rc 0). Smoke run **52537881431**
+(branch `46c9f09`) runs the frozen script shape (40 nested parens, cold `XDG_CACHE_HOME`) under
+`ulimit -S -s 256`: **`Segmentation fault: 11 (core dumped)`, rc 139** — the guest stack overflow
+is the failure (`out.status.ok` false with empty stderr because the shell reports the signal on
+stderr but the xsh run captures it). On the macOS oracle the same script prepares inside the
+256 KB stack limit. This is a Darling main-thread stack (growth up to `RLIMIT_STACK`, or xsh's
+small-stack preparation) behaviour under a small stack limit, not an environment gap; **open
+item for a fork/xnu fix** (reproducer: the smoke probe `ulimit_nested_rc=139`).
