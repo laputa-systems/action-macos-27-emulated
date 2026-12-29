@@ -412,3 +412,24 @@ when the handle/NSID lookup fails, match a candidate thread by its Linux tid (`_
 workflows add a self-map so the blanket `laputa-systems → darlinghq` rewrite leaves it alone).
 Incremental candidate build (baseline `59ea5af5`/run 52392970516): run 52406767641, derived target
 `src/external/darlingserver/all`.
+
+#### Synced pair + darlingserver thread-id fix (fork `029e442b`, incremental build 52408632577 over 59ea5af5)
+
+Incremental build: 6.5 min, derived target `src/external/darlingserver/all`, overlay replaced
+**1 file** (`bin/darlingserver`); derivation refused the first attempt (5237467641→52406767641)
+because the commit also touched `.gitmodules`/the workflow — explicit `build_targets` used, as
+designed.
+- `f4-semantics` run 52410077311: `proc_thread_state` now matches sleeping (`WAITING`), resumed
+  and busy (`saw_running=1`); the stopped line reports `thread=STOPPED` where macOS reports
+  `WAITING` (upstream darlingserver maps a signal stop to `TH_STATE_STOPPED`) — remaining
+  divergence. PASS: `mach_exceptions`, `ptrace_attach`, `ptrace_traceme`, `sigstop_wait_status`;
+  `sigstop_kill` only the continuation divergence; `sigtstp_default_stop` watchdog (orphaned pgrp);
+  `spawn_suspended` start-suspended attach stop `0x117f` vs `0x7f`.
+- `f4-fork-runtime` integration run 52410087035: **339 passed / 3 failed / 0 missing / 2 skipped,
+  138.3 s** — the two `blocked_in_poll` regressions are gone; failures are the three known
+  environment gaps (`no_migratable_libc_calls` guest cargo, `signal_storm_oracle_rejects…` guest
+  python3, `unix_pid1_wake_descriptor…` FIFO POLLHUP). Upstream classic-ptrace, SIGTSTP stop
+  signal, SIGCONT handler, and the kept AF_UNIX/waitid/proc_info patches all hold.
+
+Next: full clean build for `029e442b` (sync verification must come from a clean build) →
+`f4-qualify` matrix on both runners → the synced candidate record for F4-10.
