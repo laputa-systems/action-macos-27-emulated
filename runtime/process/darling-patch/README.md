@@ -295,8 +295,8 @@ or sleeping (0004's `pth_run_state` part dropped). See
   (`sys_poll_common`, new `fd_is_named_fifo` and `poll_fifo_fixup`).
 - **Fork branch**: `laputa-systems/darling-xnu` `fix/fifo-poll-hangup` (on the
   `fix/sigpending-thread-pending` lineage `a363d6c6`), commit
-  `4c7732849c46cf5ce71471091ba31ca912a040ca`; pinned in `laputa-systems/darling` master
-  `4aca4305cc85bd0e208c1860a77951be9148b253`.
+  `7cfcd718b02ed6b3687ae4f547c5071d078adca4`; pinned in `laputa-systems/darling` master
+  `160e90384c1b9853b05e5540a4813740a278416a`.
 - **Symptom**: `xsh.suite.rust.integration.v1::integration::runtime::unix::
   unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness` fails with
   `unix-wait-pid1-event: wake descriptor is closed or has a terminal condition`
@@ -306,10 +306,12 @@ or sleeping (0004's `pth_run_state` part dropped). See
   nothing — `select()` still reports it readable — and the orphaned writer reports itself
   writable), verified on the macOS 27.3 host with `poll()`/`select()` probes.
 - **Change**: after `ppoll`, clear `POLLHUP`/`POLLERR` on descriptors that are named FIFOs
-  (`S_IFIFO` inode whose `fstatfs` is not Linux's `PIPEFS_MAGIC`), and report the orphaned
-  writer as `POLLOUT` when it was requested. Anonymous pipes keep `POLLHUP`.
+  (`S_IFIFO` inode whose `fstatfs` is not Linux's `PIPEFS_MAGIC`): clear `POLLERR`/`POLLHUP`
+  and report `POLLOUT` when it was requested (Darwin's FIFO descriptors are always writable,
+  whichever end), recomputing the ready count. Anonymous pipes keep `POLLHUP`.
 - **Reproducer**: `qualification/repro/fifo_poll.c` (workflow `f4-repro.yml`, reproducer `fifo_poll`):
   passes on the macOS host and on the fixed runtime; before the patch the FIFO reader check
-  fails with revents=`0x10` (POLLHUP) and the writer check with `0x8` (POLLERR).
+  gives `0x10` (POLLHUP) on the hung-up FIFO reader checks and `0x0` for a FIFO read end
+  polled for `POLLOUT`.
 - **Removal condition**: drop when `darlinghq/darling-xnu` clears the Linux FIFO hangup/error
   bits in its poll emulation.
