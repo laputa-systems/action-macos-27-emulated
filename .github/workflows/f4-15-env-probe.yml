@@ -1,0 +1,195 @@
+name: F4-15 guest environment probe
+
+# Diagnostic: stages the pinned Darwin guest tools (cargo/rustc toolchain, CPython, git)
+# into the guest-visible host tree and runs them inside the Darling guest through the
+# same loader the XSH suite uses. Temporary evidence workflow for lane F4-15.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: guest environment probe (ubuntu-26.04-arm)
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and default runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+
+      - name: Install pinned cross toolchain
+        shell: sh
+        run: sh toolchain/setup_cross.sh
+
+      - name: Prepare guest host-root bridge
+        shell: sh
+        run: |
+          set -eu
+          sudo mkdir -p /Volumes
+          sudo ln -sfn / /Volumes/SystemRoot
+          ls -ld /Volumes/SystemRoot
+
+      - name: Fetch pinned Darwin cargo toolchain
+        shell: sh
+        run: |
+          set -eu
+          sh qualification/usr/fetch-darwin-cargo.sh .work/tmp/probe/darwin-cargo
+          du -sh "$HOME/.cargo" "$HOME/.rustup" || true
+          ls "$HOME/.cargo/registry" || true
+
+      - name: Stage pinned Darwin cpython and git
+        shell: sh
+        run: |
+          set -eu
+          base=https://github.com/laputa-systems
+          assets=.work/tmp/probe/assets
+          mkdir -p "$assets"
+          curl -fsSL -o "$assets/python.tar.xz" \
+            "$base/python-build/releases/download/release-eba18a204a0a33a6470be0469390eb7ff3583eeb/cpython-3.15.1-aarch64-apple-darwin.tar.xz"
+          curl -fsSL -o "$assets/git.tar.xz" \
+            "$base/git-build/releases/download/release-ce37e7876c0f365862c09b57805363e41acd6560/git-2.56.0-aarch64-apple-darwin.tar.xz"
+          printf '%s  %s\n' 1afacadb4e010e824a78cbe6fa289f84ec0ffdffef228d5234a1704cbfc706f1 "$assets/python.tar.xz" | sha256sum -c -
+          printf '%s  %s\n' 05f072a83d87bc36f92b874c7c0c715ce3f60c9f9a6f52e9f74ffb2e8762c20c "$assets/git.tar.xz" | sha256sum -c -
+
+      - name: Stage guest case and tools
+        shell: sh
+        run: |
+          set -eu
+          R=$PWD/.work/tmp/probe
+          C=$R/case
+          rm -rf "$C"
+          mkdir -p "$C/bin" "$C/.home" "$C/.tmp" "$C/tools-bin" "$C/tools"
+          tar -xJf "$R/assets/python.tar.xz" -C "$C/tools"
+          tar -xJf "$R/assets/git.tar.xz" -C "$C/tools"
+          zig cc -target aarch64-macos.27.0 -O1 -o "$C/bin/guest_shell" qualification/usr/guest_shell.c
+          chmod 755 "$C/bin/guest_shell"
+          G=/Volumes/SystemRoot$PWD/$C
+          rtool=$(ls -d "$HOME/.rustup/toolchains/1.100.1-aarch64-apple-darwin")
+          cat > "$C/tools-bin/python3" <<EOF
+          #!/bin/sh
+          exec $G/tools/python/bin/python3.15 "\$@"
+          EOF
+          cat > "$C/tools-bin/git" <<EOF
+          #!/bin/sh
+          exec $G/tools/git/bin/git "\$@"
+          EOF
+          cat > "$C/tools-bin/cargo" <<EOF
+          #!/bin/sh
+          export CARGO_HOME=/Volumes/SystemRoot$HOME/.cargo
+          export RUSTUP_HOME=/Volumes/SystemRoot$HOME/.rustup
+          exec /Volumes/SystemRoot$rtool/bin/cargo "\$@"
+          EOF
+          cat > "$C/tools-bin/rustc" <<EOF
+          #!/bin/sh
+          exec /Volumes/SystemRoot$rtool/bin/rustc "\$@"
+          EOF
+          cat > "$C/tools-bin/pgrep" <<'EOF'
+          #!/bin/sh
+          ppid=""
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -P) ppid=$2; shift 2 ;;
+              -P*) ppid=${1#-P}; shift ;;
+              *) shift ;;
+            esac
+          done
+          ps -axo pid=,ppid= | awk -v p="$ppid" '$2 == p { print $1 }'
+          EOF
+          chmod 755 "$C/tools-bin/"*
+          ls -la "$C/tools-bin" "$C/tools"
+
+      - name: Run guest probe with compat
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+        run: |
+          set -eu
+          C=$PWD/.work/tmp/probe/case
+          cat > .work/tmp/probe/probe.sh <<'EOF'
+          echo "== id"
+          id
+          echo "== pwd"
+          pwd
+          echo "== PATH=$PATH"
+          echo "== which"
+          command -v python3 git cargo rustc pgrep ps awk sh sleep || true
+          echo "== python3 --version"
+          python3 --version; echo "python3_version_rc=$?"
+          echo "== python3 setsid script"
+          M="$PWD/.home/markers"; mkdir -p "$M"
+          python3 -c 'import os,sys; os.setsid(); open(sys.argv[1],"w").close(); os.execlp("sleep","sleep","0.3")' "$M/detached"
+          echo "python3_script_rc=$?"
+          sleep 0.2
+          ls -la "$M"
+          echo "== git --version"
+          git --version; echo "git_rc=$?"
+          echo "== cargo --version"
+          cargo --version; echo "cargo_version_rc=$?"
+          rustc --version; echo "rustc_version_rc=$?"
+          echo "== pgrep"
+          sleep 30 &
+          child=$!
+          listed=$(pgrep -P $$)
+          echo "pgrep_child=$child listed=[$listed]"
+          kill "$child" 2>/dev/null || true
+          echo "== ps"
+          ps -axo pid=,uid=,ppid=,lstart=,comm= | head -40
+          echo "== probe prefix markers"
+          ls -la /probe-root-marker /usr/bin/probe-root-marker 2>&1 || true
+          echo "== done"
+          EOF
+          cd "$C"
+          python3 "$OLDPWD/$LAUNCHER" run --runtime-root "$RUNTIME_ROOT" --mode nonroot --timeout 240 -- ./bin/guest_shell -c "$(cat ../probe.sh)" > ../compat.out 2> ../compat.err
+          echo "compat rc=$?"
+          cat ../compat.out
+          echo "== stderr"
+          cat ../compat.err
+
+      - name: Run guest probe without compat
+        if: always()
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: |
+          set -eu
+          C=$PWD/.work/tmp/probe/case
+          P=$C/.home/.darling
+          echo "== prefix listing before second run"
+          ls -la "$P" 2>&1 | head -30
+          ls -la "$P/usr/bin" 2>&1 | head -5
+          # Marker files placed in the prefix after it was populated by the first run.
+          printf 'root-marker\n' > "$P/probe-root-marker"
+          printf 'bin-marker\n' > "$P/usr/bin/probe-root-marker"
+          cd "$C"
+          env -i PATH=/usr/bin:/bin HOME="$C/.home" TMPDIR="$C/.tmp" LANG=C.UTF-8 DARLING_NONROOT=1 \
+            "$RUNTIME_ROOT/bin/darling" exec ./bin/guest_shell -c \
+            "$(cat ../probe.sh)" > ../nocompat.out 2> ../nocompat.err
+          echo "nocompat rc=$?"
+          cat ../nocompat.out
+          echo "== stderr"
+          cat ../nocompat.err
+
+      - name: Upload probe outputs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-15-env-probe-${{ github.run_id }}
+          path: |
+            .work/tmp/probe/compat.out
+            .work/tmp/probe/compat.err
+            .work/tmp/probe/nocompat.out
+            .work/tmp/probe/nocompat.err
+          if-no-files-found: warn
+          retention-days: 14
