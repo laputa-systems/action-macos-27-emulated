@@ -813,28 +813,29 @@ proc sigdiag_gdbwatch(ctx: Context, diag: Path) -> Result[GdbwatchResult, Error]
       var hostpid = ""
       var slot = ""
       var sysact = ""
-      var sigact = ""
+      var dsigact = ""
       for line in info.lines() {
         let parts = line.trim().split("=")
         if parts.len() == 2 {
           if parts[0] == "hostpid" { hostpid = parts[1] }
           if parts[0] == "slot" { slot = parts[1] }
           if parts[0] == "sys_sigaction" { sysact = parts[1] }
-          if parts[0] == "sigaction" { sigact = parts[1] }
+          if parts[0] == "dsigaction" { dsigact = parts[1] }
         }
       }
       var script = "set pagination off\nset confirm off\n"
+      script += "info proc mappings\n"
       var slot_ok = slot != "" and slot != "0x0" and slot != "0"
       if slot_ok {
         script += f"watch *(unsigned long long*){slot}\n"
       }
       var next = 2
-      if sigact != "" and sigact != "0x0" and sigact != "0" {
-        script += f"break *{sigact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SIGACT-ENTRY sig=%lx nsv=%lx osv=%lx ret=%lx handler=%lx\\n\", $x0, $x1, $x2, $x30, *(unsigned long*)$x1\nbt 12\ncontinue\nend\n"
+      if dsigact != "" and dsigact != "0x0" and dsigact != "0" {
+        script += f"break *{dsigact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SIGACT-ENTRY inf=%d thr=%d sig=%lx nsv=%lx osv=%lx ret=%lx handler=%lx\\n\", $_inferior, $_thread, $x0, $x1, $x2, $x30, *(unsigned long*)$x1\nx/2gx $x29\nx/32gx $sp\ncontinue\nend\n"
         next += 1
       }
       if sysact != "" and sysact != "0x0" and sysact != "0" {
-        script += f"break *{sysact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SYSACT-ENTRY sig=%lx nsa=%lx osa=%lx ret=%lx handler=%lx\\n\", $x0, $x1, $x2, $x30, *(unsigned long*)$x1\nbt 12\ncontinue\nend\n"
+        script += f"break *{sysact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SYSACT-ENTRY inf=%d thr=%d sig=%lx nsa=%lx osa=%lx ret=%lx handler=%lx\\n\", $_inferior, $_thread, $x0, $x1, $x2, $x30, *(unsigned long*)$x1\nx/2gx $x29\nx/32gx $sp\ncontinue\nend\n"
         next += 1
       }
       script += f"shell echo ready > {ready_path.display()}\n"
@@ -843,7 +844,7 @@ proc sigdiag_gdbwatch(ctx: Context, diag: Path) -> Result[GdbwatchResult, Error]
       script += "bt 16\n"
       script += "info registers x0 x1 x2 x8 x29 x30 sp pc\n"
       script += "x/8i $pc\n"
-      script += "x/2gx $x29\n"
+      script += "x/32gx $sp\n"
       script += "detach\nquit\n"
       script_path.write(script)?
       var gdb_cmd: List[Str] = ["sudo", "-n", "gdb", "-batch", "-p", hostpid, "-x", script_path.display()]
