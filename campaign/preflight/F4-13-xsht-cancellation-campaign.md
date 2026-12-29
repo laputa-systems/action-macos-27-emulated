@@ -101,3 +101,41 @@ are the executable gate.
    - `xsh.suite.scripts.top.v1`: all 5,271 non-skipped IDs get a terminal outcome
      (`not_executed 0`), no stderr `native test thread remains running after 6s of cancellation`.
    - `xsh.suite.scripts.stdlib.v1` on 24.04 completes (no early abort / missing IDs).
+
+## Status (2026-12-29, lane F4-12)
+
+Fork fixes on `laputa-systems/darling` master (`d2607f7e8f5add8877f8c3fb6a15b51a85dc250b`,
+incremental build run 52464449620, artifact `darling-runtime-arm64-d2607f7e8f...`):
+
+- `2e9f2310a9` `fix(launchd): reap adopted orphans every 100 ms` (ledger 0007): fixes both
+  `isolated_files` IDs. Verified on 26.04 in f4-fork-runtime run 52461898969:
+  `xsh.suite.crate.xsht.v1` = 641 passed / 0 failed / 3 skipped (the two IDs pass).
+- `891fe8683a` + `9aba0106` (ledger 0008): apple-vector `executable_path` = caller's path;
+  fixes `ordinary_selections_report_the_same_with_and_without_isolation`.
+- `d2607f7e8f` + `a363d6c6` (ledger 0009): `sigpending` reports only the calling thread's
+  pending signals off the main thread, matching XNU's `ut->uu_siglist`; fixes the
+  xsh signal-relay `rt_sigtimedwait` stall that caused
+  `native test thread remains running after 6s of cancellation`. Reproducer scenario
+  `corpus` (503 `tests/xsh/*.xsh` files, default 120 s timeout, sampler) went from aborting at
+  856 passed to running ~2,800 tests (run 52465975589).
+
+Reproducer (`qualification/xsh/repro/run_repro.xsh`, workflow
+`f4-xsht-cancel-repro.yml`; gdb spin watcher installed by `install-gdb`):
+- `probe`, `iso_orphan`, `iso_ordinary` pass on the fixed runtime (run 52465975589).
+- `corpus`, `stdlib` fail on both runtimes still, for two remaining sporadic races:
+  1. a pre-exec `posix_spawn` fork child stays in state R (userspace) for the whole run and
+     holds its worker in the exec-pipe read; the other workers block on a spawn lock, three
+     tests time out at 120 s and the run aborts at the cancellation grace. Run 52465975589
+     sampler: `xsht-test-2231` worker in `anon_pipe_read` fd 11, child pid 29923 with
+     inherited argv, `ppid=5294`, single thread, state R, 259 consecutive samples.
+  2. xsht dies by SIGPIPE (status 141) mid-run: run 52469222270 aborted at test index 3485
+     (`tests/xsh/process-duplex.xsh::test_duplex_early_exit_keeps_errors_separate_from_eof`
+     writes stdin to a child that closed it); the same `duplex` scenario passed 13/13 in run
+     52471046620, and a C probe (`sigprobe`, `signal(SIGPIPE, SIG_IGN)` + self-kill) passes,
+     so xsht's Darwin SIGPIPE disposition is lost or bypassed intermittently.
+- The spin watcher (`spin_watch()` in `run_repro.xsh`) runs gdb against a persistent
+  single-threaded `xsht-test-*` child to capture the stalled backtrace.
+
+Next: capture the child backtrace with `corpus` on the fixed runtime, fix the pre-exec spin,
+then the SIGPIPE disposition race; rerun `f4-fork-runtime` (26.04) and have the captain dispatch
+`f4-qualify` with `fork_runtime_run_id`/`fork_runtime_sha` for the both-runner gate.
