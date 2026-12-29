@@ -124,8 +124,11 @@ jobs:
           RUNNER_LABEL: ${{ matrix.runner }}
         run: |
           set -eu
+          rc=0
           python3 qualification/semantics/compare.py qualification/semantics/oracle \
-            "semantics-$RUNNER_LABEL.txt" | tee compare.txt
+            "semantics-$RUNNER_LABEL.txt" > compare.txt || rc=$?
+          cat compare.txt
+          test "$rc" -eq 0
 
       - name: Verify RLIMIT_DATA leaves the host limit alone
         if: ${{ always() && (inputs.semantics == 'all' || contains(inputs.semantics, 'rlimit_host_check')) }}
@@ -161,7 +164,7 @@ jobs:
           ( ulimit -Sd 4194304
             ulimit -Hd 4194304
             cd "$root"
-            HOME="$root/.home" TMPDIR="$root/.tmp" LANG=C.UTF-8 RLIMIT_HOST_EXTERNAL=1 \
+            HOME="$root/.home" TMPDIR="$root/.tmp" LANG=C.UTF-8 \
               python3 "$GITHUB_WORKSPACE/runtime/loader/loader.py" \
                 --runtime-root "$RUNTIME_ROOT" --case-dir "$root" \
                 --timeout 30 --mode nonroot -- ./bin/rlimit_host_check ) > "$out" 2>&1 || rc=$?

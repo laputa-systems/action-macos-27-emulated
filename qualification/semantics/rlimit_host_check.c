@@ -2,9 +2,9 @@
  *
  * Read /proc/self/limits (the Linux host's RLIMIT_DATA of this process)
  * before and after the guest sets its Darwin RLIMIT_DATA; the host values
- * must not change. With RLIMIT_HOST_EXTERNAL=1 in the environment, the guest
- * is started under an externally lowered host RLIMIT_DATA (4 GiB): the guest
- * sees it, cannot raise above it, and the host limit stays as imposed.
+ * must not change. When the guest is started under an externally lowered host
+ * RLIMIT_DATA (4 GiB, via the loader's ulimit), the guest sees it, cannot
+ * raise above it, and the host limit stays as imposed.
  *
  * This program has no native oracle (macOS has no /proc); its markers are
  * asserted by the f4-semantics workflow.
@@ -57,8 +57,10 @@ static int same_host(const struct host_data_limit *a, const struct host_data_lim
 
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
-    int external = getenv("RLIMIT_HOST_EXTERNAL") != NULL;
     struct host_data_limit before = read_host_limit();
+    /* The external run starts under a lowered host limit (the environment
+     * does not reach the guest command line, so the host limit itself says). */
+    int external = before.present && !(before.soft_unlimited && before.hard_unlimited);
     printf("host_limit_present=%d\n", before.present);
 
     struct rlimit got = {0, 0};
