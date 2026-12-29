@@ -732,14 +732,151 @@ proc scenario_sigdiag(ctx: Context) -> Result[ScenarioResult, Error] {
     assertions += [f"mode={mode} rc={out.rc} timed_out={out.timed_out} done={done} ok={ok}"]
     if !ok {
       for line in out.stderr.lines() {
-        if "STATUS " in line or "WATCH" in line or "LATEWRITE" in line or "DISPOSITION" in line or "SPAWN" in line or "COW-CHANGE" in line or "SYM " in line {
+        if "STATUS " in line or "WATCH" in line or "LATEWRITE" in line or "DISPOSITION" in line or "SPAWN" in line or "COW-CHANGE" in line or "SLOT" in line {
           assertions += [f"  {mode}: {line.trim()}"]
         }
       }
     }
   }
+  let g = sigdiag_gdbwatch(ctx, diag)?
+  assertions += g.assertions
+  if !g.ok {
+    all_ok = false
+  }
   let passed = all_ok
   Ok(ScenarioResult(name: "sigdiag", passed: passed, assertions: assertions, rc: 0))
+}
+
+# Runs sigdiag gdbwatch: the guest resolves sig_handlers[SIGPIPE] in its mapped
+# libsystem_kernel.dylib, writes the host pid and addresses to addr, and waits
+# for go. An external gdb (attached to the guest process) arms a hardware
+# watchpoint on the slot and conditional breakpoints on sigaction/sys_sigaction
+# for writes, reports them, and detaches.
+type GdbwatchResult = {ok: Bool, assertions: List[Str]}
+
+proc sigdiag_gdbwatch(ctx: Context, diag: Path) -> Result[GdbwatchResult, Error] {
+  var assertions: List[Str] = []
+  let mode = "gdbwatch"
+  let case_dir = fp"/tmp/f4-01/repro/sigdiag/{mode}"
+  case_dir.remove()?
+  fp"{case_dir}/bin".mkdir()?
+  fp"{case_dir}/.home".mkdir()?
+  fp"{case_dir}/.tmp".mkdir()?
+  let bin = fp"{case_dir}/bin/sigdiag"
+  var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", bin.display(), "qualification/xsh/repro/sigdiag.c"]
+  run @build
+  let addr_path = fp"{case_dir}/addr"
+  let go_path = fp"{case_dir}/go"
+  let ready_path = fp"{case_dir}/ready"
+  addr_path.write("")?
+  go_path.write("")?
+  ready_path.write("")?
+  let out_path = fp"{diag}/gdbwatch.stdout"
+  let err_path = fp"{diag}/gdbwatch.stderr"
+  let gdb_out = fp"{diag}/gdbwatch.gout"
+  let gdb_err = fp"{diag}/gdbwatch.gerr"
+  let script_path = fp"{diag}/gdbwatch.cmds"
+  let gdb_log = fp"{diag}/gdbwatch.gdb.txt"
+  var cmd: List[Str] = [
+    "python3",
+    "runtime/loader/loader.py",
+    "--runtime-root",
+    ctx.runtime_root,
+    "--case-dir",
+    case_dir.display(),
+    "--timeout",
+    "45",
+    "--mode",
+    "nonroot",
+    "--env",
+    "XSH_CODEGEN=llvm",
+    "--env",
+    "XSH_DEV_LINKER=system",
+    "--env",
+    "SSL_CERT_FILE=/etc/ssl/cert.pem",
+    "--",
+    "./bin/sigdiag",
+    mode,
+  ]
+  let home = fp"{case_dir}/.home".display()
+  let tmp = fp"{case_dir}/.tmp".display()
+  let rc = env ({HOME: home, TMPDIR: tmp, LANG: "C.UTF-8"}) {
+    let loader = spawn run --timeout=60s @cmd > $out_path 2> $err_path ?
+    var info = ""
+    var tries = 0
+    while info == "" and tries < 400 {
+      time.sleep(50ms)
+      info = read_optional(addr_path)
+      tries += 1
+    }
+    if info != "" {
+      var hostpid = ""
+      var slot = ""
+      var sysact = ""
+      var sigact = ""
+      for line in info.lines() {
+        let parts = line.trim().split("=")
+        if parts.len() == 2 {
+          if parts[0] == "hostpid" { hostpid = parts[1] }
+          if parts[0] == "slot" { slot = parts[1] }
+          if parts[0] == "sys_sigaction" { sysact = parts[1] }
+          if parts[0] == "sigaction" { sigact = parts[1] }
+        }
+      }
+      var script = "set pagination off\nset confirm off\n"
+      script += f"watch *(unsigned long long*){slot}\n"
+      var next = 2
+      if sigact != "" and sigact != "0x0" and sigact != "0" {
+        script += f"break *{sigact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SIGACT-ENTRY sig=%lx nsv=%p osv=%p ret=%p handler=%p\\n\", $x0, $x1, $x2, $x30, *(void**)$x1\nbt 12\ncontinue\nend\n"
+        next += 1
+      }
+      if sysact != "" and sysact != "0x0" and sysact != "0" {
+        script += f"break *{sysact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SYSACT-ENTRY sig=%lx nsa=%p osa=%p ret=%p handler=%p\\n\", $x0, $x1, $x2, $x30, *(void**)$x1\nbt 12\ncontinue\nend\n"
+        next += 1
+      }
+      script += f"shell echo ready > {ready_path.display()}\n"
+      script += "continue\n"
+      script += "printf \"WATCH-HIT pc=%p sp=%p\\n\", $pc, $sp\n"
+      script += "bt 16\n"
+      script += "info registers x0 x1 x2 x8 x29 x30 sp pc\n"
+      script += "x/8i $pc\n"
+      script += "x/2gx $x29\n"
+      script += "detach\nquit\n"
+      script_path.write(script)?
+      var gdb_cmd: List[Str] = ["gdb", "-batch", "-p", hostpid, "-x", script_path.display()]
+      let gdb = spawn run --timeout=40s @gdb_cmd > $gdb_out 2> $gdb_err ?
+      var armed = false
+      var t2 = 0
+      while !armed and t2 < 300 {
+        time.sleep(50ms)
+        armed = read_optional(ready_path) != ""
+        t2 += 1
+      }
+      let _ = go_path.write("go")?
+      let _ = wait gdb?
+      gdb_log.write(read_optional(gdb_out) + read_optional(gdb_err))?
+    }
+    let status = wait loader?
+    status.exit_code() ?? -1
+  }?
+  let out_text = read_optional(out_path)
+  let err_text = read_optional(err_path)
+  let done = "sigdiag gdbwatch survived" in out_text
+  let ok = rc == 0 and done
+  assertions += [f"mode=gdbwatch rc={rc} done={done} ok={ok}"]
+  for line in read_optional(gdb_log).lines() {
+    if "WATCH-HIT" in line or "SIGACT-ENTRY" in line or "SYSACT-ENTRY" in line or "watchpoint" in line or "Breakpoint" in line {
+      assertions += [f"  gdb: {line.trim()}"]
+    }
+  }
+  if !ok {
+    for line in err_text.lines() {
+      if "STATUS " in line or "WATCH" in line or "SLOT" in line or "gdbwatch:" in line {
+        assertions += [f"  gdbwatch: {line.trim()}"]
+      }
+    }
+  }
+  Ok({ok: ok, assertions: assertions})
 }
 
 proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
