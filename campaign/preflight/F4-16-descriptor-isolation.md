@@ -152,17 +152,35 @@ duplication, closing, inheritance, enumeration and path access all refuse them.
 
 ## 3. Fork branches
 
-- `laputa-systems/darling-xnu` branch `fix/f4-16-fd-isolation-v2`:
-  `0ede4a12b1258a6283e34415e480f829646384f5` — based on `039e0176` (F4-17's RLIMIT_DATA
-  emulation rework, `fix/f4-17-rlimit`); 85 files, +915/-143. (An earlier copy
-  `fix/f4-16-fd-isolation` 64bdbe7c sits on the superseded `4c4b4cf2` base and was built as
-  artifact `b03fdc3ff`.)
-- `laputa-systems/darling` branch `fix/f4-16-fd-isolation-v2`:
-  `a6c2130d07a5108630ac0408c52b8b9740df367e` — based on the combined candidate `9ca854f33c`
-  (F4-17 RLIMIT_DATA + F4-15 dyld pin); pins `src/external/xnu` to `0ede4a12b125`; mldr changes
-  + host test (`tests/mldr/socket_bitmap.c`, host run `socket_bitmap: OK`). Earlier copy
-  `fix/f4-16-fd-isolation` `b03fdc3ff` on `master ccab82973` pins 64bdbe7c.
+Final pair, based on the combined candidate (`fix/f4-18-combined-v3` 6bbcd644: F4-17
+RLIMIT_DATA rework with the maps hex-parse fix, F4-15 dyld pin 426d5164):
+
+- `laputa-systems/darling-xnu` branch `fix/f4-16-fd-isolation-v3`:
+  `053d75641619cb562ad72c6a0b74c805e1b27a1c` — based on `2d072333` (85 files, +915/-143).
+- `laputa-systems/darling` branch `fix/f4-16-fd-isolation-v3`:
+  `bffd1b5703374e9594abc09d0a5c2aaef1465ad8` — based on `6bbcd644`; pins `src/external/xnu`
+  to `053d75641619`; mldr changes + host test (`tests/mldr/socket_bitmap.c`, host run
+  `socket_bitmap: OK`).
+- Superseded copies (kept): `fix/f4-16-fd-isolation-v2` xnu `0ede4a12` / darling `a6c2130d` on
+  039e0176 / 9ca854f33c; and the original `fix/f4-16-fd-isolation` xnu `64bdbe7c` / darling
+  `b03fdc3ff` on `4c4b4cf2` / `ccab82973`.
 - Not merged to master — the coordinator/captain merges and pins.
+
+### 3.1 Incremental builds must rebuild libkqueue
+
+The SDK's `darling/emulation/...` headers are symlinks into the xnu submodule
+(`darling/src/libsystem_kernel/emulation/include/`), and Darling's libkqueue includes them
+(`src/darling/kq_fd.h` -> `common/internal_fd.h`, `darling_internal_fd()`). The incremental
+fork-runtime workflow overlays only the installed directories of the targets it rebuilds, so a
+build that rebuilds libsystem_kernel but not libkqueue keeps libkqueue's previously compiled
+*inline* `darling_internal_fd()` with the old base 1000: its backing descriptors then land at
+1000, inside the program range and without the service registration under the new number. The
+v1 incremental artifact (52544176315) showed exactly that: one visible fd 1000 and guest hangs
+in threading/spawn paths. Fix: build with
+`build_targets='src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all'`;
+`tools/runtime/incremental_targets.py` now adds `src/external/libkqueue/all` automatically when
+`src/external/xnu/darling/src/libsystem_kernel/emulation/include/` changes (and ignores
+`tests/` paths, which are not part of the installed runtime).
 
 ## 4. Tests
 
@@ -199,7 +217,24 @@ Fork build (incremental over `ccab82973`, run 52532457213): run
 [52544176315](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52544176315)
 (`build_targets=src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all`) → success,
 artifact `darling-runtime-arm64-b03fdc3ff1e270161b8ef30810fe7308d12dbfd7` (darling
-`b03fdc3ff`, xnu `64bdbe7c`). The rebased pair `fd89251eb` / `bd3d1ab1` needs its own build.
+`b03fdc3ff`, xnu `64bdbe7c`). First post-fix probe (run
+[52545533994](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52545533994),
+both runners): 69/60 PASS, 5 FAIL per arch, all one fd: startup `/dev/fd=0,1,2,1000`.
+Fixed as measured: `/dev/fd` and `/proc/self/fd` hide 1001,1002,16382,16383; guesses 1001,1002,
+16382,16383 and all numbers >= 10240 fail `fcntl`/`dup`/`fstat`/`/dev/fd`/`/proc` lookups;
+close-guess EBADF for 1001,1002,16382,16383,10240+; `F_DUPFD`/`F_DUPFD_CLOEXEC` at or above 10240
+return EINVAL; `F_DUPFD` fill dense in the program range; spawn file actions with 10240 return
+EBADF; the xsh high-raw pattern passes; close-loop passes; `/dev/fd` count stays steady across
+threads. The remaining fd 1000 and the guest exit hang are the stale-libkqueue incremental
+artifact defect of §3.1. Diagnostic run on 26.04 (52545540414, artifact b03fdc3ff):
+`lib_descriptors` 30/30 pass; `lib_unlisted` 30/30 time out at `running 3 tests` (same
+stale-libkqueue hang).
+
+Fork build of the final v3 pair (incremental over the combined candidate 6bbcd644, run
+52556349166): run
+[52559414807](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52559414807)
+with `build_targets='src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all
+src/external/libkqueue/all'` → PENDING_V3_BUILD.
 
 After-fix probe, repeat xsh probes, and frozen gate: PENDING_AFTER.
 
