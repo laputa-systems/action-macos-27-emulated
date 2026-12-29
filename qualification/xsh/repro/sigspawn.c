@@ -1,9 +1,9 @@
-/* SIGPIPE disposition under concurrent posix_spawn, as xsh does it:
- * signal(SIGPIPE, SIG_IGN), then one thread spawns children through Darling's
- * libc posix_spawn (POSIX_SPAWN_SETSIGDEF with SIGPIPE, SETSIGMASK,
- * CLOEXEC_DEFAULT) while the main thread writes to a pipe with no reader.
- * The write must return EPIPE; the process must survive and SIGPIPE must stay
- * ignored in sigaction. Prints a summary line. */
+/* SIGPIPE disposition under concurrent spawn, as xsh does it:
+ * signal(SIGPIPE, SIG_IGN), then one thread spawns children while the main
+ * thread writes to a pipe with no reader. The write must return EPIPE; the
+ * process must survive and SIGPIPE must stay ignored in sigaction.
+ * argv[1] selects the spawner: plain (no attrs), def (POSIX_SPAWN_SETSIGDEF),
+ * mask (POSIX_SPAWN_SETSIGMASK), both, or fork (plain fork+_exit). */
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
@@ -16,8 +16,9 @@
 
 extern char **environ;
 
-static volatile int stop_spawn = 0;
+static volatile int stop_spin = 0;
 static int spipe[2] = { -1, -1 };
+static const char *spawn_mode = "both";
 
 static const char *disposition(void) {
     struct sigaction sa;
@@ -36,14 +37,32 @@ static void *spawner(void *unused) {
         sigaddset(&defaults, s);
     }
     sigemptyset(&mask);
-    for (int i = 0; i < 60 && !stop_spawn; i++) {
+    for (int i = 0; i < 120 && !stop_spin; i++) {
+        if (strcmp(spawn_mode, "fork") == 0) {
+            pid_t pid = fork();
+            if (pid == 0) {
+                _exit(0);
+            }
+            if (pid > 0) {
+                int status = 0;
+                while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+            }
+            continue;
+        }
         posix_spawnattr_init(&attr);
-        posix_spawnattr_setsigdefault(&attr, &defaults);
-        posix_spawnattr_setsigmask(&attr, &mask);
-        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
+        short flags = 0;
+        if (strcmp(spawn_mode, "def") == 0 || strcmp(spawn_mode, "both") == 0) {
+            posix_spawnattr_setsigdefault(&attr, &defaults);
+            flags |= POSIX_SPAWN_SETSIGDEF;
+        }
+        if (strcmp(spawn_mode, "mask") == 0 || strcmp(spawn_mode, "both") == 0) {
+            posix_spawnattr_setsigmask(&attr, &mask);
+            flags |= POSIX_SPAWN_SETSIGMASK;
+        }
+        posix_spawnattr_setflags(&attr, flags);
         pid_t pid = 0;
         char *argv[] = { "sh", "-c", "exec 0<&-; exit 0", NULL };
-        int rc = posix_spawn(&pid, "/bin/sh", NULL, &attr, argv, environ);
+        int rc = posix_spawn(&pid, "/bin/sh", NULL, strcmp(spawn_mode, "plain") == 0 ? NULL : &attr, argv, environ);
         posix_spawnattr_destroy(&attr);
         if (rc == 0 && pid > 0) {
             int status = 0;
@@ -53,8 +72,9 @@ static void *spawner(void *unused) {
     return NULL;
 }
 
-int main(void) {
-    printf("sigspawn start pid=%d disposition=%s\n", (int)getpid(), disposition());
+int main(int argc, char **argv) {
+    if (argc > 1) spawn_mode = argv[1];
+    printf("sigspawn start mode=%s pid=%d disposition=%s\n", spawn_mode, (int)getpid(), disposition());
     fflush(stdout);
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
         perror("signal");
@@ -74,7 +94,7 @@ int main(void) {
     }
     int epipe = 0, other = 0, unexpected_disposition = 0;
     const char *first_other = "";
-    for (int i = 0; i < 4000; i++) {
+    for (int i = 0; i < 6000; i++) {
         if (strcmp(disposition(), "ignore") != 0) {
             unexpected_disposition++;
         }
@@ -85,13 +105,13 @@ int main(void) {
             other++;
             if (first_other[0] == '\0') first_other = n < 0 ? strerror(errno) : "wrote";
         }
-        if (i % 200 == 0) sched_yield();
+        if (i % 100 == 0) sched_yield();
     }
-    stop_spawn = 1;
+    stop_spin = 1;
     pthread_join(th, NULL);
     close(spipe[1]);
-    printf("sigspawn done epipe=%d other=%d unexpected_disposition=%d first_other=%s disposition=%s\n",
-           epipe, other, unexpected_disposition, first_other, disposition());
+    printf("sigspawn done mode=%s epipe=%d other=%d unexpected_disposition=%d first_other=%s disposition=%s\n",
+           spawn_mode, epipe, other, unexpected_disposition, first_other, disposition());
     fflush(stdout);
     return (other == 0 && unexpected_disposition == 0) ? 0 : 1;
 }
