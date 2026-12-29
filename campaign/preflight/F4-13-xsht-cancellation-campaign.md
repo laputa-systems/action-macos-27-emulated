@@ -40,11 +40,13 @@ are the executable gate.
 
 ## Reproducer
 
-`qualification/xsh/repro/`:
-- `run_repro.py` — standalone driver (scenarios `probe`, `iso_orphan`, `iso_ordinary`,
-  `top_timeout`) running through `runtime/loader/loader.py` without the full corpus, with
-  host-side sampling of the guest process tree (`ps`), per-thread state/wchan/syscall,
-  descriptors and `/proc/<pid>/status` signals.
+`qualification/xsh/repro/` (see its `README.md` for every assertion):
+- `run_repro.xsh` — XSH driver (scenarios `probe`, `iso_orphan`, `iso_ordinary`,
+  `top_timeout`) running through `runtime/loader/loader.py` without the full corpus,
+  launched by the workflow through the pinned XSH runtime bootstrap `tools/xsh-run` +
+  `tools/xsh-runtime.lock` (`laputa-systems/xsh` release `cbfcff17`, the campaign pin).
+- `host_sampler.c` — host-side sampler recording the guest process tree, per-thread
+  states/wchan/syscall, signal masks, descriptors and `/proc/<pid>/status` per sample.
 - `probe_session.c` — guest C probe of `proc_listpids(PROC_ALL_PIDS)` + `getsid` session
   membership, zombie visibility after SIGKILL of an orphan, thread info via
   `PROC_PIDLISTTHREADS`/`PROC_PIDTHREADINFO`.
