@@ -224,3 +224,49 @@ stderr but the xsh run captures it). On the macOS oracle the same script prepare
 256 KB stack limit. This is a Darling main-thread stack (growth up to `RLIMIT_STACK`, or xsh's
 small-stack preparation) behaviour under a small stack limit, not an environment gap; **open
 item for a fork/xnu fix** (reproducer: the smoke probe `ulimit_nested_rc=139`).
+
+
+## 5. Both-runner acceptance matrices (main `20f77ded`, PR #48)
+
+### Matrix run 52545416787 (`f4-qualify`, dispatched 14:50Z)
+
+Main `20f77ded518e7494a35f3428aa5b8686ab2139ce`; fork inputs `fork_runtime_run_id=52543847579`,
+`fork_runtime_sha=9ca854f33c100d7e3a96add8ef47fca5c10663a5` (combined-v2 = F4-17's reworked
+RLIMIT_DATA on xnu 039e0176 + mldr, the FIFO poll fix 7cfcd718 and `darling-dyld 426d5164`).
+The v2 artifact carries F4-17's later-fixed `/proc/self/maps` hex-parse bug, so its 24.04
+`xsh.suite.crate.xsh.v1` hung to the 3600 s loader timeout (2463 passed / 1280 missing, exit
+124); 26.04 `xsh.v1` 3736/2, `xsh-fuzz` 36/1 pass_suite on both arches.
+
+F4-15 exact-ID results (from the shard artifacts):
+
+- `xsh.suite.rust.integration.v1` (24.04): **341 passed / 1 failed / 2 skipped** — the single
+  failure is the F4-14 timing flake `signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`;
+  **all three F4-15 env IDs pass**: `libc_hygiene::no_migratable_libc_calls`,
+  `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`,
+  `unix_pid1_wake_descriptor_preserves_bytes_and_validates_readiness`. (26.04 was still running
+  when this section was written.)
+- `xsh.suite.scripts.top.v1` (24.04): **5222 passed / 3 failed / 53 skipped**, `not_executed 0`,
+  `cancelled 0`. Failures: `process-failure-ownership.xsh::test_partial_input_and_output_leave_no_children_or_descriptors`
+  (the assertion is generated-script line 37 `assert descriptor_count() == before`, not the
+  `live_children()` pgrep check — the F4-14 internal-descriptor class, `F4-14-flaky-class.md`
+  §2.3/§2.4, lane F4-16; the other two pgrep IDs pass), `run.xsh` exec-format (policy §4.1) and
+  `small-eval-stack` (open §4.4). Net: the git ID and 2 of the 3 pgrep IDs cleared.
+- `xsh.suite.scripts.top.v1` (26.04): aborted early — 1025 passed / 4237 not_executed / 3
+  cancelled / 1 timed_out, stderr `xsht: native test thread remains running after 6s of
+  cancellation`, triggered by `tests/xsh/block-local-bindings.xsh::test_block_locals_load_like_top_level_and_proc_locals`
+  TIMEOUT 2m — the XSH-740 class (upstream xsh sigwait race fixed in XSH branch
+  `fix/stdin-pump-starvation`, not in the pinned corpus `cbfcff17`); load rotation, not an env
+  gap.
+- `usr.suite.hook_release.v1`, `usr.suite.sync_fresh_home.v1`: unchanged (policy list §4.2/§4.3).
+
+Build note: the captain's combined builds first failed in `tools/runtime/incremental_targets.py`
+(the diff touched `src/external/dyld` — mapped later by PR #49 — and `tests/mldr/socket_bitmap.c`,
+unmapped); the explicit `build_targets="src/external/xnu/darling/src/libsystem_kernel/all
+src/startup/mldr/all src/external/dyld/all"` bypass succeeded (runs 52543847579, 52556349166).
+
+### Matrix run 52562302086 (v3, dispatched 16:20Z)
+
+Main `20f77ded518e7494a35f3428aa5b8686ab2139ce`; fork inputs `fork_runtime_run_id=52556349166`,
+`fork_runtime_sha=6bbcd64440069c75fcbb48fb8492733755bd6fe1` (combined-v3 = xnu `2d072333` with the
+`/proc/self/maps` hex fix + FIFO poll fix + `darling-dyld 426d5164`; build run 52556349166
+succeeded). Its exact-ID counts are appended here when the matrix settles.

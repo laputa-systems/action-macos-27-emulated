@@ -188,8 +188,9 @@ there.
 Record, evidence and policy list: `F4-15-environment-gaps.md`. Fork FIFO poll fix
 (`darling-xnu 7cfcd718`, ledger 0010) pinned at fork `160e90384c` (build run 52518482390);
 guest tool staging (pinned Darwin cargo 1.100.1, CPython 3.15.1, git 2.56.0, pgrep wrapper)
-lives in `qualification/xsh/scripts/stage_guest_tools.sh` + `run_suite.py` (only for
-`xsh.suite.rust.integration.v1` and `xsh.suite.scripts.top.v1`, nothing in the runtime).
+lives in `run_suite.py` (`--stage-guest-tools` / `--guest-tools-smoke`, called from
+`candidate_run.sh`; only for `xsh.suite.rust.integration.v1` and `xsh.suite.scripts.top.v1`,
+nothing in the runtime).
 Verified on fork `ccab82973e` (run 52534184849): integration 341 passed / 1 failed
 (`libc_hygiene` and `unix_pid1_wake_descriptor…` pass); on fork `d91fda7dfd` (+ `darling-dyld`
 `426d5164`, run 52535487259) `signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup`
@@ -197,3 +198,6 @@ passes too (341/1, the remaining failure the signal_storm timing flake). Owner/p
 `scripts.top` `run.xsh` exec-format (upstream Darling execve text-without-shebang extension),
 `hook_release` readable-process population (4 uid-1001 processes; image LaunchAgents are
 demand-only), `sync_fresh_home` 5 failed tasks (F4-08), `scripts.top` small-eval-stack.
+PR #48 merged at main `20f77ded`; acceptance matrix 52545416787 (24.04 integration 341/1 with
+all three env IDs passing; scripts.top 5222/3) and v3 matrix 52562302086 are recorded in the
+doc (§5).
