@@ -136,6 +136,30 @@ Reproducer (`qualification/xsh/repro/run_repro.xsh`, workflow
 - The spin watcher (`spin_watch()` in `run_repro.xsh`) runs gdb against a persistent
   single-threaded `xsht-test-*` child to capture the stalled backtrace.
 
-Next: capture the child backtrace with `corpus` on the fixed runtime, fix the pre-exec spin,
-then the SIGPIPE disposition race; rerun `f4-fork-runtime` (26.04) and have the captain dispatch
-`f4-qualify` with `fork_runtime_run_id`/`fork_runtime_sha` for the both-runner gate.
+Root cause of the SIGPIPE (status 141) deaths, found with `sigdiag` (run 52479811684) and
+the `gdbwatch` scenario: the campaign compat library (`runtime/compat/src/execenv.c`,
+`compat_spawn_common`) saved the caller's disposition for every signal named in
+`POSIX_SPAWN_SETSIGDEF` that was not already `SIG_DFL`, set it to `SIG_DFL` in the calling
+process around the real `posix_spawn` call, and restored it after the call returned. The
+runtime already resets those signals in the spawned child (`sys_posix_spawn`'s fork child
+loop), so the parent-side window was unnecessary. Evidence: `sigdiag latewrite`/`defpipe`
+print the caller's raw `sig_handlers[SIGPIPE]` memory slot flipping 1 (SIG_IGN) -> 0
+(SIG_DFL) and back for ~3-4 ms on every spawn that lists SIGPIPE in SETSIGDEF;
+`gdbwatch`'s hardware watchpoint on `sig_handlers[13]` stops in `sys_sigaction`'s store
+with the caller chain `__platform_sigaction -> libsystem_platform -> libdarwin27compat.dylib
+(+0x5888)`; the `cow` mode proves the fork child's write to the slot is not visible in the
+parent, so the write is the parent's own. Any other guest thread writing to a broken pipe
+during that window is killed by SIGPIPE (xsht `write_stdin` after a child exits, piped
+shells). Fix: PR #31 (commit `dc503e6`) removes the parent-side save/restore and its spawn
+lock from `compat_spawn_common`; the `ignored` mask still drops SETSIGDEF signals so the
+compat env replay does not re-ignore them; `runtime/compat/bin/libdarwin27compat.dylib` and
+`binary.sha256` are rebuilt (`e8c7b8d8...`). `sigdiag spawncheck` verifies child
+dispositions: plain -> PIPE=default HUP=ignore; SETSIGDEF{SIGPIPE} -> PIPE=default
+HUP=ignore; SETSIGDEF{SIGHUP} -> PIPE=default HUP=default.
+
+Next: rerun `sigdiag,sigspawn,duplex` and `f4-fork-runtime` (26.04) with the fixed compat
+library; then have the captain dispatch `f4-qualify` with `fork_runtime_run_id`/
+`fork_runtime_sha` for the both-runner gate (24.04 xsht/top/stdlib). The pre-exec
+posix_spawn child spin seen in run 52465975589 did not recur in corpus runs 52473434636 and
+52473417975 (both completed `run_finished`, 5217/5219 passed of 5278 outcomes); keep the
+gdb spin watcher armed.
