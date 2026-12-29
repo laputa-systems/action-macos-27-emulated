@@ -61,14 +61,20 @@ int main(void) {
     errno = 0; int rc = setrlimit(RLIMIT_DATA, &lim40);
     printf("set40 rc=%d errno=%d\n", rc, errno);
     for (unsigned long long g = 18; g <= 22; g++) try_map("lim40", g);
-    // fixed-address probes at the candidates the earlier diag reached (136 GiB) and 192 GiB
-    for (int i = 0; i < 2; i++) {
-        unsigned long long addr = i == 0 ? 0x2216000000ULL : 0x3000000000ULL;
+    // fixed-address probes at the candidates the earlier diag reached (136 GiB) and up
+    unsigned long long addrs[] = {0x2216000000ULL, 0x2226000000ULL, 0x2400000000ULL, 0x2800000000ULL, 0x3000000000ULL};
+    for (unsigned i = 0; i < sizeof(addrs) / sizeof(addrs[0]); i++) {
         errno = 0;
-        void *p = mmap((void*)addr, 11ULL * GIB, PROT_READ | PROT_WRITE,
+        void *p = mmap((void*)addrs[i], 11ULL * GIB, PROT_READ | PROT_WRITE,
                        MAP_PRIVATE | MAP_ANON | MAP_NORESERVE | 0x100000, -1, 0);
-        printf("noreplace addr=%llx ok=%d errno=%d ptr=%p\n", addr, p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
+        printf("noreplace addr=%llx ok=%d errno=%d ptr=%p\n", addrs[i], p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
         if (p != MAP_FAILED) munmap(p, 11ULL * GIB);
     }
+    // non-fixed with a hint at 192 GiB
+    errno = 0;
+    void *p = mmap((void*)0x3000000000ULL, 11ULL * GIB, PROT_READ | PROT_WRITE,
+                   MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
+    printf("hint12g ok=%d errno=%d ptr=%p\n", p != MAP_FAILED, p == MAP_FAILED ? errno : 0, p);
+    if (p != MAP_FAILED) munmap(p, 11ULL * GIB);
     return 0;
 }
