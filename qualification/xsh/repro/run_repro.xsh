@@ -662,6 +662,46 @@ proc scenario_stdlib(ctx: Context) -> Result[ScenarioResult, Error] {
   Ok(ScenarioResult(name: "stdlib", passed: passed, assertions: assertions, rc: out.rc))
 }
 
+# tests/xsh/process-duplex.xsh alone: its write_stdin to a child that closed stdin
+# raises SIGPIPE; xsht must ignore it and see EPIPE instead of dying with status 141.
+proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = prepare_guest_case("duplex", ctx)?
+  let events = fp"{case_dir}/.tmp/events.jsonl"
+  events.remove()?
+  var guest_argv: List[Str] = [
+    "./bin/repro_shim",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "test",
+    "--events-jsonl",
+    guest_path(events),
+    "tests/xsh/process-duplex.xsh",
+  ]
+  let diag = fp"{ctx.out_dir}/diagnostics/duplex"
+  diag.mkdir()?
+  let out = sample_run(ctx, "duplex", case_dir, guest_argv, "/tmp/f4-01/xsh-src", null, ctx.timeout_secs, fp"{diag}/proc-samples.txt", 120)?
+  let outcomes = read_events(events)?
+  let combined = out.stdout + out.stderr
+  let no_abort = !("native test thread remains running after" in combined)
+  let finished = "run_finished" in events.read_text()?
+  var passed_count = 0
+  var failed = 0
+  for outcome in outcomes {
+    if outcome.outcome == "passed" {
+      passed_count += 1
+    } else if outcome.outcome == "failed" {
+      failed += 1
+    }
+  }
+  let assertions: List[Str] = [
+    f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
+    f"no cancellation abort: {no_abort}",
+    f"run_finished event: {finished}",
+    f"outcomes={outcomes.len()} passed={passed_count} failed={failed}",
+  ]
+  let passed = !out.timed_out and out.rc == 0 and no_abort and finished and outcomes.len() > 0
+  Ok(ScenarioResult(name: "duplex", passed: passed, assertions: assertions, rc: out.rc))
+}
+
 proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
   let case_dir = prepare_guest_case("top_timeout", ctx)?
   let events = fp"{case_dir}/.tmp/events.jsonl"
@@ -804,6 +844,8 @@ proc run_scenarios(ctx_in: Context, scenarios: List[Str]) -> Result[Unit, Error]
       results += [report(scenario_corpus(ctx)?)]
     } else if scenario == "stdlib" {
       results += [report(scenario_stdlib(ctx)?)]
+    } else if scenario == "duplex" {
+      results += [report(scenario_duplex(ctx)?)]
     } else if scenario == "top_timeout" {
       results += [report(scenario_top_timeout(ctx)?)]
     } else {
