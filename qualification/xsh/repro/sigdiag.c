@@ -50,13 +50,17 @@ static int slot_found = 0;
 
 static uint64_t rd64(uint64_t addr) { return *(volatile uint64_t *)(uintptr_t)addr; }
 
-static const char *disposition(void) {
+static const char *disposition_of(int signo) {
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
-    if (sigaction(SIGPIPE, NULL, &sa) != 0) return "error";
+    if (sigaction(signo, NULL, &sa) != 0) return "error";
     if (sa.sa_handler == SIG_IGN) return "ignore";
     if (sa.sa_handler == SIG_DFL) return "default";
     return "handler";
+}
+
+static const char *disposition(void) {
+    return disposition_of(SIGPIPE);
 }
 
 struct mach_header64 {
@@ -274,8 +278,38 @@ static int write_text(const char *path, const char *text) {
 
 static void sleep_ms(int ms) { usleep((useconds_t)ms * 1000); }
 
+static int spawn_check_child(const char *variant, int setdef_pipe, int setdef_hup) {
+    posix_spawnattr_t attr;
+    sigset_t defaults;
+    int use_attr = setdef_pipe || setdef_hup;
+    sigemptyset(&defaults);
+    if (use_attr) {
+        posix_spawnattr_init(&attr);
+        if (setdef_pipe) sigaddset(&defaults, SIGPIPE);
+        if (setdef_hup) sigaddset(&defaults, SIGHUP);
+        posix_spawnattr_setsigdefault(&attr, &defaults);
+        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF);
+    }
+    pid_t pid = 0;
+    char *child_argv[] = { "./bin/sigdiag", "childdisp", (char *)variant, NULL };
+    int rc = posix_spawn(&pid, "./bin/sigdiag", NULL, use_attr ? &attr : NULL, child_argv, environ);
+    if (use_attr) posix_spawnattr_destroy(&attr);
+    if (rc == 0 && pid > 0) {
+        int status = 0;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    }
+    return rc;
+}
+
 int main(int argc, char **argv) {
     if (argc > 1) mode = argv[1];
+    if (strcmp(mode, "childdisp") == 0) {
+        const char *variant = argc > 2 ? argv[2] : "?";
+        printf("CHILDDISP %s PIPE=%s HUP=%s USR1=%s\n", variant,
+            disposition_of(SIGPIPE), disposition_of(SIGHUP), disposition_of(SIGUSR1));
+        fflush(stdout);
+        return 0;
+    }
     int resolve_err = resolve_libsystem_kernel();
     printf("sigdiag start mode=%s pid=%d hostpid=%ld slot=%d err=%d\n",
         mode, (int)getpid(), (long)getpid(), slot_found, resolve_err);
@@ -338,6 +372,23 @@ int main(int argc, char **argv) {
         watcher_stop = 1;
         printf("sigdiag cow survived probe_var=%lx slot=%llx disp=%s\n",
             probe_var, (unsigned long long)(slot_found ? rd64(sigh_slot) : 0), disposition());
+        fflush(stdout);
+        return 0;
+    }
+
+    if (strcmp(mode, "spawncheck") == 0) {
+        if (signal(SIGHUP, SIG_IGN) == SIG_ERR || signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
+            perror("signal");
+            return 80;
+        }
+        usleep(20000);
+        int r1 = spawn_check_child("plain", 0, 0);
+        int r2 = spawn_check_child("defpipe", 1, 0);
+        int r3 = spawn_check_child("defhup", 0, 1);
+        report("after-children");
+        watcher_stop = 1;
+        printf("sigdiag spawncheck survived rc=%d,%d,%d hup=%s pipe=%s\n",
+            r1, r2, r3, disposition_of(SIGHUP), disposition_of(SIGPIPE));
         fflush(stdout);
         return 0;
     }
