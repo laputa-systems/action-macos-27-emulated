@@ -1,7 +1,7 @@
 name: F4 flake probe
 
 # Repeated targeted probes for the F4 rotating flake class (lane F4-14):
-# qualification/xsh/repro/flake_probe.py runs one selected test ID per probe
+# qualification/xsh/repro/flake_probe.xsh runs one selected test ID per probe
 # inside the Darling guest (same staging and loader path as the frozen suites)
 # and repeats it, recording per-attempt rc, duration, outcomes, failure blocks
 # and complete stdout/stderr. Runs on both runners.
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       probes:
-        description: Comma-separated probe names from qualification/xsh/repro/flake_probe.py (or all)
+        description: Comma-separated probe names from qualification/xsh/repro/flake_probe.xsh (or all)
         required: false
         default: 'all'
         type: string
@@ -63,23 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FORK_RUN_ID: ${{ inputs.fork_runtime_run_id }}
           FORK_SHA: ${{ inputs.fork_runtime_sha }}
-        run: |
-          set -eu
-          mkdir -p .work/tmp/forkrt
-          gh run download "$FORK_RUN_ID" -R "${{ github.repository }}" \
-            -n "darling-runtime-arm64-$FORK_SHA" -D .work/tmp/forkrt
-          ( cd .work/tmp/forkrt && sha256sum -c artifacts.sha256 )
-          sudo mkdir -p /opt/darling
-          if tar -tJf .work/tmp/forkrt/darling-macho.tar.xz 2>/dev/null | head -1 | grep -q '^\./libexec/'; then
-            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /opt/darling
-          else
-            sudo tar -xJf .work/tmp/forkrt/darling-macho.tar.xz -C /
-          fi
-          sudo tar -xJf .work/tmp/forkrt/darling-host-arm64.tar.xz -C /
-          sudo chown -R "$(id -u):$(id -g)" /opt/darling
-          sudo chmod -R a-s /opt/darling
-          mkdir -p /opt/darling/.macos27
-          printf 'fork_sha=%s\nfork_run_id=%s\n' "$FORK_SHA" "$FORK_RUN_ID" > /opt/darling/.macos27/fork-runtime.json
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh install-runtime
 
       - name: Set up macos27 launcher and pinned runtime
         id: macos27
@@ -88,59 +72,43 @@ jobs:
           profile: cli
           install-runtime: ${{ inputs.fork_runtime_run_id == '' && 'true' || 'false' }}
 
-      - name: Install pinned cross toolchain
+      - name: Install pinned cross toolchain and guest host-root bridge
         shell: sh
-        run: sh toolchain/setup_cross.sh
-
-      - name: Prepare guest host-root bridge
-        shell: sh
-        run: |
-          set -eu
-          sudo mkdir -p /Volumes
-          sudo ln -sfn / /Volumes/SystemRoot
-          ls -ld /Volumes/SystemRoot
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh setup
 
       - name: Restore XSH build cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             /tmp/f4-01/xsh-src
+            /tmp/f4-01/artifacts.jsonl
             ~/.cargo/registry
             ~/.cargo/git
           key: xsh-repro-products-cbfcff17-v2-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             xsh-repro-products-cbfcff17-v2-
 
-      - name: Build XSH verification products
+      - name: Stage XSH source and build verification products
         shell: sh
         env:
           MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
-        run: sh qualification/xsh/scripts/candidate_run.sh build .work/tmp/prebuild
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh build
 
-      - name: Run flake probes
+      - name: Run repeated flake probes
         shell: sh
         env:
           RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          OUT_DIR: .work/tmp/flake-probe
           PROBES: ${{ inputs.probes }}
           REPEAT: ${{ inputs.repeat }}
           TIMEOUT: ${{ inputs.timeout }}
-          RUNNER_LABEL: ${{ matrix.runner }}
-        run: |
-          set -eu
-          mkdir -p .work/tmp/flake-probe
-          set -- python3 qualification/xsh/repro/flake_probe.py \
-            --probes "$PROBES" --runtime-root "$RUNTIME_ROOT" --out .work/tmp/flake-probe
-          if [ "$REPEAT" != "0" ] && [ -n "$REPEAT" ]; then set -- "$@" --repeat "$REPEAT"; fi
-          if [ "$TIMEOUT" != "0" ] && [ -n "$TIMEOUT" ]; then set -- "$@" --timeout "$TIMEOUT"; fi
-          "$@" 2>&1 | tee "flake-probe-$RUNNER_LABEL.log"
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh run --out-dir "$OUT_DIR" --runtime-root "$RUNTIME_ROOT"
 
       - name: Upload flake probe diagnostics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: f4-flake-probe-${{ matrix.runner }}-${{ github.run_id }}
-          path: |
-            .work/tmp/flake-probe/
-            flake-probe-${{ matrix.runner }}.log
+          path: .work/tmp/flake-probe/
           if-no-files-found: warn
           retention-days: 30
