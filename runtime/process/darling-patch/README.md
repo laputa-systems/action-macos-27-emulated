@@ -181,3 +181,36 @@ handler delivery (`ce89aa37`), SIGTSTP stop signal (`a1cbca6f`), `PROC_PIDTHREAD
 ECONNREFUSED; waitid `si_status` Linux→Darwin signal numbers; `pbi_status` SRUN while running
 or sleeping (0004's `pth_run_state` part dropped). See
 `campaign/preflight/F4-incremental-rebuild-and-debugger-semantics-plan.md` for the ledger.
+
+---
+
+## 0007 (F4-13) — launchd reaps its adopted orphans when they exit
+
+- **Where**: `laputa-systems/darling` superproject `src/launchd/src/core.c`
+  (`jobmgr_callback` EVFILT_SIGNAL `SIGCHLD` case, `jobmgr_new` `kevent_mod(SIGCHLD, EVFILT_SIGNAL,
+  EV_ADD, 0, 0, jmr)`).
+- **Fork commit**: `laputa-systems/darling` master
+  `3e13f292e93b729b052654e07b3e1cff4a340931` (parent `029e442b`, the runtime-dev-029e442b pin).
+- **Symptom**: `xsh.suite.crate.xsht.v1::integration::cli::isolated_files::
+  each_ended_test_fails_by_name_and_the_rest_still_report` and
+  `...::ordinary_selections_report_the_same_with_and_without_isolation` fail on both runners
+  (`639 passed / 2 failed`): xsht's isolated-file supervisor lists session members the way macOS
+  does (`proc_listpids(PROC_ALL_PIDS)` + `getsid(pid) == session`), SIGKILLs them and requires the
+  listing to drain within `GRACE` (2 s). On XNU an orphan whose parent is gone is reaped by the
+  kernel, while under Darling's nonroot mode launchd is the child subreaper
+  (`PR_SET_CHILD_SUBREAPER`), so a killed descendant is reparented to launchd and stays a zombie
+  until launchd's `orphan_reap_timer` fires every 5 s (commit `2d42cce7e6`) or one of launchd's own
+  jobs is reaped. `proc_listpids` lists zombies (as on XNU) and `getsid` still answers the
+  supervisor's session, so `stop_descendants()` times out with
+  `timed out stopping isolated file descendants`, the file supervisor exits 126 and the rest of
+  the file's tests are reported `not_executed`.
+- **Change**: watch `SIGCHLD` with `EVFILT_SIGNAL` on the root job manager and call
+  `jobmgr_reap_orphans()` from the callback; the 5 s timer stays as a fallback. `runtime_fork()`
+  already resets the child's signal mask to empty, so the blocked `SIGCHLD` launchd needs for the
+  signalfd does not leak into jobs.
+- **Reproducer**: `qualification/xsh/repro/` scenario `probe` (`probe_session.c`: an orphan
+  SIGKILLed in the guest session must leave `proc_listpids(PROC_ALL_PIDS)` + `getsid` within
+  2000 ms) and `iso_orphan` (the frozen fixture; the nine `case_finished` outcomes must match the
+  oracle). Workflow `f4-xsht-cancel-repro.yml`.
+- **Removal condition**: drop when `darlinghq/darling` reaps adopted orphans on SIGCHLD (or
+  stops relying on the 5 s timer).
