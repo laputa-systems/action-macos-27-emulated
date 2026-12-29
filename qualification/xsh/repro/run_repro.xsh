@@ -417,6 +417,97 @@ proc scenario_iso_ordinary(ctx: Context) -> Result[ScenarioResult, Error] {
   Ok(ScenarioResult(name: "iso_ordinary", passed: passed, assertions: assertions, rc: 0))
 }
 
+proc scenario_spawn_storm(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = p"/tmp/f4-01/repro/spawn_storm/case"
+  case_dir.remove()?
+  fp"{case_dir}/bin".mkdir()?
+  fp"{case_dir}/.home".mkdir()?
+  fp"{case_dir}/.tmp".mkdir()?
+  let bin = fp"{case_dir}/bin/spawn_probe"
+  var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", bin.display(), "qualification/xsh/repro/spawn_probe.c"]
+  run @build
+  let _ = fs.copy_file(ctx.xsht, fp"{case_dir}/bin/xsht", overwrite: true, mode: 0o755)?
+  let diag = fp"{ctx.out_dir}/diagnostics/spawn_storm"
+  diag.mkdir()?
+  var guest_argv: List[Str] = [
+    "./bin/spawn_probe",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "6",
+    "8",
+    "2000",
+  ]
+  let out = sample_run(ctx, "spawn_storm", case_dir, guest_argv, null, null, 180, fp"{diag}/proc-samples.txt", 150)?
+  var assertions: List[Str] = [
+    f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
+  ]
+  for line in out.stdout.lines() {
+    if line.starts_with("spawn_probe done:") {
+      assertions += [line.trim()]
+    }
+  }
+  let slow_lines = [line for line in out.stdout.lines() if line.starts_with("spawn ")]
+  assertions += [f"slow or failed spawns={slow_lines.len()}"]
+  for line in slow_lines {
+    assertions += [line.trim()]
+  }
+  let passed = out.rc == 0 and !out.timed_out and ("spawn_probe done:" in out.stdout) and ("slow=0 " in out.stdout)
+  Ok(ScenarioResult(name: "spawn_storm", passed: passed, assertions: assertions, rc: out.rc))
+}
+
+proc scenario_top_storm(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = prepare_guest_case("top_storm", ctx)?
+  let events = fp"{case_dir}/.tmp/events.jsonl"
+  events.remove()?
+  var guest_argv: List[Str] = [
+    "./bin/repro_shim",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "test",
+    "--timeout",
+    f"{ctx.top_timeout_secs}s",
+    "--events-jsonl",
+    guest_path(events),
+    "tests/xsh/lint-typed-advice.xsh",
+    "tests/xsh/lint-strings.xsh",
+    "tests/xsh/lint-unused-export.xsh",
+    "tests/xsh/lint-size-literal.xsh",
+    "tests/xsh/lint-slices-destructuring.xsh",
+    "tests/xsh/lint-sections.xsh",
+  ]
+  let diag = fp"{ctx.out_dir}/diagnostics/top_storm"
+  diag.mkdir()?
+  let loader_timeout = ctx.top_timeout_secs * 8 + 60
+  let out = sample_run(ctx, "top_storm", case_dir, guest_argv, "/tmp/f4-01/xsh-src", null, loader_timeout, fp"{diag}/proc-samples.txt", 120)?
+  let outcomes = read_events(events)?
+  let combined = out.stdout + out.stderr
+  let no_abort = !("native test thread remains running after" in combined)
+  var timed_out = 0
+  var failed = 0
+  var passed_count = 0
+  for outcome in outcomes {
+    if outcome.outcome == "timed_out" {
+      timed_out += 1
+    } else if outcome.outcome == "failed" {
+      failed += 1
+    } else if outcome.outcome == "passed" {
+      passed_count += 1
+    }
+  }
+  var assertions: List[Str] = [
+    f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
+    f"no cancellation abort: {no_abort}",
+    f"outcomes={outcomes.len()} passed={passed_count} failed={failed} timed_out={timed_out}",
+  ]
+  if !no_abort {
+    for line in combined.lines() {
+      if "native test thread remains running" in line {
+        assertions += [f"stderr: {line.trim()}"]
+      }
+    }
+  }
+  let passed = !out.timed_out and no_abort and outcomes.len() > 0
+  Ok(ScenarioResult(name: "top_storm", passed: passed, assertions: assertions, rc: out.rc))
+}
+
 proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
   let case_dir = prepare_guest_case("top_timeout", ctx)?
   let events = fp"{case_dir}/.tmp/events.jsonl"
@@ -474,7 +565,7 @@ proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
 
 proc parse_run_args(argv: List[Str]) -> Result[RunPlan] {
   var runtime_root = env.get_or("RUNTIME_ROOT", "/opt/darling")?
-  var scenarios = env.get_or("SCENARIOS", "probe,iso_orphan,iso_ordinary,top_timeout")?
+  var scenarios = env.get_or("SCENARIOS", "probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm")?
   var out_dir = fp".work/tmp/xsht-repro"
   var zigcc = "toolchain/zigcc"
   var xsht = "/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsht"
@@ -551,6 +642,10 @@ proc run_scenarios(ctx_in: Context, scenarios: List[Str]) -> Result[Unit, Error]
       results += [report(scenario_iso_orphan(ctx)?)]
     } else if scenario == "iso_ordinary" {
       results += [report(scenario_iso_ordinary(ctx)?)]
+    } else if scenario == "spawn_storm" {
+      results += [report(scenario_spawn_storm(ctx)?)]
+    } else if scenario == "top_storm" {
+      results += [report(scenario_top_storm(ctx)?)]
     } else if scenario == "top_timeout" {
       results += [report(scenario_top_timeout(ctx)?)]
     } else {

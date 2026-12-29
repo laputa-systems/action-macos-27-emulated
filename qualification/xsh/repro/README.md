@@ -44,6 +44,16 @@ fork-runtime artifact inputs `fork_runtime_run_id`/`fork_runtime_sha`; `scenario
   `tests/xsh/lint-unused-export.xsh` after it. Asserts the timed-out test settles as
   `timed_out`, stderr has no `native test thread remains running after` cancellation abort,
   and the guard test still runs and passes.
+- `spawn_storm` — `spawn_probe.c` (8 concurrent threads × 6 rounds of `posix_spawn` of the
+  verification `xsht` binary): asserts every spawn returns and none takes longer than 2000 ms
+  (`spawn_probe done: ... slow=0 ...`). Exposes the parent-side waits in Darling's
+  `posix_spawn`: the unbounded per-fork sync-pipe read for the child's darlingserver check-in
+  and the up-to-10 s `wait_for_exec_checkin` poll, neither of which observes an XSH
+  cancellation request.
+- `top_storm` — several real `tests/xsh/lint-*.xsh` files under the default parallel job
+  width with `--timeout <top_timeout>s`: exercises timeouts and cancellations while other
+  workers spawn `xsht`. Asserts the run finishes with no `native test thread remains running
+  after` abort and at least one settled outcome.
 
 ## Running
 
