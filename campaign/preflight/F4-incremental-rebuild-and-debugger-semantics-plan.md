@@ -465,7 +465,7 @@ Suite outcomes, pinned `52242996201` → b4bc01d3 `52388841037` → synced `5242
 | suite | runner | pinned | b4bc01d3 | synced 029e442b |
 |---|---|---|---|---|
 | `xsh.suite.rust.integration.v1` | 26.04 | (not in matrix) | 337/5/0/0/0/0 | **338/4/0/0/0/0** |
-| `xsh.suite.rust.integration.v1` | 24.04 | 332/9/1/0/0/0 | 338/4/0/0/0/0 | 338/3/1/0/0/0 (loader 3600 s timeout, rerun below) |
+| `xsh.suite.rust.integration.v1` | 24.04 | 332/9/1/0/0/0 | 338/4/0/0/0/0 | **339/3/0/0/0/0** (attempt 1: 338/3/1 hit the 3600 s loader timeout; rerun attempt 2) |
 | `xsh.suite.rust.xshi_parity.v1` | both | 367/10 | 371/6 | 371/6 |
 | `xsh.suite.rust.core_compat_boundaries.v1` | 26.04 | 3/0/11 | pass_suite 14 | pass_suite 14 |
 | `xsh.suite.crate.xsh.v1` | 26.04 / 24.04 | 3732/5/1 · 3734/4 | 3736/2 · 3733/5 | 3735/3 · 3734/4 |
@@ -492,7 +492,12 @@ Exact-ID deltas vs b4bc01d3 (every removed failure on the synced pair, every new
   loader timeout (`exit_code=124`, `guest timed out after 3600.0s`) after
   `signal_storm_oracle_rejects… FAILED` and `signal_storm_leaves_no_orphans… ok` (both >60 s
   under load); `os_hook_owned_wait_ignores_primary_signal_but_escalation_kills_it` never
-  completed (missing). Rerun of the shard job dispatched (attempt 2, 02:33Z).
+  completed (missing). Shard job rerun (attempt 2, job 162200160331, 02:33→02:52Z): **339
+  passed / 3 failed / 0 missing / 2 skipped, 134.8 s** — failures are exactly the three known
+  environment gaps (`no_migratable_libc_calls`, `signal_storm_oracle_rejects…`,
+  `unix_pid1_wake_descriptor…`), i.e. the same set as the synced incremental run 52410087035;
+  the attempt-1 timeout was load-related (two `signal_storm` tests each ran >60 s), not a
+  candidate regression. Cleared vs b4bc01d3 24.04: `sigterm_after_stream_output…` (338/4).
 - `crate.xsh`: 24.04 3733/5 → 3734/4 clears
   `xsh::modules::unix::tests::macos_logged_process_group_spawn_closes_unlisted_descriptors`
   while 26.04 3736/2 → 3735/3 newly fails it — arch-flaky; unchanged failed IDs:
@@ -509,7 +514,8 @@ Exact-ID deltas vs b4bc01d3 (every removed failure on the synced pair, every new
   `native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable`,
   `exit_code_wraps_modulo_256`); pin had 367/10.
 
-Net: the synced pair keeps every pass from b4bc01d3, clears `xsh-net` on 24.04, gains the
-upstream classic-ptrace/SIGSTOP semantics, and no failure introduced by the sync is
+Net: the synced pair keeps every pass from b4bc01d3 (integration 338/4 → 339/3 on 24.04 and
+337/5 → 338/4 on 26.04, both only the three known environment gaps), clears `xsh-net` on 24.04,
+gains the upstream classic-ptrace/SIGSTOP semantics, and no failure introduced by the sync is
 attributable to it (all remaining/new failures are the known environment gaps or the
 load-flaky class recorded in F4-qualification.md).
