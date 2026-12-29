@@ -177,9 +177,11 @@ proc sample_run(
     let handle = spawn run @sampler_argv ?
     let spin_dir = fp"{ctx.out_dir}/diagnostics/spin-{label}"
     spin_dir.mkdir()?
+    let self = applet.current_exe()?.display()
     var watch_argv: List[Str] = [
-      "sh",
-      "qualification/xsh/repro/spin_watch.sh",
+      self,
+      "qualification/xsh/repro/run_repro.xsh",
+      "spin-watch",
       spin_dir.display(),
       fp"{spin_dir}/stop".display(),
     ]
@@ -814,6 +816,107 @@ proc run_scenarios(ctx_in: Context, scenarios: List[Str]) -> Result[Unit, Error]
   Ok(())
 }
 
+proc read_optional(path: Path) -> Str {
+  if let Ok(text) = path.read_text() {
+    return text
+  }
+  ""
+}
+
+# Watches /proc for a single-threaded xsht-test-* guest process that stays in state R
+# with syscall "running" for several samples and captures a gdb backtrace of it. The
+# xsht 6 s cancellation abort has such a pre-exec posix_spawn child holding its worker
+# in the spawn exec-pipe read for the whole run.
+proc spin_watch(out_in: Str, stop_in: Str) -> Result[Unit, Error] {
+  let out = fp"{out_in}"
+  let stop = fp"{stop_in}"
+  out.mkdir()?
+  var counts: List[Str] = []
+  while !stop.exists()? {
+    for entry in fs.children(p"/proc")? {
+      if let Ok(pid) = entry.name.parse_int() {
+        let dir = fp"/proc/{entry.name}"
+        let comm = read_optional(fp"{dir}/comm").trim()
+        if comm.starts_with("xsht-test-") {
+          var task_count = 0
+          if let Ok(tasks) = fs.children(fp"{dir}/task") {
+            for _ in tasks {
+              task_count += 1
+            }
+          }
+          let report_path = fp"{out}/bt-{entry.name}.txt"
+          let fields = read_optional(fp"{dir}/stat").split(") ")
+          var is_running = false
+          if fields.len() >= 2 {
+            if fields[1].starts_with("R ") and read_optional(fp"{dir}/syscall").trim().starts_with("running") {
+              is_running = true
+            }
+          }
+          if task_count == 1 and is_running and !report_path.exists()? {
+            var n = 1
+            var next_counts: List[Str] = []
+            for row in counts {
+              let parts = row.split(":")
+              if parts.len() == 2 and parts[0] == entry.name {
+                if let Ok(previous) = parts[1].parse_int() {
+                  n = previous + 1
+                }
+              } else {
+                next_counts += [row]
+              }
+            }
+            next_counts += [f"{entry.name}:{n}"]
+            counts = next_counts
+            if n >= 6 {
+              let _ = fp"{out}/maps-{entry.name}.txt".write(read_optional(fp"{dir}/maps"))
+              let ex: List[Str] = [
+                "gdb",
+                "-p",
+                f"{pid}",
+                "-batch",
+                "-ex",
+                "set pagination off",
+                "-ex",
+                "thread apply all bt",
+                "-ex",
+                r"x/12i $pc",
+                "-ex",
+                "info registers",
+              ]
+              if let Ok(captured) = run.capture --text @ex {
+                fp"{report_path}".write(captured.stdout + captured.stderr)?
+              } else {
+                let sudo_ex: List[Str] = ["sudo", "-n", @ex]
+                if let Ok(captured) = run.capture --text @sudo_ex {
+                  fp"{report_path}".write(captured.stdout + captured.stderr)?
+                }
+              }
+            }
+          } else if task_count != 1 or !is_running {
+            var next_counts: List[Str] = []
+            for row in counts {
+              if !row.starts_with(entry.name + ":") {
+                next_counts += [row]
+              }
+            }
+            counts = next_counts
+          }
+        }
+      }
+    }
+    time.sleep(1s)
+  }
+  Ok(())
+}
+
+proc install_gdb() -> Result[Unit, Error] {
+  var update: List[Str] = ["sudo", "apt-get", "update", "-qq"]
+  run @update
+  var install: List[Str] = ["sudo", "apt-get", "install", "-y", "-qq", "gdb"]
+  run @install
+  Ok(())
+}
+
 proc install_runtime() -> Result[Unit, Error] {
   let run_id = env.get_or("FORK_RUN_ID", "")?
   let sha = env.get_or("FORK_SHA", "")?
@@ -878,7 +981,7 @@ proc build_products() -> Result[Unit, Error] {
 
 let argv = args
 if argv.len() < 1 {
-  eprint "usage: run_repro.xsh <install-runtime|setup|build|run> [options]"
+  eprint "usage: run_repro.xsh <install-runtime|install-gdb|setup|build|run|spin-watch> [options]"
   exit 64
 }
 let command = argv[0]
@@ -889,6 +992,14 @@ if command == "install-runtime" {
   setup_host()?
 } else if command == "build" {
   build_products()?
+} else if command == "install-gdb" {
+  install_gdb()?
+} else if command == "spin-watch" {
+  if rest.len() < 2 {
+    eprint "usage: run_repro.xsh spin-watch OUTDIR STOPFILE"
+    exit 64
+  }
+  spin_watch(rest[0], rest[1])?
 } else if command == "run" {
   let plan = parse_run_args(rest)?
   run_scenarios(plan.ctx, plan.scenarios.split(","))?
@@ -898,6 +1009,6 @@ if command == "install-runtime" {
   let failed = [r for r in results if !r.passed]
   exit 1 if failed.len() > 0
 } else {
-  eprint f"usage: run_repro.xsh <install-runtime|setup|build|run> [options]; unknown command {command}"
+  eprint f"usage: run_repro.xsh <install-runtime|install-gdb|setup|build|run|spin-watch> [options]; unknown command {command}"
   exit 64
 }
