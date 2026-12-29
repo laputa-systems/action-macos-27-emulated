@@ -1,0 +1,114 @@
+name: F4 flake probe
+
+# Repeated targeted probes for the F4 rotating flake class (lane F4-14):
+# qualification/xsh/repro/flake_probe.xsh runs one selected test ID per probe
+# inside the Darling guest (same staging and loader path as the frozen suites)
+# and repeats it, recording per-attempt rc, duration, outcomes, failure blocks
+# and complete stdout/stderr. Runs on both runners.
+on:
+  workflow_dispatch:
+    inputs:
+      probes:
+        description: Comma-separated probe names from qualification/xsh/repro/flake_probe.xsh (or all)
+        required: false
+        default: 'all'
+        type: string
+      repeat:
+        description: Optional repeat-count override for every probe (0 = per-probe default)
+        required: false
+        default: '0'
+        type: string
+      timeout:
+        description: Optional loader-timeout override in seconds for every probe (0 = per-probe default)
+        required: false
+        default: '0'
+        type: string
+      fork_runtime_run_id:
+        description: Optional campaign-repo run whose darling-runtime-arm64-<fork_runtime_sha> artifact to install instead of the pinned release runtime
+        required: false
+        default: ''
+        type: string
+      fork_runtime_sha:
+        description: Exact fork commit the artifact was built from (required with fork_runtime_run_id)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: flake probe (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-26.04-arm
+          - ubuntu-24.04-arm
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install fork-built Darling runtime artifact
+        if: ${{ inputs.fork_runtime_run_id != '' }}
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK_RUN_ID: ${{ inputs.fork_runtime_run_id }}
+          FORK_SHA: ${{ inputs.fork_runtime_sha }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh install-runtime
+
+      - name: Set up macos27 launcher and pinned runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+          install-runtime: ${{ inputs.fork_runtime_run_id == '' && 'true' || 'false' }}
+
+      - name: Install pinned cross toolchain and guest host-root bridge
+        shell: sh
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh setup
+
+      - name: Restore XSH build cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            /tmp/f4-01/xsh-src
+            /tmp/f4-01/artifacts.jsonl
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: xsh-repro-products-cbfcff17-v2-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            xsh-repro-products-cbfcff17-v2-
+
+      - name: Stage XSH source and build verification products
+        shell: sh
+        env:
+          MACOS27_RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh build
+
+      - name: Run repeated flake probes
+        shell: sh
+        env:
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+          OUT_DIR: .work/tmp/flake-probe
+          PROBES: ${{ inputs.probes }}
+          REPEAT: ${{ inputs.repeat }}
+          TIMEOUT: ${{ inputs.timeout }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh run --out-dir "$OUT_DIR" --runtime-root "$RUNTIME_ROOT"
+
+      - name: Upload flake probe diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: f4-flake-probe-${{ matrix.runner }}-${{ github.run_id }}
+          path: .work/tmp/flake-probe/
+          if-no-files-found: warn
+          retention-days: 30
