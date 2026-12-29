@@ -33,6 +33,21 @@ if [ ! -f "$src/Cargo.toml" ]; then
     tar -xzf "$archive" -C "$src"
 fi
 mkdir -p "$src/.work/tmp" "$src/.git"
+# Guest environment tools (cargo toolchain, python3, git, pgrep) for the cases
+# that need them; every other case keeps the plain guest environment. Staged
+# before the build so the cargo metadata prefetch shares the build's registry.
+case "$case_id" in
+    xsh.suite.rust.integration.v1|xsh.suite.scripts.top.v1)
+        sh "$repo/qualification/xsh/scripts/stage_guest_tools.sh" "$root" "$repo"
+        ;;
+esac
+# Diagnostic only (XSH_SUITE_EXTRA_ARGS=diag:..., never set by the evaluator).
+case "${XSH_SUITE_EXTRA_ARGS:-}" in
+    diag:*)
+        sh "$repo/qualification/xsh/scripts/guest_tools_smoke.sh" "$runtime_root" "$root" "$repo"
+        exit $?
+        ;;
+esac
 artifacts="$root/artifacts.jsonl"
 products="$src/target/aarch64-apple-darwin/verification"
 if [ ! -s "$artifacts" ] || [ ! -x "$products/xsht" ] || [ ! -x "$products/xsh" ]; then
@@ -42,19 +57,6 @@ if [ "$case_id" = "build" ]; then
     echo "xsh verification products ready: $products"
     exit 0
 fi
-# Guest environment tools (cargo toolchain, python3, git, pgrep) for the cases
-# that need them; every other case keeps the plain guest environment.
-case "$case_id" in
-    xsh.suite.rust.integration.v1|xsh.suite.scripts.top.v1)
-        sh "$repo/qualification/xsh/scripts/stage_guest_tools.sh" "$root" "$repo"
-        ;;
-esac
-case "${XSH_SUITE_EXTRA_ARGS:-}" in
-    diag:*)
-        sh "$repo/qualification/xsh/scripts/guest_tools_smoke.sh" "$runtime_root" "$root" "$repo"
-        exit $?
-        ;;
-esac
 cd "$repo"
 exec python3 qualification/xsh/scripts/run_suite.py \
     --mode guest \

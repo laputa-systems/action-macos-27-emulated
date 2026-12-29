@@ -99,7 +99,7 @@ EOF
 # resolves with the guest's cargo 1.100.1 (only the missing crates failed).
 if [ -f "$root/xsh-src/Cargo.toml" ] && host_cargo=$(command -v cargo); then
     ( cd "$root/xsh-src" && CARGO_HOME="$cargo_home" CARGO_NET_OFFLINE=false \
-        "$host_cargo" metadata --format-version=1 >/dev/null ) || \
+        "$host_cargo" metadata --locked --format-version=1 >/dev/null ) || \
         echo "warning: cargo metadata prefetch failed; libc_hygiene may miss crates" >&2
 fi
 
