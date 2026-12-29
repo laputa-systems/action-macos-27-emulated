@@ -383,3 +383,80 @@ in the fork's libsystem_pthread/libdispatch/libsystem_kernel scheduled path), th
 with the fixed emulation and rerun the probe and both-runner gate. Keep the descriptor isolation
 commits (`4be89a63a292` in xnu, `5714532e` in darling) separate from that fix so the promotion
 can be reviewed per commit.
+
+### 7.5 Root cause: libkqueue's kqueue map sized by the guest's RLIMIT_NOFILE
+
+The trap is in libdispatch, not in libpthread: a diagnostic fork build (`darling-xnu` branch
+`diag/f4-16-trap-pc`, `cd6f92d5fe94`, pin `8df163fa1dbe`; build 52614287060) printed the guest
+trap `pc` from `sigexc_handler` for every SIGTRAP. All ten crashes in a run print the same
+registers: `pc=0x122C0400B0B0 lr=0x122C0400B024 x0=0xFFFFFFFF`, which the process map
+(`libdispatch.dylib` base `0x122C04000000`) resolves to `__dispatch_kq_create+0xac`, the
+`brk #1` taken when `___darling_kqueue_internal()` returns -1:
+
+```
+b020: bl   0x2ff0c  ; ___darling_kqueue_internal
+b024: cmn  w0, #0x1
+b028: b.eq 0xb08c   ; -> brk #1 (x0 == -1)
+```
+
+`___darling_kqueue_internal()` is libkqueue's `kqueue_create(1)`:
+
+- `linux_kqueue_init()` allocates the epoll descriptor and, for an internal kqueue, moves the
+  exposed number into Darling's internal range (`kq_internal_fd(number)` >= 10240, see §2);
+  `kqueue_create()` then calls `map_insert(kqmap, number)` with that number;
+- `kqmap` is `map_new(get_fd_limit())` in `libkqueue_init()`, and `get_fd_limit()` was
+  `getrlimit(RLIMIT_NOFILE).rlim_max` (capped at 65536). Before this lane, the guest saw the
+  host's `rlim_max` (1048576 -> map of 65536 entries). `nofile_limit.c` now reports Darwin's
+  contract — never above `OPEN_MAX` (10240) — so `get_fd_limit()` returns 10240 and
+  `map_insert(kqmap, 10240)` fails (`idx >= m->len`), `kqueue_create` closes the kqueue and
+  returns -1, and libdispatch aborts;
+- every daemon that creates a libdispatch manager kqueue dies at startup; launchd retries
+  them every 10 s (the ten-process crash bursts in `ds-s3.log`), and processes waiting on
+  those daemons (notifyd lookups, bash's `vproc_mig_look_up2`, per-user launchd) block in
+  `mach_msg` until the loader timeout. With the old dyld the crash still happened in the slow
+  container (0/5 spawn rounds) but rarely enough on the runners; relinking dyld changed the
+  startup timing so that the runners hit it every time.
+
+This is an interaction of the fd isolation `RLIMIT_NOFILE` contract with libkqueue's internal
+kqueue setup, not a descriptor-number bug in the probe's checks; it is a latent defect of the
+v3 fork too (any guest that lowers its hard `RLIMIT_NOFILE` below the internal range triggers
+it).
+
+### 7.6 Fix
+
+- `laputa-systems/darling-libkqueue` (new fork of `darlinghq/darling-libkqueue`), branch
+  `fix/f4-16-kqmap-internal` = `55e313da5a84428897cd151fac605f22188c0b42`: `get_fd_limit()`
+  returns 65536 under `#ifdef DARLING`, because Darling's internal descriptors — and the
+  internal kqueue of libdispatch — live above the guest's `OPEN_MAX`.
+- `laputa-systems/darling` branch `fix/f4-16-isolation-v5` = `2080dd0812643e190dbba7b8107687e87003b1ed`
+  (on `a0ed861620b0`): pins `src/external/libkqueue` to `55e313da5a84` and points the
+  `.gitmodules` `src/external/libkqueue` url at `https://github.com/laputa-systems/darling-libkqueue.git`.
+- Campaign main PR #61 (merged `05dc56a64`): `fork-runtime-build.yml` keeps the
+  `laputa-systems/darling-libkqueue.git` URL out of the darlinghq rewrite, fetches submodules
+  through the XSH entry point `tools/runtime/fetch_submodules.xsh` (fleet-policy requires new
+  CI logic in the XSH entry point), and `tools/runtime/incremental_targets.py` ignores
+  `.gitmodules` and relinks `libsystem_kernel` when the libkqueue submodule changes (libkqueue
+  objects are linked into `libsystem_kernel.dylib`).
+
+### 7.7 Fix verification (build 52619928820, artifact `darling-runtime-arm64-2080dd0812643e19`)
+
+- Incremental targets `src/external/libkqueue/all` + `src/external/xnu/darling/src/libsystem_kernel/all`
+  (the new libkqueue submodule rule in `incremental_targets.py`); 21 files replaced vs the a0ed8616
+  baseline, `libsystem_kernel.dylib` rebuilt with the 65536-entry `kqmap`. The workflow's
+  `Fetch all submodules` step now runs through the XSH entry point
+  (`tools/xsh-run ... tools/runtime/fetch_submodules.xsh`) and succeeded on the runner.
+- Container (`ctrs`, arm64 Ubuntu 24.04, same environment as the v4 repro):
+  - `runtime/loader/loader.py --mode nonroot -- ./bin/sh -c 'echo fix2-hi'`: exit 0, output
+    `fix2-hi`, 10 s (was `loader: error=timeout` on v4). Five repeats: all `rc=0`, 7–9 s.
+  - debug dserver log: `calling exception_triage_thread(6, ...)` count 0 (was 10 per boot);
+    `calling exception_triage_thread` count 0.
+  - `qualification/repro/fd_isolation` (host clang build of the current probe): **81 PASS, 0
+    FAIL**, `failures=0`, `rc=0` — startup `/dev/fd=0,1,2` dense, all guessed internal numbers
+    EBADF on F_GETFD/dup/fstat/stat/open/readlink/procstat/close, `F_DUPFD`/`F_DUPFD_CLOEXEC`
+    limits, `/dev/fd` dense after probes, 5/5 spawn rounds pass, spawn file-actions, high-raw
+    `/dev/fd/1000` absent, threads `/dev/fd` count stable, close-loop thread+spawn work.
+- Branch `fix/f4-16-isolation-v5` (`2080dd081264`) is the F4-16 candidate on top of `a0ed8616`;
+  after the promotion of `1d11e306` it is to be rebased on the promoted fork master and sent to
+  the both-runner frozen gate (captain dispatch). The kqmap fix (`55e313da5a84` in
+  `laputa-systems/darling-libkqueue`, pinned by `2080dd081264`) is separate from the fd-isolation
+  commits (`4be89a63a292` xnu / `3967e5c` darling) so it can be cherry-picked.
