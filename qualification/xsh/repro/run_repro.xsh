@@ -678,8 +678,9 @@ proc install_runtime() -> Result[Unit, Error] {
   }
   let macho = fp"{dir}/darling-macho.tar.xz"
   let host = fp"{dir}/darling-host-arm64.tar.xz"
-  var probe_cmd: List[Str] = ["tar", "-tJf", macho.display(), "--"]
-  let first = (run.text @probe_cmd | run head -n 1).trim()
+  var probe_cmd: List[Str] = ["tar", "-tJf", macho.display()]
+  let listing = run.capture --text @probe_cmd
+  let first = (listing.stdout.lines()[0] ?? "").trim()
   let macho_root = if first.starts_with("./libexec/") { "/opt/darling" } else { "/" }
   var mkdir_cmd: List[Str] = ["sudo", "mkdir", "-p", "/opt/darling"]
   run @mkdir_cmd
