@@ -41,6 +41,7 @@ SUBMODULE_DIRS = {
     "src/external/libc": {"": "src/external/libc/all"},
     "src/external/libm": {"": "src/external/libm/all"},
     "src/external/libplatform": {"": "src/external/libplatform/all"},
+    "src/external/dyld": {"": "src/external/dyld/all"},
 }
 
 
