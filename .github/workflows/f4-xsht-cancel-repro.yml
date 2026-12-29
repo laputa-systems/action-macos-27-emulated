@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: Comma-separated scenarios (probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm)
+        description: Comma-separated scenarios (probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus)
         required: false
-        default: 'probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm'
+        default: 'probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus'
         type: string
       top_timeout:
         description: Per-test timeout in seconds xsht uses in the top_timeout scenario
