@@ -460,3 +460,26 @@ it).
   the both-runner frozen gate (captain dispatch). The kqmap fix (`55e313da5a84` in
   `laputa-systems/darling-libkqueue`, pinned by `2080dd081264`) is separate from the fd-isolation
   commits (`4be89a63a292` xnu / `3967e5c` darling) so it can be cherry-picked.
+
+### 7.8 Rebased candidate `fix/f4-16-fd-isolation-v6` and build 52623885422
+
+After `1d11e30663db` became the promotion candidate, the F4-16 set was rebased on it:
+`laputa-systems/darling` branch `fix/f4-16-fd-isolation-v6` =
+`676924676345216710477cc7ad9b64ac900a9356`, commits (parent `1d11e30663db`):
+`9a5bbb156` keep mldr's descriptors above the program's OPEN_MAX, `fcea0dee5` pin the narrowed
+FIFO poll readiness fix, `0e09a75e7` pin the pollfd negative-entry fix, `676924676` pin the
+kqmap internal range fix. Pins: xnu `955646e081a404ec276899991bc3b6ce3efb7dbd` (identical to
+`8cbf1be3`'s named-FIFO `poll_fifo_fixup` plus fd isolation and the negative-pollfd fix),
+libkqueue `55e313da5a84428897cd151fac605f22188c0b42`.
+
+Build [52623885422](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52623885422)
+(`fork_sha` `676924676345`, incremental on `1d11e30663db` artifact from run 52601113614,
+explicit targets `src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all
+src/external/libkqueue/all src/external/dyld/all`; 25 files replaced: `mldr` ×2, `dyld`,
+`libdyld.dylib`, `libsystem_kernel.dylib`, 20 xtrace-mig dylibs). The first attempt (52622838114)
+failed target derivation on `src/CMakeLists.txt` and `src/libkqueue_ppoll.h`; campaign PR #64
+(`ff7e1eaca`) maps them to `libkqueue/all` and `libsystem_kernel/all`.
+
+Container verification of the 52623885422 artifact: `/bin/sh -c 'echo v6-N'` exit 0 3/3 (7–9 s);
+`fd_isolation` probe 81 PASS / 0 FAIL, `rc=0`. Sent to the both-runner frozen gate (captain
+dispatch) on this artifact.
