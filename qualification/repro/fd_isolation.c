@@ -1,0 +1,634 @@
+/* Guest probe: the descriptor namespace a Darwin program sees.
+ *
+ * Darling's own descriptors (the darlingserver RPC socket of each thread, the
+ * process lifetime watch, the path-resolution prefix, the mount table, ...)
+ * must not be part of the program's descriptor space: they must not appear in
+ * /dev/fd or /proc/self/fd, must not be reachable by number, and must not be
+ * returned by allocation or duplication. This probe measures the space the
+ * way a program does:
+ *
+ *   startup       - the numeric entries of /dev/fd and /proc/self/fd, and
+ *                   whether they are dense from 0
+ *   guess <n>     - fcntl(F_GETFD), dup(), fstat(), stat("/dev/fd/n"),
+ *                   open("/dev/fd/n") and readlink("/dev/fd/n") on descriptor
+ *                   numbers a program guesses from outside (numbers Darling
+ *                   once placed internal descriptors at, the OPEN_MAX
+ *                   boundary, and the top of the range)
+ *   close-guess   - close() on the same guesses, in a forked child so that a
+ *                   runtime that lets the program close an internal descriptor
+ *                   does not take the probe down with it
+ *   dupfd         - F_DUPFD / F_DUPFD_CLOEXEC with low minima and at or above
+ *                   the program's OPEN_MAX (10240)
+ *   spawn         - POSIX_SPAWN_CLOEXEC_DEFAULT: the child's /dev/fd is the
+ *                   program's own descriptors only; the xsh pattern (a
+ *                   non-close-on-exec socket must not be visible in the
+ *                   spawned /bin/sh's /dev/fd); file actions with an
+ *                   internal-range descriptor must fail with EBADF
+ *   close-loop    - closing every number up to getdtablesize() must not close
+ *                   Darling's descriptors (a pthread and a spawn still work
+ *                   in the child afterwards)
+ *   threads       - a thread per round, as oxish-client's connects: the
+ *                   descriptor count before and after is equal
+ *
+ * Prints PASS/FAIL lines; exit status is the number of failures (capped).
+ * Runs inside the guest (zig cc -target aarch64-macos.27.0) and natively on
+ * macOS 27 for the oracle numbers.
+ */
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#ifndef POSIX_SPAWN_CLOEXEC_DEFAULT
+#define POSIX_SPAWN_CLOEXEC_DEFAULT 0x4000
+#endif
+
+/* Darwin's OPEN_MAX: the numbers 0..10239 are a program's descriptors; from
+ * here on Darling keeps its own. */
+#define OPEN_MAX_GUEST 10240
+#define INTERNAL_BASE 10240
+
+extern char **environ;
+
+static int failures;
+
+static void check(bool ok, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    char detail[1024];
+    vsnprintf(detail, sizeof detail, fmt, ap);
+    va_end(ap);
+    printf("%s: %s\n", ok ? "PASS" : "FAIL", detail);
+    if (!ok) failures++;
+}
+
+static int name_number(const char *name) {
+    if (name[0] < '0' || name[0] > '9') return -1;
+    char *end = NULL;
+    long value = strtol(name, &end, 10);
+    if (end == name || *end != '\0' || value < 0 || value > 200000) return -1;
+    return (int)value;
+}
+
+static int compare_int(const void *left, const void *right) {
+    int a = *(const int *)left, b = *(const int *)right;
+    return (a > b) - (a < b);
+}
+
+/* Numeric entries of an fd listing directory, sorted; excludes the descriptor
+ * used to read the directory itself. Returns -1 when the directory cannot be
+ * opened (errno is left set). */
+static int list_fds(const char *dir, int *numbers, int max_count) {
+    DIR *d = opendir(dir);
+    if (d == NULL) return -1;
+    int own = dirfd(d);
+    int count = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        int value = name_number(e->d_name);
+        if (value < 0 || value == own) continue;
+        if (count < max_count) numbers[count] = value;
+        count++;
+    }
+    closedir(d);
+    if (count > max_count) count = max_count;
+    qsort(numbers, (size_t)count, sizeof(int), compare_int);
+    return count;
+}
+
+static void format_numbers(const int *numbers, int count, char *out, size_t cap) {
+    size_t used = 0;
+    out[0] = '\0';
+    for (int i = 0; i < count; i++) {
+        int n = snprintf(out + used, cap - used, "%s%d", i == 0 ? "" : ",", numbers[i]);
+        if (n < 0 || (size_t)n >= cap - used) break;
+        used += (size_t)n;
+    }
+    if (used == 0) snprintf(out, cap, "-");
+}
+
+/* Dense from 0: the first entry is 0 and every next entry is +1. */
+static bool dense_from_zero(const int *numbers, int count) {
+    for (int i = 0; i < count; i++) {
+        if (numbers[i] != i) return false;
+    }
+    return true;
+}
+
+static void print_listing(const char *label, const char *dir) {
+    int numbers[512];
+    int count = list_fds(dir, numbers, 512);
+    char text[4096];
+    if (count < 0) {
+        printf("listing %s %s errno=%d\n", label, dir, errno);
+        return;
+    }
+    format_numbers(numbers, count, text, sizeof text);
+    printf("listing %s %s=%s\n", label, dir, text);
+}
+
+static int child_list_mode(void) {
+    int numbers[512];
+    int count = list_fds("/dev/fd", numbers, 512);
+    char text[4096];
+    format_numbers(numbers, count < 0 ? 0 : count, text, sizeof text);
+    printf("child-devfd=%s dense=%d\n", count < 0 ? "error" : text,
+           count >= 0 && dense_from_zero(numbers, count));
+    return 0;
+}
+
+/* Spawns argv[0] with POSIX_SPAWN_CLOEXEC_DEFAULT, stdout to a pipe; optional
+ * extra file actions are prepared by the caller. Returns the child's exit
+ * status (or -1000 - rc for a posix_spawn error) and captures the output. */
+static int spawn_capture(const char *path, char *const argv[],
+                         char *out, size_t cap, int *spawn_err) {
+    int pipe_fds[2];
+    if (pipe(pipe_fds) != 0) return -1;
+    posix_spawn_file_actions_t actions;
+    posix_spawnattr_t attributes;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawnattr_init(&attributes);
+    posix_spawn_file_actions_adddup2(&actions, pipe_fds[1], 1);
+    posix_spawn_file_actions_addinherit_np(&actions, 0);
+    posix_spawn_file_actions_addinherit_np(&actions, 2);
+    posix_spawn_file_actions_addclose(&actions, pipe_fds[0]);
+    posix_spawn_file_actions_addclose(&actions, pipe_fds[1]);
+    posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT);
+    pid_t pid = 0;
+    int rc = posix_spawn(&pid, path, &actions, &attributes, argv, environ);
+    posix_spawn_file_actions_destroy(&actions);
+    posix_spawnattr_destroy(&attributes);
+    close(pipe_fds[1]);
+    if (spawn_err != NULL) *spawn_err = rc;
+    if (rc != 0) {
+        close(pipe_fds[0]);
+        if (out != NULL && cap > 0) out[0] = '\0';
+        return -1000 - rc;
+    }
+    size_t used = 0;
+    for (;;) {
+        char chunk[1024];
+        ssize_t got = read(pipe_fds[0], chunk, sizeof chunk);
+        if (got <= 0) break;
+        size_t room = cap - 1 - used;
+        if (room > 0) {
+            size_t take = (size_t)got < room ? (size_t)got : room;
+            memcpy(out + used, chunk, take);
+            used += take;
+        }
+    }
+    close(pipe_fds[0]);
+    if (out != NULL && cap > 0) out[used] = '\0';
+    int status = 0;
+    if (waitpid(pid, &status, 0) < 0) return -1;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status) + 100);
+}
+
+static char *self_path(void) {
+    static char path[4096];
+    ssize_t len = readlink("/proc/self/exe", path, sizeof path - 1);
+    if (len <= 0) {
+        /* macOS has no /proc; _NSGetExecutablePath lives in dyld.h */
+        return NULL;
+    }
+    path[len] = '\0';
+    char *cut = strchr(path, '#');
+    if (cut != NULL) *cut = '\0';
+    return path;
+}
+
+static const int guesses[] = {
+    1000, 1001, 1002, 1003, 1023, 1024, 4096, 9999, 10239,
+    10240, 10241, 10242, 12288, 16382, 16383, 16384, 20000, 32767,
+};
+
+static bool is_open_fd(int fd) {
+    return fcntl(fd, F_GETFD) >= 0;
+}
+
+static void probe_lookup_guesses(void) {
+    for (size_t i = 0; i < sizeof guesses / sizeof guesses[0]; i++) {
+        int fd = guesses[i];
+        errno = 0;
+        int g = fcntl(fd, F_GETFD);
+        int e1 = errno;
+        errno = 0;
+        int d = dup(fd);
+        int e2 = errno;
+        if (d >= 0) close(d);
+        errno = 0;
+        struct stat st;
+        int s = fstat(fd, &st);
+        int e4 = errno;
+        char path[64];
+        snprintf(path, sizeof path, "/dev/fd/%d", fd);
+        errno = 0;
+        int sp = stat(path, &st);
+        int e5 = errno;
+        errno = 0;
+        int op = open(path, O_RDONLY);
+        int e6 = errno;
+        if (op >= 0) close(op);
+        errno = 0;
+        char link[256];
+        ssize_t rl = readlink(path, link, sizeof link);
+        int e7 = errno;
+        char procpath[64];
+        snprintf(procpath, sizeof procpath, "/proc/self/fd/%d", fd);
+        errno = 0;
+        int psp = stat(procpath, &st);
+        int e8 = errno;
+        bool ok = g == -1 && e1 == EBADF && d == -1 && e2 == EBADF &&
+                  s == -1 && e4 == EBADF && sp == -1 && (e5 == ENOENT || e5 == EBADF) &&
+                  op == -1 && (e6 == ENOENT || e6 == EBADF) &&
+                  rl == -1 && (e7 == ENOENT || e7 == EBADF) &&
+                  (psp == -1 && (e8 == ENOENT || e8 == EBADF));
+        check(ok, "guess %d: F_GETFD=%d/%d dup=%d/%d fstat=%d/%d stat=%d/%d open=%d/%d readlink=%zd/%d procstat=%d/%d",
+              fd, g, e1, d, e2, s, e4, sp, e5, op, e6, rl, e7, psp, e8);
+    }
+}
+
+static void probe_close_guesses_in_child(void) {
+    for (size_t i = 0; i < sizeof guesses / sizeof guesses[0]; i++) {
+        int fd = guesses[i];
+        pid_t pid = fork();
+        if (pid < 0) {
+            check(false, "close-guess fork failed errno=%d", errno);
+            return;
+        }
+        if (pid == 0) {
+            alarm(10);
+            errno = 0;
+            int r = close(fd);
+            int e = errno;
+            /* A close that reported success closed something the program does
+             * not own. */
+            _exit(r == -1 && e == EBADF ? 0 : 1);
+        }
+        int status = 0;
+        if (waitpid(pid, &status, 0) < 0) {
+            check(false, "close-guess waitpid failed errno=%d", errno);
+            continue;
+        }
+        check(WIFEXITED(status) && WEXITSTATUS(status) == 0,
+              "close-guess %d: %s (status %d)", fd,
+              WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "EBADF" : "not EBADF",
+              WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status)));
+    }
+}
+
+static void probe_dupfd(void) {
+    int sock = socket(AF_INET, SOCK_STREAM, 0);
+    if (sock < 0) {
+        check(false, "F_DUPFD: socket failed errno=%d", errno);
+        return;
+    }
+    int low = -1;
+    for (int fd = 0; fd < 256; fd++) {
+        if (!is_open_fd(fd)) { low = fd; break; }
+    }
+    errno = 0;
+    int r = fcntl(sock, F_DUPFD, 0);
+    check(r >= 0 && r < INTERNAL_BASE && r == low,
+          "F_DUPFD(min=0)=%d errno=%d (lowest free %d)", r, errno, low);
+    if (r >= 0) close(r);
+
+    int minimums[] = {3, 100, 1000};
+    for (size_t i = 0; i < sizeof minimums / sizeof minimums[0]; i++) {
+        errno = 0;
+        int x = fcntl(sock, F_DUPFD, minimums[i]);
+        bool ok = x >= minimums[i] && x < INTERNAL_BASE;
+        check(ok, "F_DUPFD(min=%d)=%d errno=%d", minimums[i], x, errno);
+        if (x >= 0) close(x);
+        errno = 0;
+        int y = fcntl(sock, F_DUPFD_CLOEXEC, minimums[i]);
+        ok = y >= minimums[i] && y < INTERNAL_BASE;
+        check(ok, "F_DUPFD_CLOEXEC(min=%d)=%d errno=%d", minimums[i], y, errno);
+        if (y >= 0) close(y);
+    }
+
+    int highs[] = {OPEN_MAX_GUEST, OPEN_MAX_GUEST + 1, 12288, 16382, 16383, 16384, 20000};
+    for (size_t i = 0; i < sizeof highs / sizeof highs[0]; i++) {
+        errno = 0;
+        int x = fcntl(sock, F_DUPFD, highs[i]);
+        check(x == -1 && errno == EINVAL, "F_DUPFD(min=%d)=%d errno=%d (want EINVAL)",
+              highs[i], x, errno);
+        if (x >= 0) close(x);
+        errno = 0;
+        int y = fcntl(sock, F_DUPFD_CLOEXEC, highs[i]);
+        check(y == -1 && errno == EINVAL, "F_DUPFD_CLOEXEC(min=%d)=%d errno=%d (want EINVAL)",
+              highs[i], y, errno);
+        if (y >= 0) close(y);
+    }
+
+    /* Fill a run of descriptors through F_DUPFD from a low minimum: every
+     * number returned must stay inside the program's space and increase
+     * densely, never an internal descriptor. */
+    int opened[256];
+    int n = 0;
+    bool dense = true;
+    int expect = -1;
+    for (int i = 0; i < 128; i++) {
+        errno = 0;
+        int x = fcntl(sock, F_DUPFD_CLOEXEC, 0);
+        if (x < 0 || x >= INTERNAL_BASE) {
+            check(false, "F_DUPFD fill #%d returned %d errno=%d", i, x, errno);
+            if (x >= 0) close(x);
+            break;
+        }
+        if (expect < 0) expect = x;
+        if (x != expect) dense = false;
+        expect++;
+        opened[n++] = x;
+    }
+    check(dense && n == 128, "F_DUPFD fill: %d descriptors dense=%d", n, dense);
+    for (int i = 0; i < n; i++) close(opened[i]);
+    close(sock);
+}
+
+static void probe_spawn(const char *self) {
+    char *self_arg = (char *)self;
+    if (self == NULL) {
+        check(false, "spawn: self path unavailable (no /proc/self/exe)");
+        return;
+    }
+    /* A fresh child sees the program's own descriptors, dense. */
+    char out[4096];
+    int spawn_err = 0;
+    char mode_childlist[] = "childlist";
+    char *argv[] = { self_arg, mode_childlist, NULL };
+    int status = spawn_capture(self_arg, argv, out, sizeof out, &spawn_err);
+    printf("spawn childlist: status=%d rc=%d out=%s", status, spawn_err, out);
+    bool child_ok = status == 0 && strstr(out, "dense=1") != NULL &&
+                    strstr(out, "1000") == NULL && strstr(out, "16382") == NULL &&
+                    strstr(out, "16383") == NULL;
+    check(child_ok, "spawn: fresh child /dev/fd is the program's own set (status %d)", status);
+
+    /* The xsh test pattern: a non-close-on-exec socket must not be visible in
+     * the spawned /bin/sh under POSIX_SPAWN_CLOEXEC_DEFAULT. */
+    for (int round = 0; round < 5; round++) {
+        int sock = socket(AF_INET, SOCK_STREAM, 0);
+        if (sock < 0) { check(false, "spawn: socket errno=%d", errno); return; }
+        fcntl(sock, F_SETFD, 0);
+        char script[128];
+        snprintf(script, sizeof script,
+                 "if test -e /dev/fd/%d; then exit 7; else exit 0; fi", sock);
+        char sh_name[] = "/bin/sh";
+        char sh_dashc[] = "-c";
+        char *sh_argv[] = { sh_name, sh_dashc, script, NULL };
+        int sh_err = 0;
+        int sh = spawn_capture("/bin/sh", sh_argv, out, sizeof out, &sh_err);
+        check(sh == 0, "spawn round %d: /bin/sh sees /dev/fd/%d absent (exit %d rc=%d)",
+              round, sock, sh, sh_err);
+        close(sock);
+    }
+
+    /* File actions naming an internal-range descriptor must be rejected the
+     * way macOS rejects numbers at or above OPEN_MAX. */
+    int internal = INTERNAL_BASE;
+    {
+        posix_spawn_file_actions_t fa;
+        posix_spawn_file_actions_init(&fa);
+        errno = 0;
+        int r = posix_spawn_file_actions_adddup2(&fa, internal, 1);
+        check(r == EBADF, "spawn file action adddup2(%d, 1)=%d errno=%d (want EBADF)",
+              internal, r, errno);
+        posix_spawn_file_actions_destroy(&fa);
+    }
+    {
+        posix_spawn_file_actions_t fa;
+        posix_spawn_file_actions_init(&fa);
+        errno = 0;
+        int r = posix_spawn_file_actions_addclose(&fa, internal);
+        check(r == EBADF, "spawn file action addclose(%d)=%d errno=%d (want EBADF)",
+              internal, r, errno);
+        posix_spawn_file_actions_destroy(&fa);
+    }
+    {
+        posix_spawn_file_actions_t fa;
+        posix_spawn_file_actions_init(&fa);
+        errno = 0;
+        int r = posix_spawn_file_actions_addinherit_np(&fa, internal);
+        check(r == EBADF, "spawn file action addinherit(%d)=%d errno=%d (want EBADF)",
+              internal, r, errno);
+        posix_spawn_file_actions_destroy(&fa);
+    }
+
+    /* Valid file actions: inherit one socket, redirect stdout to a pipe,
+     * close another descriptor; the child lists exactly those. */
+    int keep = socket(AF_INET, SOCK_STREAM, 0);
+    int close_me = socket(AF_INET, SOCK_STREAM, 0);
+    int pipe_fds[2];
+    if (keep < 0 || close_me < 0 || pipe(pipe_fds) != 0) {
+        check(false, "spawn file actions setup failed errno=%d", errno);
+        if (keep >= 0) close(keep);
+        if (close_me >= 0) close(close_me);
+        return;
+    }
+    posix_spawn_file_actions_t fa;
+    posix_spawnattr_t at;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawnattr_init(&at);
+    int add_ok = 0;
+    add_ok |= posix_spawn_file_actions_adddup2(&fa, pipe_fds[1], 1);
+    add_ok |= posix_spawn_file_actions_addinherit_np(&fa, 0);
+    add_ok |= posix_spawn_file_actions_addinherit_np(&fa, 2);
+    add_ok |= posix_spawn_file_actions_addclose(&fa, pipe_fds[0]);
+    add_ok |= posix_spawn_file_actions_addclose(&fa, pipe_fds[1]);
+    add_ok |= posix_spawn_file_actions_addclose(&fa, close_me);
+    add_ok |= posix_spawn_file_actions_addinherit_np(&fa, keep);
+    posix_spawnattr_setflags(&at, POSIX_SPAWN_CLOEXEC_DEFAULT);
+    pid_t pid = 0;
+    errno = 0;
+    int rc = posix_spawn(&pid, self_arg, &fa, &at, argv, environ);
+    posix_spawn_file_actions_destroy(&fa);
+    posix_spawnattr_destroy(&at);
+    close(pipe_fds[1]);
+    char got[2048];
+    size_t used = 0;
+    if (rc == 0) {
+        for (;;) {
+            ssize_t n = read(pipe_fds[0], got + used, sizeof got - 1 - used);
+            if (n <= 0) break;
+            used += (size_t)n;
+            if (used >= sizeof got - 1) break;
+        }
+        got[used] = '\0';
+        int st = 0;
+        waitpid(pid, &st, 0);
+        rc = WIFEXITED(st) ? WEXITSTATUS(st) : -(WTERMSIG(st) + 100);
+    }
+    close(pipe_fds[0]);
+    printf("spawn file-actions: status=%d out=%s", rc, rc == 0 ? got : "\n");
+    char needle[64];
+    snprintf(needle, sizeof needle, "%d", keep);
+    bool saw_keep = false, saw_closed = false;
+    if (rc == 0) {
+        const char *list = strstr(got, "child-devfd=");
+        if (list != NULL) {
+            char copy[2048];
+            const char *nl = strchr(list, '\n');
+            size_t len = nl ? (size_t)(nl - list) : strlen(list);
+            if (len >= sizeof copy) len = sizeof copy - 1;
+            memcpy(copy, list, len);
+            copy[len] = '\0';
+            char *save = NULL;
+            for (char *tok = strtok_r(copy, "=,", &save); tok != NULL; tok = strtok_r(NULL, "=,", &save)) {
+                int v = atoi(tok);
+                if (v == keep) saw_keep = true;
+                if (v == close_me || v == pipe_fds[0] || v == pipe_fds[1]) saw_closed = true;
+            }
+        }
+    }
+    check(add_ok == 0 && rc == 0 && saw_keep && !saw_closed,
+          "spawn file actions: child keeps %d, closes the others (add=%d status=%d)",
+          keep, add_ok, rc);
+    close(keep);
+    close(close_me);
+}
+
+static void *thread_round(void *arg) {
+    (void)arg;
+    int s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s >= 0) {
+        usleep(2000);
+        close(s);
+    }
+    return NULL;
+}
+
+static void probe_threads(void) {
+    int before[512], after[512];
+    int n_before = list_fds("/dev/fd", before, 512);
+    for (int round = 0; round < 8; round++) {
+        pthread_t thread;
+        if (pthread_create(&thread, NULL, thread_round, NULL) != 0) {
+            check(false, "threads: pthread_create #%d failed", round);
+            return;
+        }
+        pthread_join(thread, NULL);
+    }
+    int n_after = list_fds("/dev/fd", after, 512);
+    check(n_before >= 0 && n_after == n_before,
+          "threads: /dev/fd count before=%d after=%d", n_before, n_after);
+}
+
+static int close_loop_child(void) {
+    alarm(20);
+    int dt = getdtablesize();
+    if (dt > 16384) dt = 16384;
+    for (int fd = 3; fd < dt; fd++) close(fd);
+    pthread_t thread;
+    int pthread_ok = pthread_create(&thread, NULL, thread_round, NULL) == 0;
+    if (pthread_ok) pthread_join(thread, NULL);
+    char sh_name[] = "/bin/sh";
+    char sh_dashc[] = "-c";
+    char sh_exit[] = "exit 0";
+    char *argv[] = { sh_name, sh_dashc, sh_exit, NULL };
+    char out[128];
+    int err = 0;
+    int status = spawn_capture("/bin/sh", argv, out, sizeof out, &err);
+    printf("close-loop-child: pthread=%d spawn=%d rc=%d\n", pthread_ok, status, err);
+    fflush(stdout);
+    return (pthread_ok && status == 0) ? 0 : 1;
+}
+
+static void probe_close_loop(void) {
+    pid_t pid = fork();
+    if (pid < 0) {
+        check(false, "close-loop: fork failed errno=%d", errno);
+        return;
+    }
+    if (pid == 0) _exit(close_loop_child());
+    int status = 0;
+    if (waitpid(pid, &status, 0) < 0) {
+        check(false, "close-loop: waitpid failed errno=%d", errno);
+        return;
+    }
+    check(WIFEXITED(status) && WEXITSTATUS(status) == 0,
+          "close-loop: thread and spawn still work after closing 3..getdtablesize() (status %d)",
+          WIFEXITED(status) ? WEXITSTATUS(status) : -(WTERMSIG(status)));
+}
+
+int main(int argc, char **argv) {
+    setvbuf(stdout, NULL, _IONBF, 0);
+    if (argc >= 2 && strcmp(argv[1], "childlist") == 0) {
+        return child_list_mode();
+    }
+
+    struct rlimit rl;
+    getrlimit(RLIMIT_NOFILE, &rl);
+    printf("limits: rlimit_nofile_cur=%llu max=%llu getdtablesize=%d\n",
+           (unsigned long long)rl.rlim_cur, (unsigned long long)rl.rlim_max, getdtablesize());
+
+    int numbers[512];
+    int count = list_fds("/dev/fd", numbers, 512);
+    char text[4096];
+    format_numbers(numbers, count < 0 ? 0 : count, text, sizeof text);
+    printf("listing startup /dev/fd=%s\n", count < 0 ? "error" : text);
+    bool has_internal = false;
+    for (int i = 0; i < count; i++) {
+        if (numbers[i] >= INTERNAL_BASE) has_internal = true;
+    }
+    check(count >= 0 && dense_from_zero(numbers, count) && !has_internal,
+          "startup /dev/fd is dense 0..%d and has no internal descriptor (%s)",
+          count - 1, count < 0 ? "error" : (has_internal ? "internal present" : "dense"));
+    printf("listing startup /proc/self/fd:\n");
+    print_listing("startup", "/proc/self/fd");
+    int proc_numbers[512];
+    int proc_count = list_fds("/proc/self/fd", proc_numbers, 512);
+    if (proc_count >= 0) {
+        char proc_text[4096];
+        format_numbers(proc_numbers, proc_count, proc_text, sizeof proc_text);
+        check(proc_count == count && memcmp(proc_numbers, numbers, (size_t)count * sizeof(int)) == 0,
+              "startup /proc/self/fd equals /dev/fd (proc %d vs dev %d)", proc_count, count);
+    } else {
+        printf("SKIP: /proc/self/fd not available (errno=%d)\n", errno);
+    }
+
+    probe_lookup_guesses();
+    probe_close_guesses_in_child();
+    probe_dupfd();
+
+    /* Listing still dense after the allocation probes (they close what they
+     * opened). */
+    int after_count = list_fds("/dev/fd", numbers, 512);
+    check(after_count >= 0 && dense_from_zero(numbers, after_count),
+          "after allocation probes /dev/fd is dense 0..%d", after_count - 1);
+
+    char self_buf[4096];
+    char *self = self_path();
+    if (self == NULL) {
+        ssize_t len = readlink("/Volumes/SystemRoot/proc/self/exe", self_buf, sizeof self_buf - 1);
+        if (len > 0) {
+            self_buf[len] = '\0';
+            char *cut = strchr(self_buf, '#');
+            if (cut != NULL) *cut = '\0';
+            self = self_buf;
+        }
+    }
+    if (self != NULL) {
+        probe_spawn(self);
+    } else {
+        /* argv[0] is the guest path of this binary. */
+        probe_spawn(argv[0]);
+    }
+    probe_threads();
+    probe_close_loop();
+
+    printf("failures=%d\n", failures);
+    return failures > 120 ? 120 : failures;
+}
