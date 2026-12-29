@@ -287,3 +287,26 @@ Delivered (lane F4-14):
   (xnu `039e0176`: guest values kept in libsystem_kernel with XNU map-size/EINVAL checks, execve
   inheritance through `__mldr_rlimit_data`, host limit only read as ceiling) — see
   `campaign/preflight/F4-17-rlimit-data-rework.md`.
+
+## 7. XSH-740 fix verified on the Darling runners (2026-12-29 ~19:45Z)
+
+XSH-740 (the Darwin-only `sigwait` race in `SignalsRoutedToWorker::relay_pending_signals`) was
+fixed upstream in `laputa-systems/xsh` PR #1815 (`fix/stdin-pump-starvation`). The decisive check
+ran through the diagnostic `xsh_src_ref` input of `f4-flake-probe.yml` (`load_sample=true`, probes
+`top_scalar_load` and `top_rotating_load`, `repeat=3`, both runner arches, pinned Darling default
+runtime `runtime-dev-d2607f7e`):
+
+| run | xsh ref | outcome |
+|---|---|---|
+| 52571346080 | `797e1c6ba` (first fix tip) | 44/48 lanes pass; 1/12 lanes fail per probe×runner (`scalar-routes` timeout), once a 10-min `binding-publication-matrix` timeout |
+| 52592251951 | `edb2fe3e1` (`probe_pending_signals_shared`, kernel-observing probe) | **48/48 lanes pass** — 0/12 failing lanes in all four probe×runner combinations |
+| baseline (earlier) | pinned `cbfcff17` | `top_scalar_load` 1/2 attempts failed; `top_rotating_load` 3/3 (24.04) / 2/3 (26.04) |
+
+The first fix's probe called `sigpending()` from a spawned thread; Darling's thread-private
+`sigpending` emulation (`darling-xnu a363d6c6`, ledger 0009) masks shared pending signals out of
+every thread but the process main thread, so the probe answered "thread-private" and the blocking
+`sigwait` relay stayed in use. `edb2fe3e1` observes the kernel instead (block handled SIGURG in
+the caller, spawned thread unblocks it: Linux delivers to the unblocking thread) and skips the
+relay on shared-pending kernels. This closes the `scripts.top` / `scripts.stdlib` load-stall
+class on the Darling runners with the pinned corpus still unchanged (the frozen matrix runs on
+`cbfcff17` and keeps rotating until XSH pins the fix).
