@@ -38,6 +38,44 @@ are the executable gate.
    records `native test thread remains running after 6s of cancellation; process shutdown is
    required`, halts the run and marks every remaining test `not_executed`.
 
+## Findings (evidence)
+
+1. `iso_orphan` (run 52452420366, pinned runtime `runtime-dev-029e442b`): the frozen
+   `each_ended_test_fails_by_name_and_the_rest_still_report` fixture fails exactly as in the matrix:
+   outcomes `a_pass` passed, `b_abort` failed, `c_killed..h_pass` not_executed, `peer` passed;
+   stderr `xsht: timed out stopping isolated file descendants` /
+   `the file supervisor could not verify process-family cleanup (exit status: 126)`. The host
+   sampler shows the two killed descendants as zombies with `ppid=<launchd>` (the nonroot
+   subreaper) and `sid=<file supervisor session>` still listed across samples; xsht's
+   `stop_descendants()` (2 s grace) times out. `probe_session` measures the same window.
+   Fix 0007 (`laputa-systems/darling` `2e9f2310a9e0`): the launchd orphan reap timer runs every
+   100 ms instead of 5 s (a `SIGCHLD` EVFILT_SIGNAL watch, `3e13f292e93b`, was tried and did not
+   reap: sigexc does not handle SIGCHLD and libkqueue's signalfd filter only sees a signal
+   blocked in every thread).
+2. `ordinary_selections` (f4-xsh-debug run 52455215375, pinned runtime): the only difference
+   between the ordinary and the isolated run is the traceback's `executable:` line:
+   `/Volumes/SystemRoot/tmp/f4-01/xsh-src/.../xsht` (isolated `__test-file-worker`, whose
+   `argv[0]` is `std::env::current_exe()`) vs `/tmp/f4-01/xsh-src/.../xsht` (ordinary). The host
+   macOS 27.3 oracle shows `_NSGetExecutablePath` returns the path as invoked (relative paths
+   against the canonical cwd, symlinks not resolved). Darling's execve passed mldr the
+   vchroot-expanded path instead. Fix 0008 (`laputa-systems/darling` `891fe8683a5c` pinning
+   `darling-xnu` `9aba0106b4a0`): execve passes the original path in `__mldr_execpath`; mldr uses
+   it for the apple vector `executable_path=`.
+3. `scripts.top` / `scripts.stdlib` cancellation abort: the timed-out test differs per run
+   (`lint-typed-advice.xsh::test_list_any_union_advice_covers_closed_writes` in matrix run
+   52422279555, `lint-remove-default-boundaries.xsh::test_redundant_remove_default_keeps_strict_dynamic_and_other_remove_contracts`
+   on the fork runtime run 52454243492) — in both cases a `lint-*.xsh` test that spawns many
+   `xsht` subprocesses through `run.capture` stays running past the 120 s per-test timeout, and
+   the native test thread does not unwind within xsht's 5 s + 1 s cancellation grace
+   (`test did not produce a result during bounded cancellation`). Other workers keep
+   completing tests normally while it is stuck, so the stall is local to that thread/child.
+   Reproducer: `spawn_storm` (`spawn_probe.c`: 8 concurrent threads x 30 rounds of `posix_spawn`
+   of the verification `xsht` binary; every spawn must return within 2 s) and `top_storm`
+   (parallel `lint-*.xsh` files under a short timeout; no cancellation abort). On the pinned
+   runtime an unloaded `top_timeout` with a 1 s budget settles in 0.2 s (run 52455163077), so the
+   matrix stall needs the concurrent-spawn conditions (or a sporadic fork/checkin hang) being
+   probed here.
+
 ## Reproducer
 
 `qualification/xsh/repro/` (see its `README.md` for every assertion):

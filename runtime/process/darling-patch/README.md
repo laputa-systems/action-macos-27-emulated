@@ -184,33 +184,65 @@ or sleeping (0004's `pth_run_state` part dropped). See
 
 ---
 
-## 0007 (F4-13) — launchd reaps its adopted orphans when they exit
+## 0007 (F4-13) — launchd reaps its adopted orphans promptly (100 ms timer)
 
 - **Where**: `laputa-systems/darling` superproject `src/launchd/src/core.c`
-  (`jobmgr_callback` EVFILT_SIGNAL `SIGCHLD` case, `jobmgr_new` `kevent_mod(SIGCHLD, EVFILT_SIGNAL,
-  EV_ADD, 0, 0, jmr)`).
-- **Fork commit**: `laputa-systems/darling` master
-  `3e13f292e93b729b052654e07b3e1cff4a340931` (parent `029e442b`, the runtime-dev-029e442b pin).
+  (`jobmgr_new`: `kevent_mod((uintptr_t)&orphan_reap_timer, EVFILT_TIMER, EV_ADD, NOTE_USECONDS, 100000, jmr)`).
+- **Fork commits**: `laputa-systems/darling` master
+  `3e13f292e93b729b052654e07b3e1cff4a340931` (first attempt: a `SIGCHLD` `EVFILT_SIGNAL` watch
+  — dropped, see below), `2e9f2310a9e097975b47a5de37c1ba2c9b1d811e` (the 100 ms timer used from
+  `891fe8683a` on).
 - **Symptom**: `xsh.suite.crate.xsht.v1::integration::cli::isolated_files::
-  each_ended_test_fails_by_name_and_the_rest_still_report` and
-  `...::ordinary_selections_report_the_same_with_and_without_isolation` fail on both runners
-  (`639 passed / 2 failed`): xsht's isolated-file supervisor lists session members the way macOS
-  does (`proc_listpids(PROC_ALL_PIDS)` + `getsid(pid) == session`), SIGKILLs them and requires the
-  listing to drain within `GRACE` (2 s). On XNU an orphan whose parent is gone is reaped by the
-  kernel, while under Darling's nonroot mode launchd is the child subreaper
+  each_ended_test_fails_by_name_and_the_rest_still_report` (and on 26.04
+  `...::only_a_files_own_process_prepares_it`) fail: xsht's isolated-file supervisor lists session
+  members the way macOS does (`proc_listpids(PROC_ALL_PIDS)` + `getsid(pid) == session`), SIGKILLs
+  them and requires the listing to drain within `GRACE` (2 s). On XNU an orphan whose parent is
+  gone is reaped by the kernel, while under Darling's nonroot mode launchd is the child subreaper
   (`PR_SET_CHILD_SUBREAPER`), so a killed descendant is reparented to launchd and stays a zombie
-  until launchd's `orphan_reap_timer` fires every 5 s (commit `2d42cce7e6`) or one of launchd's own
-  jobs is reaped. `proc_listpids` lists zombies (as on XNU) and `getsid` still answers the
-  supervisor's session, so `stop_descendants()` times out with
-  `timed out stopping isolated file descendants`, the file supervisor exits 126 and the rest of
-  the file's tests are reported `not_executed`.
-- **Change**: watch `SIGCHLD` with `EVFILT_SIGNAL` on the root job manager and call
-  `jobmgr_reap_orphans()` from the callback; the 5 s timer stays as a fallback. `runtime_fork()`
-  already resets the child's signal mask to empty, so the blocked `SIGCHLD` launchd needs for the
-  signalfd does not leak into jobs.
+  until launchd's `orphan_reap_timer` fires (upstream commit `2d42cce7e6`, every 5 s) or one of
+  launchd's own jobs is reaped. `proc_listpids` lists zombies (as on XNU) and `getsid` still answers
+  the supervisor's session, so `stop_descendants()` times out with
+  `timed out stopping isolated file descendants`, the file supervisor exits 126 (host observed
+  `ppid=<launchd> state=Z sid=<supervisor session>` in the repro sampler) and the rest of the
+  file's tests are reported `not_executed`.
+- **Change**: shorten the orphan reap timer from 5 s to 100 ms (`NOTE_USECONDS`, 100000): the
+  `waitid(P_ALL, WNOHANG|WNOWAIT)` scan does nothing when no child is waitable, and a killed
+  orphan leaves the process listing in at most one tick, well inside the 2 s grace. A `SIGCHLD`
+  `EVFILT_SIGNAL` watch (`3e13f292`) did not reap: sigexc leaves SIGCHLD to the kernel
+  (`sigexc_handles_signal` excludes it, so the eventfd watcher never counts it) and libkqueue's
+  signalfd path only sees SIGCHLD when every thread has it blocked; that attempt was reverted.
 - **Reproducer**: `qualification/xsh/repro/` scenario `probe` (`probe_session.c`: an orphan
   SIGKILLed in the guest session must leave `proc_listpids(PROC_ALL_PIDS)` + `getsid` within
   2000 ms) and `iso_orphan` (the frozen fixture; the nine `case_finished` outcomes must match the
   oracle). Workflow `f4-xsht-cancel-repro.yml`.
-- **Removal condition**: drop when `darlinghq/darling` reaps adopted orphans on SIGCHLD (or
-  stops relying on the 5 s timer).
+- **Removal condition**: drop when `darlinghq/darling` reaps adopted orphans through a real
+  child-exit notification (or XNU-equivalent) instead of the timer.
+
+---
+
+## 0008 (F4-13) — the apple vector's `executable_path` is the caller's path, not the expanded one
+
+- **Where**: `laputa-systems/darling-xnu` `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/process/execve.c`
+  (passes `__mldr_execpath` with the path execve received, absolute as given or resolved against
+  the unexpanded cwd for relative paths) and `laputa-systems/darling` `src/startup/mldr/`
+  (`loader.h` `load_results.exec_path`, `mldr.c` reads and strips `__mldr_execpath`, `stack.c`
+  uses it for the `executable_path=` apple vector entry).
+- **Fork commits**: `laputa-systems/darling-xnu` branch `fix/exec-path-apple-vector`
+  `9aba0106b4a02efb3fe6172154eef4cba239155c`; pinned in `laputa-systems/darling` master
+  `891fe8683a5cc8bc84b18b5455b65ac4a3b0ab24`.
+- **Symptom**: `xsh.suite.crate.xsht.v1::integration::cli::isolated_files::
+  ordinary_selections_report_the_same_with_and_without_isolation` fails on both runners: the
+  isolated run's `d_timeout` traceback prints `executable: /Volumes/SystemRoot/tmp/f4-01/.../xsht`
+  while the ordinary run prints `executable: /tmp/f4-01/.../xsht` (debug run 52455215375). xsht's
+  `__test-file-worker` prints `argv[0]`, which the supervisor sets to `std::env::current_exe()`
+  (`_NSGetExecutablePath`); on macOS that returns the path as invoked (no symlink resolution, see
+  the `_NSGetExecutablePath` oracle on the host), so both runs agree on Darwin.
+- **Cause**: Darling's `execve.c` passes mldr only the vchroot-expanded path; mldr puts that
+  (root-adjusted host path, e.g. `/Volumes/SystemRoot/...`) into the apple vector, and dyld's
+  `sExecPath` becomes the expanded path.
+- **Change**: execve records the original path in `__mldr_execpath`; mldr uses it verbatim for the
+  apple vector `executable_path=` (stripping the variable before the program runs).
+- **Reproducer**: `iso_ordinary` in `qualification/xsh/repro/` (the frozen fixture; both runs must
+  report byte-identical output).
+- **Removal condition**: drop when `darlinghq/darling-xnu` / `darling` carry the same fix.
+
