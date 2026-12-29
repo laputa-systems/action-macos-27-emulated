@@ -398,3 +398,36 @@ Manifest pin moved to `d2607f7e` (artifacts, toolchain run 52497721709, `sdk_sys
 `sha256:16863a36…`; `runtime_digest` `sha256:d48b7f0e…`, `manifest_digest`
 `sha256:ef6841f3…`), `action.yml` defaults, `launcher/action_provenance.py`, `campaign/references.tsv`,
 tests and READMEs; `runtime-dev-029e442b` superseded. Default-action end-to-end matrix follows.
+
+### Default-action end-to-end matrix on the switched default (`runtime-dev-d2607f7e`, run 52506803414)
+
+`f4-qualify.yml` run **52506803414** at main `792eb44645b4` (profile `cli`, no `fork_runtime_*`
+inputs — the `./` composite action installed the default release runtime): both runners,
+13 shards, baseline sweeps and aggregates. Baseline regression sweeps: success both runners.
+Aggregate gates: fail (expected — remaining gaps). 104 cases per runner: 26.04 = 3 pass_cross,
+54 pass_native, 14 pass_host, 23 pass_suite, 10 incorrect (identical status set to matrix
+52490510034); 24.04 = 22 pass_suite / 11 incorrect.
+
+- Launcher receipt (release shard): `backend_sha` `d2607f7e8f5a…`, `runtime_digest` =
+  `runtime_definition_digest` `sha256:d48b7f0e9ce9246c8f91d285753d4656966427de989a7eb0cd7d3d7386c9c4cb`,
+  archives `https://github.com/laputa-systems/darling/releases/download/runtime-dev-d2607f7e/darling-macho.tar.xz`
+  and `…/runtime-dev-d2607f7e/darling-host-arm64.tar.xz` — the default switch works end to end.
+- `xsh.suite.crate.xsht.v1`: pass_suite 641/0/3 both runners.
+- `xsh.suite.scripts.top.v1`: both runners execute all 5,278 IDs (`not_executed 0`, `missing 0`,
+  `cancelled 0`): 26.04 5218 passed / 7 failed (6 environment IDs + new flake
+  `process-regrouped-cancel::test_pipeline_cancellation_stops_a_regrouped_first_stage`), 53 skipped;
+  24.04 5216 passed / 7 failed + 2 timed_out (6 environment IDs + flakes
+  `binding-publication-matrix::test_published_list_readers_in_plain_profile_and_trace`,
+  `scalar-routes-live-contexts::test_an_owned_child_is_fed_and_its_signal_is_served_during_scalar_work`,
+  `signal-hook-publication::test_a_hook_delivered_during_in_place_statements`), 53 skipped.
+- `xsh.suite.scripts.stdlib.v1`: **24.04 completes** — 1362 passed / 19 failed / 213 skipped,
+  `not_executed 0`, `missing 0`, 2 timed_out (was 1143/19/219 not_executed/4 cancelled in
+  52490510034 and 646/9/824 missing in 52422279555); 26.04 1363 passed / 19 failed / 1 timed_out.
+  The 24.04 early-abort gap is closed by the `runtime-dev-d2607f7e` default.
+- `xsh.suite.rust.integration.v1`: 339/3 on both runners (the three environment gaps only).
+- `xsh.suite.rust.xshi_parity.v1`: 372/5 both runners. `xsh.suite.crate.xsh.v1`: 26.04 3735/3
+  (was 3736/2 in 52490510034), 24.04 3736/2 (unchanged). `xsh.suite.crate.xsh-fuzz.v1`: 26.04
+  34/3 (improved from 33/4), 24.04 33/4.
+- Remaining F4 gaps: guest cargo/python3 (integration 3 IDs), FIFO POLLHUP, `xshi_parity` 5 IDs,
+  `scripts.top` 6 environment IDs, `hook_release`, `sync_fresh_home`; the `scripts.*` flaky class
+  rotates a few IDs per run.
