@@ -302,3 +302,84 @@ change and present on the same base without it). After-fix repeat xsh flake prob
 ## 6. Status
 
 In progress (lane F4-16).
+
+## 7. Regression investigation: rebuilt dyld and the non-root bootstrap lookups
+
+The v4 candidate `a0ed861620b03be7c9f48ad67cca342182def33b` (xnu
+`955646e081a404ec276899991bc3b6ce3efb7dbd` = `4be89a63a292` + F4-15's narrowed FIFO
+`poll_fifo_fixup` `977c034bec9b` + the poll negative-slot fix; build run
+[52580872159](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52580872159),
+baseline 52579037499/`a61117845bf5`) failed the both-runner acceptance gate 52584015590 broadly:
+many suites timed out or hung on both arches (`xshi.v1`, `xsht.v1`, `scripts.spec`,
+`scripts.stdlib`, `usr.library_bootstrap`, `rust-integration`), while suites that do not need
+early daemons still passed (`oxish-client` 124/0, `xsh-fs`, `xsh-root`). The regression is not in
+the descriptor-number logic: the fd probe on v4 shows the descriptor namespace clean (startup
+`/dev/fd=0,1,2` dense, every guess/F_DUPFD/close/poll check passes); the fail is in the
+**non-root launchd bootstrap path**, and it bites the spawned `/bin/sh` rounds.
+
+### 7.1 Bisect: dyld/libdyld rebuild
+
+Build 52562765537 (`5714532e`, targets `mldr`, `libsystem_kernel`, `libkqueue`) replaced 23
+files in the baseline artifact (`mldr`, 20 xtrace-mig dylibs, `libsystem_kernel.dylib`,
+`bin/mldr`); build 52567661753 (same fork SHA, targets plus `src/external/dyld/all`) replaced 25:
+the same plus `usr/lib/dyld` and `usr/lib/system/libdyld.dylib`. `mldr` is byte-identical in every
+artifact (`64e316d45d51…`). The fd probe passed every `/bin/sh` spawn round on the 52562765537
+artifact (run 52565722550, both runners, 10/10) and timed out in every spawn round on the
+52567661753 artifact (run 52570341976) and on v4 (run 52583756591). The dyld static emulation
+copy (`system_kernel_static64`, built from the `emulation_dyld` objects of libsystem_kernel)
+carries the fd-isolation code since `4be89a63a292`; rebuilding dyld with it is what flips the
+runner outcome.
+
+### 7.2 Local repro and dserver debug trace
+
+In an arm64 Linux container with the v4 artifact and the probe compiled by host clang (run through
+`runtime/loader/loader.py --mode nonroot`), v4 reproduces the runner failure: startup
+`/dev/fd=0,1,2` dense, every namespace check passes, then every spawn round's `/bin/sh` stays
+alive with fds 0,1,2 and never exits. The stuck child is in `recvmsg` on its darlingserver RPC
+socket (fd 16383) with a pending `mach_msg_overwrite`: option `SEND|RCV|TRAILER_AUDIT`, send
+188, rcv 108, `msgh_id` 404 (`vproc_mig_look_up2`), body `com.apple.system…` — bash's
+`libsystem_notify` startup lookup of `com.apple.system.notification_center`.
+
+With `DSERVER_LOG_LEVEL=debug` (a container-local copy of the loader) the darlingserver log shows
+the chain (times in one run, ds-s3):
+
+- .8336 eventmonitor (`7099`) sends its lookup to the notification_center service port (waitq
+  `0xaaab02e18718`, in demand portset `0x40002`) — this dispatches the job. .8380 the job process
+  (`7121`, notifyd) is created; the system launchd `7092` calls `job_ignore` → `machservice_ignore`
+  → `mach_port_move_member(port, MACH_PORT_NULL)` at .8395 (unlink waitq from the demand set).
+- .8949 notifyd checks in on the system launchd's job-manager port; the reply hands it the
+  service port's receive right, with eventmonitor's lookup still queued on it. notifyd receives
+  the check-in reply, calls `mach_sq_attach` (.8969) and `mach_port_construct` (.8971), starts a
+  second thread (`7130`, .8966), and **dies at .8978 with EXC_BREAKPOINT** (dtape
+  `exception_triage_thread(6, [1, 0])` → SIGTRAP on the new thread: a BRK instruction executed
+  right after thread start). Ten such traps occur in the run (daemons `7100`, `7101`, `7111`,
+  `7115`, `7121` and their respawns; the same count appears with the old-dyld artifact).
+- Because notifyd died while holding the service port's receive right (or before answering), its
+  queued request from eventmonitor — and every other daemon's/launchd's notify lookup — is
+  destroyed or unanswered; the senders block in `mach_msg` waiting for a reply forever. The
+  per-user launchd `7133` completes its own check-in at .9535 (the first lookup to `puc` from
+  bash is queued on `puc`, which is exactly how the kernel hands queued lookups to the per-user
+  launchd once it checks in) and then blocks at .9538 in its own first `mach_msg` sync call to
+  the notification_center port (dest receiver still `7092`), i.e. on the dead notifyd. bash
+  (`7129`) blocks in `vproc_mig_look_up2` to `puc`, and the spawn hangs.
+
+### 7.3 Race, not an fd-number error
+
+The trap is timing-sensitive: the same container hangs with the old-dyld artifact `5714532e`
+(0/5 spawn rounds, same `exception_triage_thread(6, [1, 0])` crashes) although it passed 10/10 on
+the runners; the rebuilt-dyld artifact hangs 1–2 of 5 spawn rounds per container run; and the
+container is much slower than the runners. The daemon crash was not observed on the v3c runner
+artifacts. Rebuilding dyld (it carries the static emulation copy) changes the process-start
+timing enough that the runners lose this startup race every time. The descriptor-isolation code
+itself is not implicated by any probe check; the launchd portset-unlink/prepost ordering was
+examined too and is not the mechanism: messages queued on `puc` are meant to stay on the port
+until check-in moves the receive right (and check-in succeeds).
+
+### 7.4 What is needed
+
+Root-cause and fix the daemon startup trap (a freshly created pthread in daemons such as notifyd
+executes a BRK — abort/assert/stack-check class — within ~1 ms of start in the slow environment;
+in the fork's libsystem_pthread/libdispatch/libsystem_kernel scheduled path), then rebuild dyld
+with the fixed emulation and rerun the probe and both-runner gate. Keep the descriptor isolation
+commits (`4be89a63a292` in xnu, `5714532e` in darling) separate from that fix so the promotion
+can be reviewed per commit.
