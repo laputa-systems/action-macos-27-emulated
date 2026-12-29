@@ -35,6 +35,9 @@ cargo --version; echo cargo_version_rc=\$?
 echo == cargo metadata (xsh-src)
 cargo metadata --format-version=1 --manifest-path /tmp/f4-01/xsh-src/Cargo.toml > \"\$PWD/.home/meta.json\" 2> \"\$PWD/.home/meta.err\"; echo cargo_metadata_rc=\$?
 head -c 400 \"\$PWD/.home/meta.err\"; echo; wc -c \"\$PWD/.home/meta.json\"
+echo == ulimit
+/bin/sh -c 'ulimit -S -s 256; echo ulimit_rc=$?; ulimit -S -s'
+/bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack /Volumes/SystemRoot/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh --version; echo ulimit_xsh_rc=$?
 echo == pgrep
 sleep 20 &
 child=\$!

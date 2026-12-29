@@ -117,7 +117,7 @@ if [ -z "$ppid" ]; then
     echo "pgrep: only -P <ppid> is supported" >&2
     exit 2
 fi
-/bin/ps -axo pid=,ppid= | /usr/bin/awk -v p="$ppid" '$2 == p { print $1; found = 1 } END { exit found ? 0 : 1 }'
+/bin/ps -axo pid=,ppid= | /usr/bin/awk -v p="$ppid" -v self="$$" '$2 == p && $1 != self { print $1; found = 1 } END { exit found ? 0 : 1 }'
 EOF
 
 chmod 755 "$bin/python3" "$bin/git" "$bin/cargo" "$bin/rustc" "$bin/pgrep"
