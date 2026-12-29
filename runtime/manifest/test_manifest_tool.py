@@ -24,7 +24,7 @@ RECEIPT_2604 = os.path.join(REPO_ROOT, "probes", "host", "receipts", "ubuntu-26.
 RECEIPT_2404 = os.path.join(REPO_ROOT, "probes", "host", "receipts", "ubuntu-24.04-arm-51985285898.json")
 ORACLE_IDENTITY = os.path.join(REPO_ROOT, "probes", "oracle", "identity.json")
 REFERENCES_TSV = os.path.join(REPO_ROOT, "campaign", "references.tsv")
-PINNED_DARLING = "9b3855cdec3f61121a343eafec53af89f92c960a"
+PINNED_DARLING = "029e442b739fd565e9cfc282db81653b79b59c5c"
 ACTION_SHA = "75247360b29105e74877642ceb8eb1087881ba92"
 
 
@@ -309,7 +309,8 @@ class ManifestValidationTests(unittest.TestCase):
         self.assertEqual(doc["backend"]["repository"], "laputa-systems/darling")
         self.assertEqual(doc["backend"]["commit"], PINNED_DARLING)
         self.assertEqual(doc["backend"]["license"]["spdx"], "GPL-3.0")
-        self.assertFalse(doc["backend"]["license"]["redistribution_claim"])
+        self.assertTrue(doc["backend"]["license"]["redistribution_claim"])
+        self.assertEqual(doc["backend"]["license"]["legal_review"], "approved")
         self.assertEqual(doc["fallback_count"], 0)
         self.assertEqual(doc["target"]["oracle_epoch"], "darwin27.3-26C62")
         self.assertEqual(doc["target"]["oracle_page_size_bytes"], 16384)
@@ -333,7 +334,7 @@ class ManifestValidationTests(unittest.TestCase):
             self.assertIsInstance(art["size_bytes"], int)
             self.assertEqual(len(art["sha256"]), 64)
             self.assertEqual(art["retrieval"]["status"], "immutable")
-            self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/"))
+            self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/"))
         trial = doc["runtime"]["trial_reference"]
         self.assertEqual(trial["status"], "trial_only_not_pinned")
         self.assertNotEqual(trial["commit"], PINNED_DARLING)
@@ -367,6 +368,27 @@ class ManifestValidationTests(unittest.TestCase):
         divergence_ids = {gap["case_id"] for gap in doc["target"]["identity_divergences_open"]}
         self.assertIn("cli.identity.uname_sysctl.v1", divergence_ids)
         self.assertIn("swift.hello.v1", divergence_ids)
+
+    def test_license_review_state_consistency(self):
+        doc = clone_manifest()
+        doc["backend"]["license"]["legal_review"] = "open"
+        doc["backend"]["license"].pop("legal_review_decision", None)
+        doc["manifest_digest"] = mt.compute_manifest_digest(doc)
+        doc["runtime_digest"]["definition_digest"] = mt.compute_runtime_definition_digest(doc)
+        doc["runtime_digest"]["value"] = doc["runtime_digest"]["definition_digest"]
+        doc["manifest_digest"] = mt.compute_manifest_digest(doc)
+        errors, _ = mt.validate_manifest_doc(doc, root=None)
+        self.assertTrue(any("redistribution_claim must be false while legal_review is 'open'" in err for err in errors), errors)
+        doc = clone_manifest()
+        doc["backend"]["license"].pop("legal_review_decision", None)
+        doc["manifest_digest"] = mt.compute_manifest_digest(doc)
+        errors, _ = mt.validate_manifest_doc(doc, root=None)
+        self.assertTrue(any("legal_review_decision" in err for err in errors), errors)
+        doc = clone_manifest()
+        doc["backend"]["license"]["legal_review"] = "pending"
+        doc["manifest_digest"] = mt.compute_manifest_digest(doc)
+        errors, _ = mt.validate_manifest_doc(doc, root=None)
+        self.assertTrue(any("legal_review must be 'open'" in err for err in errors), errors)
 
     def test_tampered_manifest_digest_rejected(self):
         doc = clone_manifest()

@@ -300,10 +300,17 @@ def _validate_backend(backend, errors):
     if _require_keys(license_obj, ("spdx", "redistribution_claim", "legal_review", "dev_trial_compliance", "source_notice_blobs", "submodule_count"), "backend.license", errors):
         if license_obj.get("spdx") != "GPL-3.0":
             errors.append("backend.license.spdx must be 'GPL-3.0', got %r" % (license_obj.get("spdx"),))
-        if license_obj.get("redistribution_claim") is not False:
-            errors.append("backend.license.redistribution_claim must be false: no redistribution claim pending legal review")
-        if license_obj.get("legal_review") != "open":
-            errors.append("backend.license.legal_review must be 'open'")
+        review = license_obj.get("legal_review")
+        if review == "open":
+            if license_obj.get("redistribution_claim") is not False:
+                errors.append("backend.license.redistribution_claim must be false while legal_review is 'open'")
+        elif review == "approved":
+            if license_obj.get("redistribution_claim") is not True:
+                errors.append("backend.license.redistribution_claim must be true once legal_review is 'approved'")
+            if not is_nonempty_str(license_obj.get("legal_review_decision")):
+                errors.append("backend.license.legal_review_decision must name the owner decision when legal_review is 'approved'")
+        else:
+            errors.append("backend.license.legal_review must be 'open' (pending owner sign-off) or 'approved' (owner sign-off recorded)")
         if not is_nonempty_str(license_obj.get("dev_trial_compliance")):
             errors.append("backend.license.dev_trial_compliance must be a non-empty string")
         blobs = license_obj.get("source_notice_blobs")

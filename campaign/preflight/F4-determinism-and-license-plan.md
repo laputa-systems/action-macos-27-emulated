@@ -317,3 +317,32 @@ Remaining 7:
   the last one also failed on the earlier fork matrix `52228983216`, the middle one on the pinned
   matrix `52242996201` (neither in the nightly matrix `52142550728`). Suspected load/timing
   flakes, to be confirmed by the rebuild run and targeted reruns; not attributed to the fixes yet.
+
+## License sign-off (owner, 2026-12-29T03:55Z) and release `runtime-dev-029e442b`
+
+The owner approved the formal license sign-off on 2026-12-29T03:55Z (Chief of Staff relay,
+owner directive). Recorded in `runtime/manifest/manifest.json`: `backend.license.legal_review`
+`open` → `approved`, `legal_review_decision` = owner approval phrase, `redistribution_claim`
+`true`; `manifest_tool.py` now accepts `open` (claim false) or `approved` (claim true, decision
+required) and the manifest test suite covers the consistency rules (28 tests pass).
+
+First release published under the approved state: prerelease `runtime-dev-029e442b` on
+`laputa-systems/darling`, tag `runtime-dev-029e442b` at `029e442b739fd565e9cfc282db81653b79b59c5c`
+(full clean build run 52414321228, workflow commit `62055c7c`). Assets (all anonymous-download 200):
+
+| asset | size (B) | sha256 |
+|---|---|---|
+| `darling-macho.tar.xz` | 171,345,968 | `e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41` |
+| `darling-host-arm64.tar.xz` | 5,344,492 | `cc5f6158f5f128ff040db14fe3c6a99578e9e4f0a671d7bf2e5c1ec9f227c7ad` |
+| `darling-license-notices-029e442b.tar.xz` | 68,412 | `e8369540eb5e447e7bd3d6c4d2e5eac7865fb77ea5d79054e8ad5f7a01f14d94` |
+| `darling-source-029e442b.tar.gz` | 24,320,494 | `5ff972ae5a2c90454c5b6691558abde0da84cfa232daab90dc07aa6b2cb560d0` |
+
+plus `artifacts.sha256`, the mode/size manifests and the two `.sha256` sidecars. The notices
+bundle (`PROVENANCE.json` license `approved`, `owner_decision`, `redistribution_claim: true`;
+`SOURCE-OFFER.md`; `SOURCE-MANIFEST.tsv` with the fork darlingserver row
+`laputa-systems/darlingserver f407c5b4`; 76 digested files) and source archive are attached to
+the same tag. Manifest pin moved to `029e442b` (artifacts, toolchain run 52414321228,
+`sdk_sysroot` digest `sha256:e886e95d…`, `source_notice_blobs` `.gitmodules`
+`239284c522213e28962f7bc08450ec39a54d4d13`; `runtime_digest` `sha256:fb9c2b1b…`,
+`manifest_digest` `sha256:15ca8349…`), `action.yml` defaults, `launcher/action_provenance.py`,
+`campaign/references.tsv`, tests and READMEs; `runtime-dev-9b3855c` is superseded.
