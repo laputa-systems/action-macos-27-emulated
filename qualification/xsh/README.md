@@ -1,7 +1,7 @@
 # qualification/xsh — XSH upstream Darwin suite (F4-01)
 
 Status: F4-01 deliverables. Freezes the XSH upstream Darwin suite at
-`laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549` as 24 ledger cases
+`laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7` as 24 ledger cases
 (`xsh.suite.rust.*`, `xsh.suite.crate.*`, `xsh.suite.scripts.*`), with complete
 per-test-ID manifests, the case table, the manifest collector, the host/guest
 suite runner and the oracle/candidate wrapper scripts. It is rationale and
@@ -13,8 +13,8 @@ existing prebuilt-XSH bring-up notes for the `cli.xsh.*` cases remain in
 ## Source and candidate
 
 - Source archive: `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`
-  (23,344,760 bytes, sha256 `48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2`),
-  extracted unchanged at `cbfcff17`. No source or test is edited.
+  (23,730,669 bytes, sha256 `8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a`),
+  extracted unchanged at `df05e890`. No source or test is edited.
 - Toolchain: the source's `rust-toolchain.toml` channel `nightly-2026-11-09`,
   target `aarch64-apple-darwin`, Cargo profile `verification` (upstream's test
   profile: inherits `release`, `opt-level = 2`, `lto = false`, `codegen-units = 64`).

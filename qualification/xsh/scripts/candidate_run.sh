@@ -18,7 +18,7 @@ repo=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 root=/tmp/f4-01
 src="$root/xsh-src"
 archive="$repo/campaign/cases/fixtures/buildxsh/xsh-src.tar.gz"
-expected_sha=48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2
+expected_sha=8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a
 runtime_root=${MACOS27_RUNTIME_ROOT:-${MACOS27_RUNTIME:-/opt/darling}}
 loader="$repo/runtime/loader/loader.py"
 mkdir -p "$root" "$outdir" "$root/runs"

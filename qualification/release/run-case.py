@@ -46,11 +46,11 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RELEASE = ROOT / "qualification" / "release"
 RELINK = ROOT / "toolchain" / "relink"
-PIN_SHA = "cbfcff1791a41ceecc43db100081303af6355549"
+PIN_SHA = "df05e890cc1d518343944e3108c311a11b852ac7"
 TAG = f"release-{PIN_SHA}"
 TRIPLE = "aarch64-apple-darwin"
 ARCHIVE = ROOT / "campaign" / "cases" / "fixtures" / "buildxsh" / "xsh-src.tar.gz"
-ARCHIVE_SHA = "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2"
+ARCHIVE_SHA = "8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a"
 WORKLOAD = ROOT / "campaign" / "cases" / "fixtures" / "buildxsh" / "workload.xsh"
 WORKLOAD_SHA = "6c033257a7997f9b8ba8da4ec1f87cf00b9728d06db0e3b0ee27619585c91a90"
 ORACLE_DIR = ROOT / "campaign" / "cases" / "oracle"

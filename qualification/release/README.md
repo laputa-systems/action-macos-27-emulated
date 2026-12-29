@@ -1,15 +1,15 @@
 # qualification/release — XSH release-pipeline qualification (F4-04)
 
-Qualifies the actual `laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549`
+Qualifies the actual `laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7`
 (`workload-xsh` pin) **release pipeline** for `aarch64-apple-darwin`: the exact production
 release commands, profiles, linker/compiler configuration, artifact set and packaging semantics,
 with **strict symbol closure** (no blanket `-Wl,-undefined,dynamic_lookup`) and execution of the
 exact Linux-produced artifacts on genuine Apple hardware (the native Mac oracle host).
 
 Upstream evidence is read from the pinned source itself (`dev/`, `Makefile`, `Cargo.toml`,
-`.github/workflows/release.yml` at `cbfcff17`), not from README or totals.
+`.github/workflows/release.yml` at `df05e890`), not from README or totals.
 
-## Upstream production release commands (at cbfcff17)
+## Upstream production release commands (at df05e890)
 
 `.github/workflows/release.yml`, job `package-darwin` (runner `smol-macos-arm64-xcode27` or
 `xcode-27`, macOS arm64, Xcode 27), in order:
@@ -32,7 +32,7 @@ triples), requires the Linux entries of `SHA256SUMS` unchanged, and uploads
 `cargo dev release core` runs once in the `release` job: it packages the `core/` script tree into
 `dist/core-<tag>.tar.xz` and `dist/core-<tag>.sha256` (platform-independent, one archive).
 
-### `dev/dist.xsh` `native_dist` semantics (`cbfcff17`)
+### `dev/dist.xsh` `native_dist` semantics (`df05e890`)
 
 `dev/targets.xsh` policy for `aarch64-apple-darwin`:
 
@@ -113,7 +113,7 @@ bring-up build).
 
 ## Deltas between upstream's Darwin release build and F3 `buildxsh` / `toolchain/zigcc`
 
-| aspect | upstream release (`cbfcff17`) | F3 `buildxsh/build.sh` + `zigcc` |
+| aspect | upstream release (`df05e890`) | F3 `buildxsh/build.sh` + `zigcc` |
 |---|---|---|
 | profile | `--profile dist` (`lto="fat"`, `codegen-units=1`, `strip=true`, inherits release `opt-level=2`, `lto="thin"` base) | `--release` (`lto="thin"`, `opt-level=2`, `codegen-units=16`, `strip="none"`) |
 | std | `-Z build-std=std -Z build-std-features=optimize_for_size` | prebuilt target std |

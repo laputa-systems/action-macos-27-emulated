@@ -18,7 +18,7 @@ root=${3:-/private/tmp/xsh-oracle}
 tmp=${XSH_ORACLE_TMPDIR:-$HOME/xsh-ot}
 repo=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 archive="$repo/campaign/cases/fixtures/buildxsh/xsh-src.tar.gz"
-expected_sha=48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2
+expected_sha=8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a
 src="$root/src"
 mkdir -p "$root" "$outdir" "$tmp"
 chmod 700 "$tmp" 2>/dev/null || true
