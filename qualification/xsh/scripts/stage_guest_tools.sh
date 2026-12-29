@@ -92,13 +92,15 @@ cat > "$bin/rustc" <<EOF
 exec /Volumes/SystemRoot$real_rustc "\$@"
 EOF
 
-# Warm the cargo registry with the same Darwin cargo and CARGO_HOME the guest
-# uses, for everything `cargo metadata` resolves (the build only fetches the
-# crates the cross target needs, so the guest's offline metadata would miss
-# crates for other targets otherwise).
-if [ -f "$root/xsh-src/Cargo.toml" ]; then
-    ( cd "$root/xsh-src" && CARGO_HOME="$cargo_home" RUSTUP_HOME="$rustup_home" CARGO_NET_OFFLINE=false \
-        "$real_cargo" metadata --format-version=1 >/dev/null )
+# Warm the cargo registry (the CARGO_HOME the guest reads) with the host cargo
+# for everything `cargo metadata` resolves: the cross-target build only fetches
+# the crates that target needs, so the guest's offline metadata would miss the
+# crates resolved for other targets. The build-written registry cache already
+# resolves with the guest's cargo 1.100.1 (only the missing crates failed).
+if [ -f "$root/xsh-src/Cargo.toml" ] && host_cargo=$(command -v cargo); then
+    ( cd "$root/xsh-src" && CARGO_HOME="$cargo_home" CARGO_NET_OFFLINE=false \
+        "$host_cargo" metadata --format-version=1 >/dev/null ) || \
+        echo "warning: cargo metadata prefetch failed; libc_hygiene may miss crates" >&2
 fi
 
 cat > "$bin/pgrep" <<'EOF'
