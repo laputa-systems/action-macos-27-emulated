@@ -180,14 +180,28 @@ static void dump_child_state(const char *tag, pid_t pid) {
 
 static void dump_dserver_log_tail(const char *tag) {
     const char *home = getenv("HOME");
-    if (home == NULL) home = "/tmp/f4-repro/.home";
-    char path[512];
-    snprintf(path, sizeof path, "%s/.darling/private/var/log/dserver.log", home);
-    int fd = open(path, O_RDONLY);
+    const char *prefix = getenv("DARLING_PREFIX");
+    char path[1024];
+    int fd = -1;
+    const char *candidates[5];
+    char p_prefix[512], p_home[512];
+    snprintf(p_prefix, sizeof p_prefix, "/Volumes/SystemRoot%s/private/var/log/dserver.log", prefix != NULL ? prefix : "");
+    snprintf(p_home, sizeof p_home, "%s/.darling/private/var/log/dserver.log", home != NULL ? home : "");
+    candidates[0] = "/private/var/log/dserver.log";
+    candidates[1] = p_prefix;
+    candidates[2] = "/Volumes/SystemRoot/tmp/f4-repro/.home/.darling/private/var/log/dserver.log";
+    candidates[3] = p_home;
+    candidates[4] = NULL;
+    for (int i = 0; candidates[i] != NULL; i++) {
+        fd = open(candidates[i], O_RDONLY);
+        if (fd >= 0) { snprintf(path, sizeof path, "%s", candidates[i]); break; }
+    }
     if (fd < 0) {
-        printf("%s dserver.log open errno=%d path=%s\n", tag, errno, path);
+        printf("%s dserver.log not found (HOME=%s DARLING_PREFIX=%s)\n", tag,
+               home != NULL ? home : "-", prefix != NULL ? prefix : "-");
         return;
     }
+    printf("%s dserver.log path=%s\n", tag, path);
     off_t size = lseek(fd, 0, SEEK_END);
     off_t start = size > 6000 ? size - 6000 : 0;
     lseek(fd, start, SEEK_SET);
