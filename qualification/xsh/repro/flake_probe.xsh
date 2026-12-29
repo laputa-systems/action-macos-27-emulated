@@ -958,7 +958,7 @@ proc setup_host() -> Result[Unit, Error] {
 # corpus pin and manifests are untouched; the probe results are labelled with
 # the ref in the output directory.
 proc diagnostic_build(ref: Str) -> Result[Unit, Error] {
-  let src = p"SRC_ROOT"
+  let src = fp"{SRC_ROOT}"
   let marker = fp"{SRC_ROOT}/.diagnostic-ref"
   let current = read_optional(marker)
   if !(fp"{SRC_ROOT}/Cargo.toml".exists() ?? false) or current.trim() != ref {
