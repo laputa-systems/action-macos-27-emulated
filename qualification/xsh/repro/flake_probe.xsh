@@ -239,8 +239,27 @@ pure package_from_id(id: Str) -> Str {
   tail
 }
 
+proc manifest_package(manifest_path: Str) -> Str {
+  if manifest_path == "" {
+    return ""
+  }
+  if let Ok(text) = fp"{manifest_path}".read_text() {
+    for line in text.lines() {
+      let trimmed = line.trim()
+      if trimmed.starts_with("name =") or trimmed.starts_with("name=") {
+        let parts = trimmed.split("=")
+        if parts.len() >= 2 {
+          return parts[1].trim().replace("\"", with: "")
+        }
+      }
+    }
+  }
+  ""
+}
+
 proc resolve_binary(package: Str, kind: Str, target: Str) -> Result[Str, Error] {
   let text = fp"{ARTIFACTS}".read_text()?
+  var found: Str? = null
   for line in text.lines() {
     let trimmed = line.trim()
     if "\"executable\":\"" in trimmed or "\"executable\": \"" in trimmed {
@@ -263,18 +282,26 @@ proc resolve_binary(package: Str, kind: Str, target: Str) -> Result[Str, Error] 
               resolved_kind = kinds[0]
             }
             let target_name = t.name ?? ""
-            var pkg = package_from_id(msg.package_id ?? "")
+            var pkg = manifest_package(msg.manifest_path ?? "")
+            if pkg == "" {
+              pkg = package_from_id(msg.package_id ?? "")
+            }
             if pkg == "" {
               pkg = target_name
             }
             let key = if resolved_kind == "lib" { pkg } else { target_name }
             if pkg == package and resolved_kind == kind and key == target {
-              return Ok(executable)
+              # Cargo reports a unit more than once while it finishes; the
+              # last compiler-artifact for it is the final executable.
+              found = executable
             }
           }
         }
       }
     }
+  }
+  if let executable = found {
+    return Ok(executable)
   }
   fail f"no built executable for {package} {kind} {target}"
 }
@@ -402,6 +429,7 @@ proc effective_timeout(ctx: Context, spec: ProbeSpec) -> Int {
 
 proc run_libtest(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Unit, Error] {
   let executable = resolve_binary(spec.package, spec.target_kind, spec.target)?
+  print f"{spec.name} binary={executable}"
   let repeat = effective_repeat(ctx, spec)
   let timeout = effective_timeout(ctx, spec)
   var attempts: List[Attempt] = []
@@ -691,10 +719,10 @@ pure load_spec(
   )
 }
 
-pure cprobe_spec(name: Str, source: Str, repeat: Int, timeout: Int) -> ProbeSpec {
+pure cprobe_spec(name: Str, source: Str, repeat: Int, timeout: Int, args: List[Str]) -> ProbeSpec {
   ProbeSpec(
     name: name, kind: "cprobe", repeat: repeat, timeout: timeout, package: "",
-    target_kind: "", target: "", args: [], ids: [], jobs: 1,
+    target_kind: "", target: "", args: args, ids: [], jobs: 1,
     per_test_timeout: "", source: source, sampled: false, parallel: 1,
   )
 }
@@ -744,9 +772,10 @@ proc all_specs() -> List[ProbeSpec] {
     xsht_spec("stdlib_module", [
       "tests/xsh/stdlib/module.xsh::test_module_contract_retained_schema_callback_crosses_programs",
     ], 3, 140, "120s", false),
-    cprobe_spec("fd_inherit_probe", "fd_inherit_probe.c", 2, 60),
-    cprobe_spec("orphan_probe", "probe_session.c", 1, 60),
-    cprobe_spec("rusage_probe", "rusage_probe.c", 1, 90),
+    cprobe_spec("fd_inherit_probe", "fd_inherit_probe.c", 2, 60, []),
+    cprobe_spec("fd_helper_probe", "fd_inherit_probe.c", 1, 90, ["helper", guest_path(fp"{PRODUCTS}/xsh")]),
+    cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
+    cprobe_spec("rusage_probe", "rusage_probe.c", 1, 90, []),
   ]
 }
 
