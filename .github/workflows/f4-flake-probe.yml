@@ -23,6 +23,11 @@ on:
         required: false
         default: '0'
         type: string
+      load_sample:
+        description: Sample guest processes during xsht_load probes (set FLAKE_LOAD_SAMPLE=1)
+        required: false
+        default: 'false'
+        type: string
       fork_runtime_run_id:
         description: Optional campaign-repo run whose darling-runtime-arm64-<fork_runtime_sha> artifact to install instead of the pinned release runtime
         required: false
@@ -102,6 +107,7 @@ jobs:
           PROBES: ${{ inputs.probes }}
           REPEAT: ${{ inputs.repeat }}
           TIMEOUT: ${{ inputs.timeout }}
+          FLAKE_LOAD_SAMPLE: ${{ inputs.load_sample == 'true' && '1' || '0' }}
         run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/xsh/repro/flake_probe.xsh run --out-dir "$OUT_DIR" --runtime-root "$RUNTIME_ROOT"
 
       - name: Upload flake probe diagnostics

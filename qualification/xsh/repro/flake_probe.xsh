@@ -31,6 +31,7 @@ type Context = {
   sampler: Path,
   repeat_override: Int,
   timeout_override: Int,
+  load_sample: Bool,
 }
 
 type RunPlan = {ctx: Context, selection: Str}
@@ -571,9 +572,23 @@ proc xsht_lane(ctx: Context, spec: ProbeSpec, attempt: Int, lane: Int, timeout: 
     guest_argv += [arg]
   }
   let cmd = loader_cmd(ctx, case_dir, timeout, guest_argv)
-  let res = invoke_loader(cmd, case_dir)?
-  let rows = read_outcomes(events)
   let lane_dir = fp"{ctx.out_dir}/{spec.name}"
+  let res = if ctx.load_sample {
+    let samples = fp"{lane_dir}/attempt-{attempt}-lane-{lane}-proc-samples.txt"
+    let sampler_argv: List[Str] = [
+      ctx.sampler.display(),
+      samples.display(),
+      "500",
+      f"{timeout + 15}",
+    ]
+    let handle = spawn run @sampler_argv ?
+    let got = invoke_loader(cmd, case_dir)?
+    let _ = handle.cancel(signal: "TERM", kill_after: 1s)
+    got
+  } else {
+    invoke_loader(cmd, case_dir)?
+  }
+  let rows = read_outcomes(events)
   write_attempt_files(lane_dir, f"attempt-{attempt}-lane-{lane}", res.stdout, res.stderr)?
   let events_copy = fp"{lane_dir}/attempt-{attempt}-lane-{lane}-events.jsonl"
   if events.exists() ?? false {
@@ -758,6 +773,7 @@ proc all_specs() -> List[ProbeSpec] {
     xsht_spec("top_signal_hook", [TOP_SIGNAL_ID], 5, 140, "120s", false),
     xsht_spec("top_regrouped_cancel", [TOP_REGROUP_ID], 10, 140, "120s", false),
     load_spec("top_rotating_load", [TOP_BPM_ID, TOP_SCALAR_ID, TOP_SIGNAL_ID, TOP_REGROUP_ID], 3, 700, "120s", 4),
+    load_spec("top_scalar_load", [TOP_SCALAR_ID], 2, 140, "120s", 4),
     xsht_spec("stdlib_sparse", [
       "tests/xsh/stdlib/fs_prims.xsh::test_copy_file_sparse_always_turns_zero_blocks_into_holes",
     ], 1, 150, "120s", true),
@@ -812,6 +828,7 @@ proc run_probes(ctx_in: Context, selection: Str) -> Result[Unit, Error] {
     sampler: sampler,
     repeat_override: ctx_in.repeat_override,
     timeout_override: ctx_in.timeout_override,
+    load_sample: ctx_in.load_sample,
   )
   let specs = select_specs(selection)?
   var summary: List[Str] = []
@@ -842,6 +859,7 @@ proc parse_run_args(argv: List[Str]) -> Result[RunPlan, Error] {
   var out_dir = fp".work/tmp/flake-probe"
   var repeat_override = (env.get_or("REPEAT", "0")?).parse_int()?
   var timeout_override = (env.get_or("TIMEOUT", "0")?).parse_int()?
+  let load_sample = (env.get_or("FLAKE_LOAD_SAMPLE", "0")?) == "1"
   let zigcc = "toolchain/zigcc"
   var i = 0
   while i < argv.len() {
@@ -873,6 +891,7 @@ proc parse_run_args(argv: List[Str]) -> Result[RunPlan, Error] {
     sampler: fp"",
     repeat_override: repeat_override,
     timeout_override: timeout_override,
+    load_sample: load_sample,
   )
   Ok(RunPlan(ctx: ctx, selection: selection))
 }
