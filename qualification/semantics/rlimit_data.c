@@ -19,7 +19,6 @@
  */
 #include <errno.h>
 #include <libproc.h>
-#include <mach-o/dyld.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -295,12 +294,8 @@ static void child_exec_inherit(const char *self) {
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
 
-    char self[4096];
-    uint32_t self_size = sizeof self;
-    if (_NSGetExecutablePath(self, &self_size) != 0) {
-        fprintf(stderr, "cannot find own path\n");
-        return 2;
-    }
+    /* Re-exec through argv[0], as the harness runs the program with a usable path. */
+    const char *self = argv[0];
 
     if (argc >= 4 && strcmp(argv[1], "exec-child") == 0) {
         exec_child(self, argv[2], argv[3]);
