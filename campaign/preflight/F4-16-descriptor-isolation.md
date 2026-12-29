@@ -177,21 +177,38 @@ RLIMIT_DATA rework with the maps hex-parse fix, F4-15 dyld pin 426d5164):
   `b03fdc3ff` on `4c4b4cf2` / `ccab82973`.
 - Not merged to master — the coordinator/captain merges and pins.
 
-### 3.1 Incremental builds must rebuild libkqueue
+### 3.1 Incremental builds must rebuild everything that compiles the emulation
 
-The SDK's `darling/emulation/...` headers are symlinks into the xnu submodule
-(`darling/src/libsystem_kernel/emulation/include/`), and Darling's libkqueue includes them
-(`src/darling/kq_fd.h` -> `common/internal_fd.h`, `darling_internal_fd()`). The incremental
-fork-runtime workflow overlays only the installed directories of the targets it rebuilds, so a
-build that rebuilds libsystem_kernel but not libkqueue keeps libkqueue's previously compiled
-*inline* `darling_internal_fd()` with the old base 1000: its backing descriptors then land at
-1000, inside the program range and without the service registration under the new number. The
-v1 incremental artifact (52544176315) showed exactly that: one visible fd 1000 and guest hangs
-in threading/spawn paths. Fix: build with
-`build_targets='src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all'`;
-`tools/runtime/incremental_targets.py` now adds `src/external/libkqueue/all` automatically when
-`src/external/xnu/darling/src/libsystem_kernel/emulation/include/` changes (and ignores
-`tests/` paths, which are not part of the installed runtime).
+`libsystem_kernel`'s emulation sources/headers are compiled into three places besides
+`libsystem_kernel.dylib` itself:
+
+- the SDK's `darling/emulation/...` headers are symlinks into
+  `src/external/xnu/darling/src/libsystem_kernel/emulation/include/`, and Darling's libkqueue
+  includes them (`src/darling/kq_fd.h` -> `common/internal_fd.h`, `darling_internal_fd()`);
+  libkqueue is linked into `system_kernel` through `$<TARGET_OBJECTS:kqueue>`;
+- dyld (`system_loader`, `src/external/dyld`) **statically links** `system_kernel_static64`,
+  built from the `emulation_dyld` objects of the same sources (and `libkqueue` is in
+  `libsystem_kernel.dylib` only; dyld gets `emulation_dyld` + `libsyscall`), so dyld carries
+  its own copy of the fd translation, vchroot, mount table, select and mmap code.
+
+The incremental fork-runtime workflow overlays only the installed files of the targets it
+rebuilds (it also configures a fresh build directory, so the build follows the fork's current
+CMake: a newly added source or a `target_compile_definitions` change in the superproject is
+picked up before the build). A build that rebuilds `libsystem_kernel` but neither libkqueue nor
+dyld keeps the old copies:
+
+- stale libkqueue objects kept the previously inlined `darling_internal_fd()` with base 1000
+  (v1 artifact 52544176315: visible fd 1000, guest hangs in threading/spawn);
+- stale dyld kept the baseline vchroot (`VCH_HIGH_FD 1000`), mount table, internal-fd and
+  select code (v3 artifact 52562765537: `startup-fd 1000 -> <prefix>`, the vchroot prefix
+  descriptor opened by dyld's static copy, plus guest exit hangs; diagnostic run 52566991709).
+
+Fix: rebuild `src/external/libkqueue/all` and `src/external/dyld/all` with libsystem_kernel:
+`build_targets='src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all
+src/external/libkqueue/all src/external/dyld/all'`. `tools/runtime/incremental_targets.py` now
+adds both automatically for changes under
+`src/external/xnu/darling/src/libsystem_kernel/` (and ignores `tests/` paths, which are not
+part of the installed runtime).
 
 ## 4. Tests
 
@@ -243,11 +260,26 @@ stale-libkqueue hang).
 
 Fork build of the final v3 pair (incremental over the combined candidate 6bbcd644, run
 52556349166): run
-[PENDING_V3_RUN](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/PENDING_V3_RUN)
-(fork `5714532e039d`) with `build_targets='src/startup/mldr/all
-src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all'` → PENDING_V3_BUILD.
+[52562765537](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52562765537)
+(fork `5714532e039d`, xnu `4be89a63a292`) with `build_targets='src/startup/mldr/all
+src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all'` → success, but the
+probe (run 52565722550, both runners) still showed `fd 1000` at startup and the exit hang, and
+the diagnostic probe (run 52566991709, printing each startup descriptor's target) showed
+`startup-fd 1000 -> /tmp/f4-repro/.home/.darling` — the vchroot prefix descriptor of **dyld's**
+copy of the emulation. Root cause (§3.1): dyld (`system_loader`) statically links
+`system_kernel_static64`, built from the `emulation_dyld` objects of libsystem_kernel; the
+incremental overlay did not rebuild dyld, so the process's dyld kept the baseline (base-1000)
+vchroot/mount-table/internal-fd code. `tools/runtime/incremental_targets.py` now maps
+libsystem_kernel changes to `src/external/dyld/all` as well.
 
-After-fix probe, repeat xsh probes, and frozen gate: PENDING_AFTER.
+Fork build with `src/external/dyld/all` added: run
+[52567661753](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52567661753)
+(fork `5714532e039d`, xnu `4be89a63a292`, baseline 52556349166/6bbcd644, targets
+`src/startup/mldr/all src/external/xnu/darling/src/libsystem_kernel/all src/external/libkqueue/all
+src/external/dyld/all`) → success, artifact `darling-runtime-arm64-5714532e039d…`. After-fix
+probe (run 52570341976), repeat xsh flake probes (run 52570356119: `lib_descriptors`,
+`lib_unlisted` ×30 both runners) and the both-runner frozen gate (captain dispatch,
+`fork_runtime_run_id=52567661753`): PENDING_AFTER.
 
 ## 6. Status
 
