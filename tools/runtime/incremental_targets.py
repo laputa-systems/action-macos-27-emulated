@@ -30,6 +30,16 @@ MAPPED = (
     ("src/external/darling/src/", None),  # placeholder that never matches; see SUBMODULE_DIRS
 )
 
+# Paths whose change also requires rebuilding a target that includes the changed header: the SDK's
+# darling/emulation/... headers are symlinks into the xnu submodule's libsystem_kernel/emulation/include,
+# and libkqueue includes them (kq_fd.h -> common/internal_fd.h).
+EXTRA_TARGETS = (
+    ("src/external/xnu/darling/src/libsystem_kernel/emulation/include/", "src/external/libkqueue/all"),
+)
+
+# Direct superproject paths that are not part of the installed runtime (tests, docs): no target.
+IGNORED_PREFIXES = ("tests/",)
+
 # Submodule gitlink path -> {submodule path prefix: Ninja target}.
 SUBMODULE_DIRS = {
     "src/external/xnu": {
@@ -42,6 +52,7 @@ SUBMODULE_DIRS = {
     "src/external/libm": {"": "src/external/libm/all"},
     "src/external/libplatform": {"": "src/external/libplatform/all"},
     "src/external/dyld": {"": "src/external/dyld/all"},
+    "src/external/libkqueue": {"": "src/external/libkqueue/all"},
 }
 
 
@@ -112,10 +123,19 @@ def main():
                 mapped = True
                 break
         if mapped:
+            for prefix, target in EXTRA_TARGETS:
+                if path.startswith(prefix):
+                    targets.add(target)
+            continue
+        if any(path.startswith(prefix) for prefix in IGNORED_PREFIXES):
             continue
         if path in SUBMODULE_DIRS:
             sub_targets, sub_unmapped, diff = submodule_targets(args.darling, path, args.baseline_sha, args.fork_sha)
             targets |= sub_targets
+            for subpath in diff:
+                for prefix, target in EXTRA_TARGETS:
+                    if (path + "/" + subpath).startswith(prefix):
+                        targets.add(target)
             unmapped += ["%s:%s" % (path, p) for p in sub_unmapped]
             print("incremental: %s changed at %d path(s)" % (path, len(diff)), file=sys.stderr)
             continue
