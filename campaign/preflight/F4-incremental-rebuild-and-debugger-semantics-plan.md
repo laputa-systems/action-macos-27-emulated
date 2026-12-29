@@ -433,3 +433,18 @@ designed.
 
 Next: full clean build for `029e442b` (sync verification must come from a clean build) →
 `f4-qualify` matrix on both runners → the synced candidate record for F4-10.
+
+### Synced candidate full clean build and matrix (`029e442b`)
+
+- Full clean build (`fork-runtime-build.yml`, no baseline) for fork
+  `029e442b739fd565e9cfc282db81653b79b59c5c` (synced xnu `caa1317a` + darlingserver
+  `f407c5b4`): run **52414321228** succeeded (00:08→01:05Z, 56 min; Build ~50 min). Artifacts:
+  `darling-macho.tar.xz` sha256 `e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41`,
+  `darling-host-arm64.tar.xz` sha256 `cc5f6158f5f128ff040db14fe3c6a99578e9e4f0a671d7bf2e5c1ec9f227c7ad`
+  (Clang 21.1.8, same toolchain identity as `runtime-dev-9b3855c`).
+- License notices bundle and source archive pre-generated for the candidate in `.work/tmp`
+  (disposable): `darling-source-029e442b.tar.gz` 24,320,494 B sha256 `5ff972ae…`; notices bundle
+  75 files. Promotion release still awaits the owner's legal sign-off.
+- Qualification matrix: `f4-qualify.yml` run **52422279555** (profile cli,
+  `fork_runtime_run_id=52414321228`, `fork_runtime_sha=029e442b…`, both runners, all shards) —
+  the synced candidate record for F4-10.
