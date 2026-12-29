@@ -18,27 +18,27 @@ inputs:
   macho-archive-url:
     description: Pinned Darling macOS-side image archive URL (release asset)
     required: false
-    default: https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-macho.tar.xz
+    default: https://github.com/laputa-systems/darling/releases/download/runtime-dev-d2607f7e/darling-macho.tar.xz
   macho-archive-sha256:
     description: Exact SHA-256 of the macOS-side image archive
     required: false
-    default: e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41
+    default: 16863a36ab048c44f91d25401e1bc74f2c6746e83cf8950b68b6f1d96b3349f3
   macho-archive-size:
     description: Exact byte size of the macOS-side image archive
     required: false
-    default: '171345968'
+    default: '171361508'
   host-arm64-archive-url:
     description: Pinned Darling host ARM64 archive URL (release asset)
     required: false
-    default: https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-host-arm64.tar.xz
+    default: https://github.com/laputa-systems/darling/releases/download/runtime-dev-d2607f7e/darling-host-arm64.tar.xz
   host-arm64-archive-sha256:
     description: Exact SHA-256 of the host ARM64 archive
     required: false
-    default: cc5f6158f5f128ff040db14fe3c6a99578e9e4f0a671d7bf2e5c1ec9f227c7ad
+    default: 7007ca6a6656d5722447cef9066595763f86b3baa4f700fbc94f74a896b46807
   host-arm64-archive-size:
     description: Exact byte size of the host ARM64 archive
     required: false
-    default: '5344492'
+    default: '5344080'
   allow-privileged:
     description: Explicitly allow the privileged root setupuid layout (true) instead of the default least-privilege DARLING_NONROOT install (false)
     required: false
