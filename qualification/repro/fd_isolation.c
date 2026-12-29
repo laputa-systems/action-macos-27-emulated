@@ -232,6 +232,56 @@ static void dump_child_state(const char *tag, pid_t pid) {
         }
         closedir(td);
     }
+    snprintf(path, sizeof path, "/proc/%d/environ", (int)pid);
+    {
+        int efd = open(path, O_RDONLY);
+        if (efd >= 0) {
+            char eb[4096];
+            ssize_t en = read(efd, eb, sizeof eb - 1);
+            close(efd);
+            if (en > 0) {
+                eb[en] = '\0';
+                printf("%s pid=%d env:", tag, (int)pid);
+                for (ssize_t off = 0; off < en; ) {
+                    const char *entry = eb + off;
+                    size_t l = strlen(entry);
+                    off += (ssize_t)l + 1;
+                    if (l == 0) continue;
+                    if (strncmp(entry, "DYLD_", 5) == 0 || strncmp(entry, "__mldr", 6) == 0 || strncmp(entry, "DARLING", 7) == 0) {
+                        printf(" %s", entry);
+                    }
+                }
+                printf("\n");
+            }
+        }
+    }
+    snprintf(path, sizeof path, "/proc/%d/maps", (int)pid);
+    {
+        int mfd = open(path, O_RDONLY);
+        if (mfd >= 0) {
+            static char mb[65536];
+            ssize_t total = 0, mn;
+            while (total < (ssize_t)sizeof mb - 1 && (mn = read(mfd, mb + total, sizeof mb - 1 - total)) > 0) total += mn;
+            close(mfd);
+            mb[total] = '\0';
+            int shown = 0;
+            for (ssize_t off = 0; off < total && shown < 40; ) {
+                char *line = mb + off;
+                char *nl = strchr(line, '\n');
+                if (nl == NULL) break;
+                *nl = '\0';
+                off += (nl - line) + 1;
+                char *sl = strchr(line, '/');
+                if (sl == NULL) continue;
+                if (strstr(line, ".compat/") != NULL || strstr(line, "libdyld") != NULL ||
+                    strstr(line, "libsystem_kernel") != NULL || strstr(line, "/bin/bash") != NULL ||
+                    strstr(line, "libSystem") != NULL) {
+                    printf("%s pid=%d map=%s\n", tag, (int)pid, sl);
+                    shown++;
+                }
+            }
+        }
+    }
 }
 
 static void dump_dserver_log_tail(const char *tag) {
