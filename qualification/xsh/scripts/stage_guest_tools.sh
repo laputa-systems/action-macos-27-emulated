@@ -33,10 +33,14 @@ if [ ! -x "$root/darwin-cargo/cargo" ] || [ ! -x "$root/darwin-cargo/rustc" ]; t
     sh "$repo/qualification/usr/fetch-darwin-cargo.sh" "$root/darwin-cargo" >/dev/null
 fi
 
+# fetch_tree <name> <url> <sha> [strip-components]: unpack under $tools/<name>
+# (the git release has bin/, libexec/, share/ at its archive root; the CPython
+# release wraps them in python/).
 fetch_tree() {
     name=$1
     url=$2
     sha=$3
+    strip=${4:-0}
     dest="$tools/$name"
     if [ -f "$dest/.staged" ]; then
         return 0
@@ -47,12 +51,15 @@ fetch_tree() {
     fi
     printf '%s  %s\n' "$sha" "$archive" | sha256sum -c - >/dev/null
     rm -rf "$dest"
-    tar -xJf "$archive" -C "$tools"
+    mkdir -p "$dest"
+    tar -xJf "$archive" -C "$dest" --strip-components "$strip"
     touch "$dest/.staged"
 }
 
-fetch_tree python "$python_url" "$python_sha"
+fetch_tree python "$python_url" "$python_sha" 1
+test -x "$tools/python/bin/python3.15"
 fetch_tree git "$git_url" "$git_sha"
+test -x "$tools/git/bin/git"
 
 guest=/Volumes/SystemRoot$root
 cargo_home=${CARGO_HOME:-$HOME/.cargo}
