@@ -432,7 +432,7 @@ proc scenario_spawn_storm(ctx: Context) -> Result[ScenarioResult, Error] {
   var guest_argv: List[Str] = [
     "./bin/spawn_probe",
     guest_path(fp"{case_dir}/bin/xsht"),
-    "30",
+    "120",
     "8",
     "2000",
   ]
@@ -471,7 +471,8 @@ proc scenario_top_storm(ctx: Context) -> Result[ScenarioResult, Error] {
     "tests/xsh/lint-unused-export.xsh",
     "tests/xsh/lint-size-literal.xsh",
     "tests/xsh/lint-slices-destructuring.xsh",
-    "tests/xsh/lint-sections.xsh",
+    "tests/xsh/lint-callables.xsh",
+    "tests/xsh/lint-remove-default-boundaries.xsh",
   ]
   let diag = fp"{ctx.out_dir}/diagnostics/top_storm"
   diag.mkdir()?
