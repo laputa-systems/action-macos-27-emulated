@@ -334,7 +334,7 @@ def guest_run(args, case_dir, script, timeout, launcher_backend="launcher"):
             "exec",
             env_utility,
             "DYLD_FORCE_FLAT_NAMESPACE=1",
-            "DYLD_INSERT_LIBRARIES=./.compat/libdarwin27compat.dylib",
+            "DYLD_INSERT_LIBRARIES=/Volumes/SystemRoot" + os.path.join(os.path.realpath(case_dir), ".compat", "libdarwin27compat.dylib"),
             "./bin/guest_shell",
             "-c",
             script,
