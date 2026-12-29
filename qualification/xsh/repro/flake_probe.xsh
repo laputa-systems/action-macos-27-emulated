@@ -558,7 +558,7 @@ proc run_xsht(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Unit, Er
   Ok(())
 }
 
-proc xsht_lane(ctx: Context, spec: ProbeSpec, lane: Int, timeout: Int) -> Result[LoadLane, Error] {
+proc xsht_lane(ctx: Context, spec: ProbeSpec, attempt: Int, lane: Int, timeout: Int) -> Result[LoadLane, Error] {
   let case_dir = prepare_case(f"fp-{spec.name}-lane-{lane}")?
   let _ = stage_shim(ctx, case_dir)?
   stage_xsht(case_dir)?
@@ -574,8 +574,8 @@ proc xsht_lane(ctx: Context, spec: ProbeSpec, lane: Int, timeout: Int) -> Result
   let res = invoke_loader(cmd, case_dir)?
   let rows = read_outcomes(events)
   let lane_dir = fp"{ctx.out_dir}/{spec.name}"
-  write_attempt_files(lane_dir, f"lane-{lane}", res.stdout, res.stderr)?
-  let events_copy = fp"{lane_dir}/lane-{lane}-events.jsonl"
+  write_attempt_files(lane_dir, f"attempt-{attempt}-lane-{lane}", res.stdout, res.stderr)?
+  let events_copy = fp"{lane_dir}/attempt-{attempt}-lane-{lane}-events.jsonl"
   if events.exists() ?? false {
     let _ = fs.copy_file(events, events_copy, overwrite: true)?
   }
@@ -599,7 +599,7 @@ proc run_xsht_load(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Uni
   while index < repeat {
     let t0 = time.monotonic()?
     var lanes: List[LoadLane] = []
-    let lane_ids = range(spec.parallel) |> par-map(jobs: spec.parallel) { |lane| xsht_lane(ctx, spec, lane, timeout)? }
+    let lane_ids = range(spec.parallel) |> par-map(jobs: spec.parallel) { |lane| xsht_lane(ctx, spec, index, lane, timeout)? }
     lanes = lane_ids
     let t1 = time.monotonic()?
     var failed: List[Str] = []
@@ -776,6 +776,7 @@ proc all_specs() -> List[ProbeSpec] {
     cprobe_spec("fd_helper_probe", "fd_inherit_probe.c", 1, 90, ["helper", guest_path(fp"{PRODUCTS}/xsh")]),
     cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
     cprobe_spec("rusage_probe", "rusage_probe.c", 1, 90, []),
+    cprobe_spec("seek_walk_probe", "seek_walk_probe.c", 1, 60, []),
   ]
 }
 
