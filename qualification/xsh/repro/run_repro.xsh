@@ -1,0 +1,625 @@
+##! Standalone deterministic reproducer for xsht cancellation and process-family teardown (F4-13).
+##!
+##! Drives the failing xsht scenarios in the Darling guest, without the full XSH corpus,
+##! through runtime/loader/loader.py, and records the host process tree, per-thread states,
+##! open descriptors and syscall/wchan of every guest process while each scenario runs
+##! (guest processes are Linux processes; see host_sampler.c).
+##!
+##! Subcommands:
+##!   install-runtime  install the fork runtime artifact named by FORK_RUN_ID/FORK_SHA
+##!   setup            install the pinned cross toolchain and the guest host-root bridge
+##!   build            stage and build the XSH verification products
+##!   run              run the scenarios and print PASS/FAIL per scenario
+##!
+##! Scenarios (all fail deterministically on the unfixed runtime):
+##!   probe          guest probe of proc_listpids(PROC_ALL_PIDS)+getsid session membership
+##!                  and of a SIGKILLed orphan leaving the listing within xsht's 2 s GRACE
+##!   iso_orphan     the frozen each_ended_test_fails_by_name_and_the_rest_still_report
+##!                  fixture under `xsht test --isolate-files --jobs 1`
+##!   iso_ordinary   the frozen ordinary_selections_report_the_same_with_and_without_isolation
+##!                  fixture: nine selections with and without --isolate-files agree
+##!   top_timeout    scripts.top's per-test timeout path on
+##!                  tests/xsh/lint-typed-advice.xsh::test_list_any_union_advice_covers_closed_writes
+##!                  with one guard test after it: timed_out unwinds without the
+##!                  6 s cancellation abort and the guard still runs.
+
+const GUEST_ROOT = "/Volumes/SystemRoot"
+const TOP_TIMEOUT_ID = "tests/xsh/lint-typed-advice.xsh::test_list_any_union_advice_covers_closed_writes"
+const TOP_GUARD_ID = "tests/xsh/lint-unused-export.xsh::test_lint_reports_no_finding_inside_an_embedded_library"
+
+const MIXED = r"""test a_pass { assert true }
+test b_abort { |ctx|
+  (ctx.temp_root / "left").write("behind")?
+  run sh -c r"sleep 60 >/dev/null 2>&1 & echo $! > orphan.pid; kill -ABRT $PPID"
+  time.sleep(20s)
+}
+test c_killed { run sh -c r"kill -KILL $PPID"; time.sleep(20s) }
+test d_told_to_stop { run sh -c r"kill -TERM $PPID"; time.sleep(20s) }
+test e_timeout { |ctx| test.timeout(ctx, 40ms); time.sleep(20s) }
+test f_skip { test.skip("known fixture skip") }
+test g_failure { assert false, "known fixture failure" }
+test h_pass { assert true }
+"""
+const PEER = "test peer { assert true }\n"
+const ORDINARY = r"""test a_pass { print "printed by a_pass" }
+test b_skip { test.skip("known fixture skip") }
+test c_failure { print "printed by c_failure"; assert false, "known fixture failure" }
+test d_timeout { |ctx| test.timeout(ctx, 40ms); time.sleep(20s) }
+test e_pass { |ctx| assert ctx.file.exists()?; run echo "written by a child" }
+"""
+const BROKEN = "test never { let n: Int = \"text\" }\n"
+
+const ISO_ORPHAN_EXPECTED = "tests/mixed.xsh::a_pass=passed,tests/mixed.xsh::b_abort=failed,tests/mixed.xsh::c_killed=failed,tests/mixed.xsh::d_told_to_stop=failed,tests/mixed.xsh::e_timeout=timed_out,tests/mixed.xsh::f_skip=skipped,tests/mixed.xsh::g_failure=failed,tests/mixed.xsh::h_pass=passed,tests/peer.xsh::peer=passed"
+
+type Context = {
+  runtime_root: Str,
+  out_dir: Path,
+  zigcc: Str,
+  xsht: Path,
+  xsh: Path,
+  sampler: Path,
+  timeout_secs: Int,
+  top_timeout_secs: Int,
+  sample_interval_ms: Int,
+}
+
+type Selection = {args: List[Str], status: Int}
+type Outcome = {id: Str, outcome: Str}
+type EventRecord = {event: Str, case_id: Str?, outcome: Str?}
+type RunResult = {rc: Int, stdout: Str, stderr: Str}
+type Capture = {rc: Int, stdout: Str, stderr: Str, elapsed_ms: Int, timed_out: Bool}
+type ScenarioResult = {name: Str, passed: Bool, assertions: List[Str], rc: Int}
+type RunPlan = {ctx: Context, scenarios: Str}
+
+pure guest_path(path: Path) -> Str {
+  GUEST_ROOT + path.display()
+}
+
+pure drop_last_space_word(line: Str) -> Str {
+  var cut = -1
+  var i = 0
+  let n = line.count_chars()
+  while i < n {
+    if line[i..i + 1] == " " {
+      cut = i
+    }
+    i += 1
+  }
+  if cut < 0 {
+    return line
+  }
+  line[..cut]
+}
+
+pure untimed(text: Str) -> Str {
+  var lines: List[Str] = []
+  for line in text.lines() {
+    if " ... " in line {
+      lines += [drop_last_space_word(line)]
+    } else {
+      lines += [line]
+    }
+  }
+  lines.join("\n")
+}
+
+pure list_join(items: List[Str], separator: Str) -> Str {
+  items.join(separator)
+}
+
+proc invoke_loader(cmd: List[Str], case_dir: Path) -> Result[RunResult, Error] {
+  let home = fp"{case_dir}/.home".display()
+  let tmp = fp"{case_dir}/.tmp".display()
+  let captured = env ({HOME: home, TMPDIR: tmp, LANG: "C.UTF-8"}) {
+    run.capture --text @cmd
+  }?
+  let rc = captured.status.exit_code() ?? -1
+  Ok(RunResult(rc: rc, stdout: captured.stdout, stderr: captured.stderr))
+}
+
+proc sample_run(
+  ctx: Context,
+  label: Str,
+  case_dir: Path,
+  guest_argv: List[Str],
+  guest_cwd: Str?,
+  timeout_secs: Int,
+  samples_path: Path?,
+  sampler_max_secs: Int,
+) -> Result[Capture, Error] {
+  var cmd: List[Str] = [
+    "python3",
+    "runtime/loader/loader.py",
+    "--runtime-root",
+    ctx.runtime_root,
+    "--case-dir",
+    case_dir.display(),
+    "--timeout",
+    f"{timeout_secs}",
+    "--mode",
+    "nonroot",
+    "--env",
+    "XSH_CODEGEN=llvm",
+    "--env",
+    "XSH_DEV_LINKER=system",
+    "--env",
+    "SSL_CERT_FILE=/etc/ssl/cert.pem",
+  ]
+  let cwd = guest_cwd
+  if cwd != null {
+    cmd += ["--env", f"REPRO_GUEST_CWD={cwd}"]
+  }
+  cmd += ["--"]
+  for arg in guest_argv {
+    cmd += [arg]
+  }
+  let diag = fp"{ctx.out_dir}/diagnostics"
+  diag.mkdir()?
+  let t0 = time.monotonic()?
+  let result = if let samples = samples_path {
+    let sampler_argv: List[Str] = [
+      ctx.sampler.display(),
+      samples.display(),
+      f"{ctx.sample_interval_ms}",
+      f"{sampler_max_secs}",
+    ]
+    let handle = spawn run @sampler_argv ?
+    let got = invoke_loader(cmd, case_dir)?
+    let _ = handle.cancel(signal: "TERM", kill_after: 1s)
+    got
+  } else {
+    invoke_loader(cmd, case_dir)?
+  }
+  let t1 = time.monotonic()?
+  let elapsed_ms = (t1 - t0) / 1000000
+  let timed_out = "guest timed out after" in result.stderr
+  fp"{diag}/{label}.stdout".write(result.stdout)?
+  fp"{diag}/{label}.stderr".write(result.stderr)?
+  fp"{diag}/{label}.cmd".write(list_join(cmd, " ") + "\n")?
+  Ok(Capture(rc: result.rc, stdout: result.stdout, stderr: result.stderr, elapsed_ms: elapsed_ms, timed_out: timed_out))
+}
+
+proc read_events(path: Path) -> Result[List[Outcome], Error] {
+  var outcomes: List[Outcome] = []
+  if !(path.exists()?) {
+    return Ok(outcomes)
+  }
+  let text = path.read_text()?
+  for line in text.lines() {
+    let trimmed = line.trim()
+    continue when trimmed == ""
+    if let Ok(raw) = json.decode(trimmed) {
+      let event = raw.require(EventRecord)?
+      if event.event == "case_finished" {
+        outcomes += [Outcome(id: event.case_id ?? "?", outcome: event.outcome ?? "?")]
+      }
+    }
+  }
+  Ok(outcomes)
+}
+
+proc prepare_guest_case(name: Str, ctx: Context) -> Result[Path, Error] {
+  let case_dir = fp"/tmp/f4-01/repro/{name}/case"
+  case_dir.remove()?
+  fp"{case_dir}/bin".mkdir()?
+  fp"{case_dir}/.home".mkdir()?
+  fp"{case_dir}/.tmp".mkdir()?
+  var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", fp"{case_dir}/bin/repro_shim".display(), "qualification/xsh/repro/repro_shim.c"]
+  run @build
+  let _ = fs.copy_file(ctx.xsht, fp"{case_dir}/bin/xsht", overwrite: true, mode: 0o755)?
+  let _ = fs.copy_file(ctx.xsh, fp"{case_dir}/bin/xsh", overwrite: true, mode: 0o755)?
+  Ok(case_dir)
+}
+
+proc warm_prefix(ctx: Context, case_dir: Path) -> Result[Unit, Error] {
+  var cmd: List[Str] = [
+    "python3",
+    "runtime/loader/loader.py",
+    "--runtime-root",
+    ctx.runtime_root,
+    "--case-dir",
+    case_dir.display(),
+    "--timeout",
+    "60",
+    "--mode",
+    "nonroot",
+    "--",
+    "./bin/repro_shim",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "--version",
+  ]
+  let _ = invoke_loader(cmd, case_dir)?
+  Ok(())
+}
+
+proc build_sampler(ctx_zigcc: Str) -> Result[Path, Error] {
+  let sampler = fp"/tmp/f4-01/repro/host_sampler"
+  sampler.parent().mkdir()?
+  var cmd: List[Str] = ["zig", "cc", "-O2", "-Wall", "-o", sampler.display(), "qualification/xsh/repro/host_sampler.c"]
+  run @cmd
+  Ok(sampler)
+}
+
+proc report(result: ScenarioResult) -> ScenarioResult {
+  let label = if result.passed { "PASS" } else { "FAIL" }
+  print f"[{label}] {result.name}"
+  for assertion in result.assertions {
+    print f"    {assertion}"
+  }
+  result
+}
+
+proc scenario_probe(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = p"/tmp/f4-01/repro/probe/case"
+  case_dir.remove()?
+  fp"{case_dir}/bin".mkdir()?
+  fp"{case_dir}/.home".mkdir()?
+  fp"{case_dir}/.tmp".mkdir()?
+  let bin = fp"{case_dir}/bin/probe_session"
+  var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", bin.display(), "qualification/xsh/repro/probe_session.c"]
+  run @build
+  let diag = fp"{ctx.out_dir}/diagnostics/probe"
+  diag.mkdir()?
+  let out = sample_run(ctx, "probe", case_dir, ["./bin/probe_session"], null, ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
+  var assertions: List[Str] = []
+  assertions += [f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}"]
+  for line in out.stdout.lines() {
+    if "vanished from session listing after" in line {
+      assertions += [line.trim()]
+    }
+  }
+  let failures_lines = [line for line in out.stdout.lines() if "FAIL" in line]
+  assertions += [f"failure lines={failures_lines.len()}"]
+  let passed = out.rc == 0 and !out.timed_out and ("probe_session done: failures=0" in out.stdout)
+  Ok(ScenarioResult(name: "probe", passed: passed, assertions: assertions, rc: out.rc))
+}
+
+proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = prepare_guest_case("iso_orphan", ctx)?
+  let work = p"/tmp/f4-01/repro/iso_orphan/work"
+  work.remove()?
+  fp"{work}/tests".mkdir()?
+  fp"{work}/tests/mixed.xsh".write(MIXED)?
+  fp"{work}/tests/peer.xsh".write(PEER)?
+  let events = fp"{case_dir}/.tmp/events.jsonl"
+  events.remove()?
+  var guest_argv: List[Str] = [
+    "./bin/repro_shim",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "test",
+    "--isolate-files",
+    "--jobs",
+    "1",
+    "--events-jsonl",
+    guest_path(events),
+    "tests/",
+  ]
+  let diag = fp"{ctx.out_dir}/diagnostics/iso_orphan"
+  diag.mkdir()?
+  let out = sample_run(ctx, "iso_orphan", case_dir, guest_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
+  let outcomes = read_events(events)?
+  let observed = list_join([f"{o.id}={o.outcome}" for o in outcomes], ",")
+  let combined = out.stdout + out.stderr
+  let bad_tokens = [
+    "timed out stopping isolated file descendants",
+    "could not verify process-family cleanup",
+    "the file supervisor failed",
+    "the file supervisor could not verify",
+  ]
+  var bad: List[Str] = []
+  for token in bad_tokens {
+    if token in combined {
+      bad += [token]
+    }
+  }
+  var assertions: List[Str] = [
+    f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
+    f"outcomes match frozen oracle: {observed == ISO_ORPHAN_EXPECTED}",
+    f"no supervisor cleanup error: {bad.len() == 0}",
+    f"orphan.pid present: {fp"{work}/orphan.pid".exists()?}",
+  ]
+  if observed != ISO_ORPHAN_EXPECTED {
+    assertions += [f"observed={observed}"]
+  }
+  for token in bad {
+    assertions += [f"forbidden stderr/stdout token: {token}"]
+  }
+  let passed = out.rc == 1 and !out.timed_out and observed == ISO_ORPHAN_EXPECTED and bad.len() == 0
+  Ok(ScenarioResult(name: "iso_orphan", passed: passed, assertions: assertions, rc: out.rc))
+}
+
+proc scenario_iso_ordinary(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = prepare_guest_case("iso_ordinary", ctx)?
+  let work = p"/tmp/f4-01/repro/iso_ordinary/work"
+  work.remove()?
+  fp"{work}/tests".mkdir()?
+  fp"{work}/tests/broken.xsh".write(BROKEN)?
+  fp"{work}/tests/ordinary.xsh".write(ORDINARY)?
+  fp"{work}/tests/peer.xsh".write(PEER)?
+  warm_prefix(ctx, case_dir)?
+  let diag = fp"{ctx.out_dir}/diagnostics/iso_ordinary"
+  diag.mkdir()?
+  let selections: List[Selection] = [
+    Selection(args: [], status: 1),
+    Selection(args: ["tests/ordinary.xsh::"], status: 1),
+    Selection(args: ["_pass", "peer"], status: 0),
+    Selection(args: ["--exact", "tests/ordinary.xsh::b_skip"], status: 0),
+    Selection(args: ["--exact-id", "tests/ordinary.xsh::b_skip"], status: 2),
+    Selection(args: ["--nocapture", "ordinary"], status: 1),
+    Selection(args: ["--fail-fast"], status: 1),
+    Selection(args: ["--fail-fast", "ordinary", "peer"], status: 1),
+    Selection(args: ["--timeout", "none", "peer", "--force-frames"], status: 0),
+  ]
+  let gxsht = guest_path(fp"{case_dir}/bin/xsht")
+  var mismatches: List[Str] = []
+  var index = 0
+  for selection in selections {
+    var base: List[Str] = ["test"]
+    base += selection.args
+    base += ["--jobs", "1"]
+    var ordinary_argv: List[Str] = ["./bin/repro_shim", gxsht]
+    ordinary_argv += base
+    var isolated_argv: List[Str] = ["./bin/repro_shim", gxsht]
+    isolated_argv += base
+    isolated_argv += ["--isolate-files"]
+    let ordinary = sample_run(ctx, f"ordinary-{index}", case_dir, ordinary_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/sampler-ordinary-{index}.txt", 60)?
+    let isolated = sample_run(ctx, f"isolated-{index}", case_dir, isolated_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/sampler-isolated-{index}.txt", 60)?
+    let same = ordinary.rc == isolated.rc and untimed(ordinary.stdout) == untimed(isolated.stdout) and ordinary.stderr == isolated.stderr
+    if !same or ordinary.timed_out or isolated.timed_out {
+      let args_text = list_join(["--jobs", "1"] + selection.args, " ")
+      mismatches += [f"selection {index} ({args_text}) differs"]
+      let dump = f"args: {args_text}\n--- ordinary rc={ordinary.rc} timed_out={ordinary.timed_out}\n{ordinary.stdout}\n--- ordinary stderr\n{ordinary.stderr}\n--- isolated rc={isolated.rc} timed_out={isolated.timed_out}\n{isolated.stdout}\n--- isolated stderr\n{isolated.stderr}\n"
+      fp"{diag}/diff-{index}.txt".write(dump)?
+    }
+    if ordinary.rc != selection.status {
+      mismatches += [f"selection {index} rc={ordinary.rc} expected={selection.status}"]
+    }
+    index += 1
+  }
+  var keep_argv: List[Str] = ["./bin/repro_shim", gxsht, "test", "--isolate-files", "--keep-temp", "e_pass"]
+  let keep = sample_run(ctx, "keep-temp", case_dir, keep_argv, guest_path(work), ctx.timeout_secs, fp"{diag}/sampler-keep-temp.txt", 60)?
+  var assertions: List[Str] = [f"selections matched: {selections.len() - mismatches.len()}/{selections.len()}"]
+  for mismatch in mismatches {
+    assertions += [mismatch]
+  }
+  if keep.rc != 0 or keep.timed_out {
+    assertions += [f"--keep-temp e_pass rc={keep.rc} expected 0"]
+  } else {
+    assertions += ["--keep-temp e_pass rc=0"]
+  }
+  let passed = mismatches.len() == 0 and keep.rc == 0 and !keep.timed_out
+  Ok(ScenarioResult(name: "iso_ordinary", passed: passed, assertions: assertions, rc: 0))
+}
+
+proc scenario_top_timeout(ctx: Context) -> Result[ScenarioResult, Error] {
+  let case_dir = prepare_guest_case("top_timeout", ctx)?
+  let events = fp"{case_dir}/.tmp/events.jsonl"
+  events.remove()?
+  var guest_argv: List[Str] = [
+    "./bin/repro_shim",
+    guest_path(fp"{case_dir}/bin/xsht"),
+    "test",
+    "--jobs",
+    "1",
+    "--timeout",
+    f"{ctx.top_timeout_secs}s",
+    "--events-jsonl",
+    guest_path(events),
+    "--exact-id",
+    TOP_TIMEOUT_ID,
+    "--exact-id",
+    TOP_GUARD_ID,
+  ]
+  let diag = fp"{ctx.out_dir}/diagnostics/top_timeout"
+  diag.mkdir()?
+  let loader_timeout = ctx.top_timeout_secs + 120
+  let out = sample_run(ctx, "top_timeout", case_dir, guest_argv, "/tmp/f4-01/xsh-src", loader_timeout, fp"{diag}/proc-samples.txt", ctx.top_timeout_secs + 60)?
+  let outcomes = read_events(events)?
+  var target_ok = false
+  var guard_ok = false
+  for outcome in outcomes {
+    if outcome.id == TOP_TIMEOUT_ID and outcome.outcome == "timed_out" {
+      target_ok = true
+    }
+    if outcome.id == TOP_GUARD_ID and outcome.outcome == "passed" {
+      guard_ok = true
+    }
+  }
+  let combined = out.stdout + out.stderr
+  let no_abort = !("native test thread remains running after" in combined)
+  let observed = list_join([f"{o.id}={o.outcome}" for o in outcomes], ",")
+  var assertions: List[Str] = [
+    f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
+    f"target outcome timed_out: {target_ok}",
+    f"guard test passed after the timeout: {guard_ok}",
+    f"no cancellation abort: {no_abort}",
+    f"outcomes: {observed}",
+  ]
+  if !no_abort {
+    for line in combined.lines() {
+      if "native test thread remains running" in line {
+        assertions += [f"stderr: {line.trim()}"]
+      }
+    }
+  }
+  let passed = !out.timed_out and target_ok and guard_ok and no_abort
+  Ok(ScenarioResult(name: "top_timeout", passed: passed, assertions: assertions, rc: out.rc))
+}
+
+proc parse_run_args(argv: List[Str]) -> Result[RunPlan] {
+  var runtime_root = env.get_or("RUNTIME_ROOT", "/opt/darling")?
+  var scenarios = env.get_or("SCENARIOS", "probe,iso_orphan,iso_ordinary,top_timeout")?
+  var out_dir = fp".work/tmp/xsht-repro"
+  var zigcc = "toolchain/zigcc"
+  var xsht = "/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsht"
+  var xsh = "/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh"
+  var timeout_secs = 180
+  var top_timeout_secs = 20
+  var sample_interval_ms = 500
+  var i = 0
+  while i < argv.len() {
+    let key = argv[i]
+    if i + 1 >= argv.len() {
+      fail f"missing value for {key}"
+    }
+    let value = argv[i + 1]
+    if key == "--scenarios" {
+      scenarios = value
+    } else if key == "--runtime-root" {
+      runtime_root = value
+    } else if key == "--out-dir" {
+      out_dir = fp"{value}"
+    } else if key == "--zigcc" {
+      zigcc = value
+    } else if key == "--xsht" {
+      xsht = value
+    } else if key == "--xsh" {
+      xsh = value
+    } else if key == "--timeout" {
+      timeout_secs = value.parse_int()?
+    } else if key == "--top-timeout" {
+      top_timeout_secs = value.parse_int()?
+    } else if key == "--sample-interval-ms" {
+      sample_interval_ms = value.parse_int()?
+    } else {
+      fail f"unknown argument {key}"
+    }
+    i += 2
+  }
+  out_dir.mkdir()?
+  let ctx = Context(
+    runtime_root: runtime_root,
+    out_dir: out_dir,
+    zigcc: zigcc,
+    xsht: fp"{xsht}",
+    xsh: fp"{xsh}",
+    sampler: fp"",
+    timeout_secs: timeout_secs,
+    top_timeout_secs: top_timeout_secs,
+    sample_interval_ms: sample_interval_ms,
+  )
+  Ok(RunPlan(ctx: ctx, scenarios: scenarios))
+}
+
+proc run_scenarios(ctx_in: Context, scenarios: List[Str]) -> Result[Unit, Error] {
+  let sampler = build_sampler(ctx_in.zigcc)?
+  let ctx = Context(
+    runtime_root: ctx_in.runtime_root,
+    out_dir: ctx_in.out_dir,
+    zigcc: ctx_in.zigcc,
+    xsht: ctx_in.xsht,
+    xsh: ctx_in.xsh,
+    sampler: sampler,
+    timeout_secs: ctx_in.timeout_secs,
+    top_timeout_secs: ctx_in.top_timeout_secs,
+    sample_interval_ms: ctx_in.sample_interval_ms,
+  )
+  let diag = fp"{ctx.out_dir}/diagnostics"
+  diag.mkdir()?
+  var results: List[ScenarioResult] = []
+  for name in scenarios {
+    let scenario = name.trim()
+    if scenario == "probe" {
+      results += [report(scenario_probe(ctx)?)]
+    } else if scenario == "iso_orphan" {
+      results += [report(scenario_iso_orphan(ctx)?)]
+    } else if scenario == "iso_ordinary" {
+      results += [report(scenario_iso_ordinary(ctx)?)]
+    } else if scenario == "top_timeout" {
+      results += [report(scenario_top_timeout(ctx)?)]
+    } else {
+      fail f"unknown scenario {scenario}"
+    }
+  }
+  fp"{diag}/summary.json".write(json.encode(results)? + "\n")?
+  let failed = [r.name for r in results if !r.passed]
+  print f"reproducer summary: {results.len()} scenarios, failed={list_join(failed, ",")}"
+  Ok(())
+}
+
+proc install_runtime() -> Result[Unit, Error] {
+  let run_id = env.get_or("FORK_RUN_ID", "")?
+  let sha = env.get_or("FORK_SHA", "")?
+  if run_id == "" or sha == "" {
+    print "install-runtime: no fork artifact requested"
+    return Ok(())
+  }
+  let repo = env.get_or("GITHUB_REPOSITORY", "laputa-systems/action-macos-27-emulated")?
+  let dir = p".work/tmp/forkrt"
+  dir.remove()?
+  dir.mkdir()?
+  let artifact = f"darling-runtime-arm64-{sha}"
+  var download: List[Str] = ["gh", "run", "download", run_id, "-R", repo, "-n", artifact, "-D", dir.display()]
+  run @download
+  var checksum: List[Str] = ["sha256sum", "-c", "artifacts.sha256"]
+  cd (dir) {
+    run @checksum
+  }
+  let macho = fp"{dir}/darling-macho.tar.xz"
+  let host = fp"{dir}/darling-host-arm64.tar.xz"
+  var probe_cmd: List[Str] = ["tar", "-tJf", macho.display(), "--"]
+  let first = (run.text @probe_cmd | run head -n 1).trim()
+  let macho_root = if first.starts_with("./libexec/") { "/opt/darling" } else { "/" }
+  var mkdir_cmd: List[Str] = ["sudo", "mkdir", "-p", "/opt/darling"]
+  run @mkdir_cmd
+  var macho_cmd: List[Str] = ["sudo", "tar", "-xJf", macho.display(), "-C", macho_root]
+  run @macho_cmd
+  var host_cmd: List[Str] = ["sudo", "tar", "-xJf", host.display(), "-C", "/"]
+  run @host_cmd
+  let uid = run.text id -u
+  let gid = run.text id -g
+  let owner = f"{uid.trim()}:{gid.trim()}"
+  var chown_cmd: List[Str] = ["sudo", "chown", "-R", owner, "/opt/darling"]
+  run @chown_cmd
+  var chmod_cmd: List[Str] = ["sudo", "chmod", "-R", "a-s", "/opt/darling"]
+  run @chmod_cmd
+  let marker_dir = p"/opt/darling/.macos27"
+  marker_dir.mkdir()?
+  fp"{marker_dir}/fork-runtime.json".write(f"fork_sha={sha}\nfork_run_id={run_id}\n")?
+  print f"install-runtime: installed fork runtime {sha} from run {run_id}"
+  Ok(())
+}
+
+proc setup_host() -> Result[Unit, Error] {
+  var toolchain: List[Str] = ["sh", "toolchain/setup_cross.sh"]
+  run @toolchain
+  var volumes: List[Str] = ["sudo", "mkdir", "-p", "/Volumes"]
+  run @volumes
+  var bridge: List[Str] = ["sudo", "ln", "-sfn", "/", "/Volumes/SystemRoot"]
+  run @bridge
+  p"/tmp/f4-01".mkdir()?
+  Ok(())
+}
+
+proc build_products() -> Result[Unit, Error] {
+  p".work/tmp/prebuild".mkdir()?
+  var build: List[Str] = ["sh", "qualification/xsh/scripts/candidate_run.sh", "build", ".work/tmp/prebuild"]
+  run @build
+  Ok(())
+}
+
+let argv = args
+if argv.len() < 1 {
+  eprint "usage: run_repro.xsh <install-runtime|setup|build|run> [options]"
+  exit 64
+}
+let command = argv[0]
+let rest = argv[1..]
+if command == "install-runtime" {
+  install_runtime()?
+} else if command == "setup" {
+  setup_host()?
+} else if command == "build" {
+  build_products()?
+} else if command == "run" {
+  let plan = parse_run_args(rest)?
+  run_scenarios(plan.ctx, plan.scenarios.split(","))?
+  let summary_path = fp"{plan.ctx.out_dir}/diagnostics/summary.json"
+  let summary = json.read(summary_path)?
+  let results = summary.require(List[ScenarioResult])?
+  let failed = [r for r in results if !r.passed]
+  exit 1 if failed.len() > 0
+} else {
+  eprint f"usage: run_repro.xsh <install-runtime|setup|build|run> [options]; unknown command {command}"
+  exit 64
+}

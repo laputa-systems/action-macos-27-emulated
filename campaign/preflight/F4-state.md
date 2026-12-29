@@ -136,3 +136,12 @@ Main `f5b971ee36a7` (pin move `87b5190`, launchd shim retirement `c30aa49`, pari
   F4-10 promotion executed on the synced candidate `029e442b` (release `runtime-dev-029e442b`,
   default runtime switched). Remaining F4 capability gaps unchanged (xsht cancellation/teardown is
   the top lever; guest cargo/python3, FIFO polling, xshi_parity 6 IDs, hook_release, sync_fresh_home).
+
+## F4-13 xsht cancellation and process-family teardown campaign (lane F4-12)
+
+Plan, mechanism hypothesis, reproducer and executable acceptance:
+`F4-13-xsht-cancellation-campaign.md`. Reproducer: `qualification/xsh/repro/` + workflow
+`f4-xsht-cancel-repro.yml`. Scope: the two `xsh.suite.crate.xsht.v1::integration::cli::isolated_files`
+IDs, the `xsh.suite.scripts.top.v1` early abort after the xsht cancellation hang
+(`native test thread remains running after 6s of cancellation`), and the `scripts.stdlib`
+early aborts.
