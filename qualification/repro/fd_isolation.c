@@ -401,7 +401,12 @@ static void dump_processes(const char *tag) {
         if (read_proc_file(path, sysbuf, sizeof sysbuf) > 0) {
             char *nl = strchr(sysbuf, '\n'); if (nl) *nl = '\0';
         }
-        printf("%s proc pid=%s exe=%s state=%.4s syscall=%.70s\n", tag, de->d_name, buf, statbuf, sysbuf);
+        char cmdbuf[256] = "";
+        snprintf(path, sizeof path, "/proc/%s/cmdline", de->d_name);
+        if (read_proc_file(path, cmdbuf, sizeof cmdbuf) > 0) {
+            for (size_t i = 0; i < strlen(cmdbuf); i++) if (cmdbuf[i] == '\0') cmdbuf[i] = ' ';
+        }
+        printf("%s proc pid=%s exe=%s state=%.4s syscall=%.70s cmd=%.80s\n", tag, de->d_name, buf, statbuf, sysbuf, cmdbuf);
         shown++;
     }
     closedir(pd);
