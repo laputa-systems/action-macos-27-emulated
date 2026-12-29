@@ -824,26 +824,29 @@ proc sigdiag_gdbwatch(ctx: Context, diag: Path) -> Result[GdbwatchResult, Error]
         }
       }
       var script = "set pagination off\nset confirm off\n"
-      script += f"watch *(unsigned long long*){slot}\n"
+      var slot_ok = slot != "" and slot != "0x0" and slot != "0"
+      if slot_ok {
+        script += f"watch *(unsigned long long*){slot}\n"
+      }
       var next = 2
       if sigact != "" and sigact != "0x0" and sigact != "0" {
-        script += f"break *{sigact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SIGACT-ENTRY sig=%lx nsv=%p osv=%p ret=%p handler=%p\\n\", $x0, $x1, $x2, $x30, *(void**)$x1\nbt 12\ncontinue\nend\n"
+        script += f"break *{sigact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SIGACT-ENTRY sig=%lx nsv=%lx osv=%lx ret=%lx handler=%lx\\n\", $x0, $x1, $x2, $x30, *(unsigned long*)$x1\nbt 12\ncontinue\nend\n"
         next += 1
       }
       if sysact != "" and sysact != "0x0" and sysact != "0" {
-        script += f"break *{sysact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SYSACT-ENTRY sig=%lx nsa=%p osa=%p ret=%p handler=%p\\n\", $x0, $x1, $x2, $x30, *(void**)$x1\nbt 12\ncontinue\nend\n"
+        script += f"break *{sysact} if $x1 != 0\ncommands {next}\nsilent\nprintf \"SYSACT-ENTRY sig=%lx nsa=%lx osa=%lx ret=%lx handler=%lx\\n\", $x0, $x1, $x2, $x30, *(unsigned long*)$x1\nbt 12\ncontinue\nend\n"
         next += 1
       }
       script += f"shell echo ready > {ready_path.display()}\n"
       script += "continue\n"
-      script += "printf \"WATCH-HIT pc=%p sp=%p\\n\", $pc, $sp\n"
+      script += "printf \"WATCH-HIT pc=%lx sp=%lx\\n\", $pc, $sp\n"
       script += "bt 16\n"
       script += "info registers x0 x1 x2 x8 x29 x30 sp pc\n"
       script += "x/8i $pc\n"
       script += "x/2gx $x29\n"
       script += "detach\nquit\n"
       script_path.write(script)?
-      var gdb_cmd: List[Str] = ["gdb", "-batch", "-p", hostpid, "-x", script_path.display()]
+      var gdb_cmd: List[Str] = ["sudo", "-n", "gdb", "-batch", "-p", hostpid, "-x", script_path.display()]
       let gdb = spawn run --timeout=40s @gdb_cmd > $gdb_out 2> $gdb_err ?
       var armed = false
       var t2 = 0
@@ -864,6 +867,11 @@ proc sigdiag_gdbwatch(ctx: Context, diag: Path) -> Result[GdbwatchResult, Error]
   let done = "sigdiag gdbwatch survived" in out_text
   let ok = rc == 0 and done
   assertions += [f"mode=gdbwatch rc={rc} done={done} ok={ok}"]
+  for line in out_text.lines() {
+    if "SLOT" in line or "sigdiag gdbwatch" in line {
+      assertions += [f"  out: {line.trim()}"]
+    }
+  }
   for line in read_optional(gdb_log).lines() {
     if "WATCH-HIT" in line or "SIGACT-ENTRY" in line or "SYSACT-ENTRY" in line or "watchpoint" in line or "Breakpoint" in line {
       assertions += [f"  gdb: {line.trim()}"]
