@@ -156,6 +156,8 @@ static ssize_t read_proc_file(const char *path, char *buf, size_t cap) {
     return used;
 }
 
+static void scan_pending_call(pid_t pid, unsigned long long sp);
+
 static void dump_child_state(const char *tag, pid_t pid) {
     char path[128], buf[512];
     snprintf(path, sizeof path, "/proc/%d/stat", (int)pid);
