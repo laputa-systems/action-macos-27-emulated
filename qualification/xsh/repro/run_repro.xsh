@@ -665,6 +665,43 @@ proc scenario_stdlib(ctx: Context) -> Result[ScenarioResult, Error] {
 # SIGPIPE handling in xsht: the first run signals SIGPIPE to itself (a process
 # that ignores it survives); the second runs tests/xsh/process-duplex.xsh, whose
 # write_stdin to a child that closed stdin raises SIGPIPE and must become EPIPE.
+# Runs sigspawn.c in each spawner mode: SIGPIPE is ignored, then writes to a
+# readerless pipe run concurrently with spawns. A mode that dies with SIGPIPE
+# (rc 141) or sees a non-ignored disposition fails.
+proc scenario_sigspawn(ctx: Context) -> Result[ScenarioResult, Error] {
+  let diag = fp"{ctx.out_dir}/diagnostics/sigspawn"
+  diag.mkdir()?
+  var assertions: List[Str] = []
+  var all_ok = true
+  for mode in ["plain", "def", "mask", "both", "fork"] {
+    let case_dir = fp"/tmp/f4-01/repro/sigspawn/{mode}"
+    case_dir.remove()?
+    fp"{case_dir}/bin".mkdir()?
+    fp"{case_dir}/.home".mkdir()?
+    fp"{case_dir}/.tmp".mkdir()?
+    let bin = fp"{case_dir}/bin/sigspawn"
+    var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", bin.display(), "qualification/xsh/repro/sigspawn.c"]
+    run @build
+    let out = sample_run(ctx, f"sigspawn-{mode}", case_dir, ["./bin/sigspawn", mode], null, null, 30, fp"{diag}/{mode}.samples", 40)?
+    fp"{diag}/{mode}.stdout".write(out.stdout)?
+    fp"{diag}/{mode}.stderr".write(out.stderr)?
+    let done = "sigspawn done" in out.stdout
+    let epipe_zero = "epipe=0" in out.stdout
+    let ok = out.rc == 0 and done and !epipe_zero
+    if !ok {
+      all_ok = false
+    }
+    assertions += [f"mode={mode} rc={out.rc} timed_out={out.timed_out} done={done} ok={ok}"]
+    if !ok {
+      for line in out.stdout.lines() {
+        assertions += [f"  {mode}: {line.trim()}"]
+      }
+    }
+  }
+  let passed = all_ok
+  Ok(ScenarioResult(name: "sigspawn", passed: passed, assertions: assertions, rc: 0))
+}
+
 proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
   let diag = fp"{ctx.out_dir}/diagnostics/duplex"
   diag.mkdir()?
@@ -873,6 +910,8 @@ proc run_scenarios(ctx_in: Context, scenarios: List[Str]) -> Result[Unit, Error]
       results += [report(scenario_stdlib(ctx)?)]
     } else if scenario == "duplex" {
       results += [report(scenario_duplex(ctx)?)]
+    } else if scenario == "sigspawn" {
+      results += [report(scenario_sigspawn(ctx)?)]
     } else if scenario == "top_timeout" {
       results += [report(scenario_top_timeout(ctx)?)]
     } else {

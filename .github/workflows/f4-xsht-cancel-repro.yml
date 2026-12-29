@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       scenarios:
-        description: Comma-separated scenarios (probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus,stdlib)
+        description: Comma-separated scenarios (probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus,stdlib,duplex,sigspawn)
         required: false
         default: 'probe,iso_orphan,iso_ordinary,top_timeout,spawn_storm,top_storm,corpus,stdlib'
         type: string
