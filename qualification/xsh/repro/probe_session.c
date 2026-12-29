@@ -298,9 +298,12 @@ int main(void) {
         }
         if (setsid() < 0) {
             printf("child setsid failed errno=%d (%s)\n", errno, strerror(errno));
+            fflush(stdout);
             _exit(2);
         }
-        _exit(run_rounds());
+        int child_rc = run_rounds();
+        fflush(stdout);
+        _exit(child_rc);
     }
     return run_rounds();
 }

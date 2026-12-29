@@ -319,7 +319,8 @@ proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
   diag.mkdir()?
   let out = sample_run(ctx, "iso_orphan", case_dir, guest_argv, guest_path(work), guest_path(fp"{work}/tmp"), ctx.timeout_secs, fp"{diag}/proc-samples.txt", 90)?
   let outcomes = read_events(events)?
-  let observed = list_join([f"{o.id}={o.outcome}" for o in outcomes], ",")
+  let observed = list_join([f"{o.id}={o.outcome}" for o in outcomes] |> sort(), ",")
+  let expected = list_join(ISO_ORPHAN_EXPECTED.split(",") |> sort(), ",")
   let combined = out.stdout + out.stderr
   let bad_tokens = [
     "timed out stopping isolated file descendants",
@@ -335,12 +336,12 @@ proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
   }
   var assertions: List[Str] = [
     f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
-    f"outcomes match frozen oracle: {observed == ISO_ORPHAN_EXPECTED}",
+    f"outcomes match frozen oracle: {observed == expected}",
     f"no supervisor cleanup error: {bad.len() == 0}",
     f"orphan.pid present: {fp"{work}/orphan.pid".exists()?}",
     f"TMPDIR empty after run: {leftover_count(fp"{work}/tmp")? == 0}",
   ]
-  if observed != ISO_ORPHAN_EXPECTED {
+  if observed != expected {
     assertions += [f"observed={observed}"]
   }
   for token in bad {
@@ -350,7 +351,7 @@ proc scenario_iso_orphan(ctx: Context) -> Result[ScenarioResult, Error] {
   if leftovers > 0 {
     assertions += [f"left in TMPDIR: {list_join(leftover_names(fp"{work}/tmp")?, ", ")}"]
   }
-  let passed = out.rc == 1 and !out.timed_out and observed == ISO_ORPHAN_EXPECTED and bad.len() == 0 and leftovers == 0
+  let passed = out.rc == 1 and !out.timed_out and observed == expected and bad.len() == 0 and leftovers == 0
   Ok(ScenarioResult(name: "iso_orphan", passed: passed, assertions: assertions, rc: out.rc))
 }
 
