@@ -408,8 +408,10 @@ proc run_libtest(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Unit,
   var index = 0
   while index < repeat {
     let case_dir = prepare_case(f"fp-{spec.name}-{index}")?
-    let shim = stage_shim(ctx, case_dir)?
-    var guest_argv: List[Str] = [guest_path(fp"{executable}")]
+    let _ = stage_shim(ctx, case_dir)?
+    let staged = fp"{case_dir}/bin/{spec.target}"
+    let _ = fs.copy_file(fp"{executable}", staged, overwrite: true, mode: 0o755)?
+    var guest_argv: List[Str] = ["./bin/f401_shim", guest_path(staged)]
     for arg in spec.args {
       guest_argv += [arg]
     }
