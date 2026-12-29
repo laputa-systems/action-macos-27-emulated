@@ -16,6 +16,8 @@ the two outputs must be identical (`compare.py`). They gate promoting the SIGSTO
 | `spawn_suspended.c` | `POSIX_SPAWN_START_SUSPENDED` stop status (`0x7f`), `SIGCONT`, `PT_ATTACHEXC` to a start-suspended child |
 | `proc_thread_state.c` | `PROC_PIDLISTTHREADS` + `PROC_PIDTHREADINFO.pth_run_state` (sleeping=WAITING, busy=RUNNING, stopped) and `PROC_PIDTBSDINFO.pbi_status` (`SSTOP`) |
 | `mach_exceptions.c` | task exception port receives `EXC_BAD_ACCESS` (`KERN_INVALID_ADDRESS`) with the faulting thread port; `KERN_SUCCESS` reply |
+| `rlimit_data.c` | `getrlimit`/`setrlimit(RLIMIT_DATA)`: EINVAL below the VM map size (the xsh-fuzz 1 GiB set), soft above hard, raising the hard limit (EPERM), invalid resources/EFAULT, accepted limits and `getrlimit`, `mmap` growth bounded with ENOMEM, `sbrk`/`brk`/`malloc`, inheritance across `fork` and `execve` |
+| `rlimit_host_check.c` | guest-only (no oracle; asserted by the workflow): the host's `/proc/self/limits` RLIMIT_DATA is unchanged by guest `setrlimit`, and an externally lowered host limit is visible to the guest and never raised |
 
 Regenerate the oracle on macOS 27.3: `sh qualification/semantics/run_native.sh` (ad-hoc signs
 `ptrace_attach` and `spawn_suspended` with the debugger entitlement, which PT_ATTACH needs on
