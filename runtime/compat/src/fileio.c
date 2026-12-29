@@ -94,7 +94,9 @@ ssize_t write(int fd, const void *buffer, size_t count) {
 
 /* APFS reports the final partial block of a file as data even when it was
    never written. Linux reports it as a hole, so SEEK_DATA answers ENXIO after
-   the last allocated extent and fs.data_ranges drops that extent. */
+   the last allocated extent. Both answers must agree: a range walk that asks
+   SEEK_HOLE from the reported data start must reach the end of the file there,
+   or it sees a zero-length data extent and never advances. */
 off_t lseek(int fd, off_t offset, int whence) {
     compat_lseek_fn real = compat_real_lseek();
     if (real == NULL) {
@@ -102,16 +104,21 @@ off_t lseek(int fd, off_t offset, int whence) {
         return (off_t)-1;
     }
     off_t result = real(fd, offset, whence);
-    if (whence == SEEK_DATA && result == (off_t)-1 && errno == ENXIO && offset >= 0) {
+    if ((whence == SEEK_DATA || whence == SEEK_HOLE) && offset >= 0) {
         int saved = errno;
         struct stat status;
         if (fstat(fd, &status) == 0 && S_ISREG(status.st_mode) && status.st_size > 0 &&
             offset < status.st_size && status.st_size % 4096 != 0) {
             off_t tail = status.st_size - (status.st_size % 4096);
-            off_t candidate = offset > tail ? offset : tail;
-            if (candidate < status.st_size) {
+            if (whence == SEEK_DATA && result == (off_t)-1 && errno == ENXIO) {
+                off_t candidate = offset > tail ? offset : tail;
+                if (candidate < status.st_size) {
+                    errno = 0;
+                    return candidate;
+                }
+            } else if (whence == SEEK_HOLE && result >= tail && result < status.st_size) {
                 errno = 0;
-                return candidate;
+                return status.st_size;
             }
         }
         errno = saved;
