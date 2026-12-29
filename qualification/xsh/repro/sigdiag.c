@@ -46,7 +46,7 @@ static uint64_t sys_sigaction_addr = 0;
 static int slot_found = 0;
 
 #define LINUX_SIGPIPE 13
-#define HANDOFF_DIR "/Volumes/SystemRoot/tmp/f4-01/repro/sigdiag/gdbwatch"
+#define HANDOFF_DIR "/Volumes/SystemRoot/tmp/f4-01/repro/sigdiag/gdbwatch-hs"
 
 static uint64_t rd64(uint64_t addr) { return *(volatile uint64_t *)(uintptr_t)addr; }
 
