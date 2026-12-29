@@ -287,3 +287,46 @@ Main `20f77ded518e7494a35f3428aa5b8686ab2139ce`; fork inputs `fork_runtime_run_i
 `fork_runtime_sha=6bbcd64440069c75fcbb48fb8492733755bd6fe1` (combined-v3 = xnu `2d072333` with the
 `/proc/self/maps` hex fix + FIFO poll fix + `darling-dyld 426d5164`; build run 52556349166
 succeeded). Its exact-ID counts are appended here when the matrix settles.
+
+## v3 acceptance matrix 52562302086 and the FIFO poll regression (2026-12-29 ~17:00–18:15Z)
+
+`f4-qualify` run **52562302086** on main `20f77de`, fork_runtime `52556349166` / `6bbcd64439`
+(combined: d2607f7e + F4-15 FIFO poll 7cfcd718 + F4-17 RLIMIT 2d072333 + dyld pin 426d5164),
+both runners. Aggregate gates: fail (as expected — remaining gaps); baseline sweeps: success
+both. 26.04 = 23 pass_suite / 10 incorrect; 24.04 = 24 pass_suite / 9 incorrect.
+
+**Regression found: `xsh.suite.crate.oxish-client.v1` 121 passed / 3 failed on BOTH runners**
+(was 124/0 on 26.04 and 123/1 on 24.04 in the default matrix 52506803414):
+`hostile::an_output_file_that_stops_draining_does_not_defeat_the_command_deadline`,
+`hostile::data_past_the_two_mib_window_is_refused_and_a_held_window_is_not_returned`,
+`hostile::server_requests_are_answered_while_an_output_file_is_not_draining` — panics
+`Io(Os { code: 35, kind: WouldBlock })`, `exec: Submitted { detail: "Broken pipe (os error 32)" }`,
+`the client did not return within 10s`. Root cause: `poll_fifo_fixup()` in the F4-15 FIFO poll
+fix (`darling-xnu 7cfcd718`) forced `POLLOUT` on every named FIFO whenever `POLLOUT` was
+requested, including a buffer-full write end, so the client's back-pressure logic believed a
+full FIFO was writable. Native macOS 27.3 oracle (updated `qualification/repro/fifo_poll.c`, 22
+checks) shows Darwin's FIFO poll is purely the shared buffer state on either end: `POLLIN` iff
+data is buffered, `POLLOUT` iff the buffer has room, never `POLLHUP`/`POLLERR` (a buffer-full write
+end whose readers closed is `OUT=0`); anonymous pipes keep Linux bits.
+Narrowed fix `darling-xnu 977c034b` (on `4be89a63a292`, F4-16 fd isolation untouched): clear
+`POLLHUP`/`POLLERR` on named FIFOs, keep the kernel's own-direction bits exactly (a full write
+end is not `POLLOUT`), add the other direction only per the oracle (read end `POLLOUT` while
+`FIONREAD < F_GETPIPE_SZ`, write end `POLLIN` while `FIONREAD > 0`), recompute the ready count.
+Pinned in `darling a61117845bf5` (build 52579037499); plus F4-16's poll negative-slot fix
+(`fd >= DARLING_INTERNAL_FD_BASE` signed comparison so `fd=-1` ignored slots stay untouched;
+xnu `955646e0`) in `darling a0ed861620b0` (build 52580872159) — the fork master candidate.
+
+Other v3 results vs the default matrix 52506803414 (same fork-fix set via incremental artifact):
+`xsh.suite.crate.xsht.v1` 641/0/3 both; `scripts.top` aborted early both runners (26.04 2515
+passed / 2723 not_executed; 24.04 3002 / 2230) with `xsht: native test thread remains running
+after 6s of cancellation` — the upstream XSH-740 `sigwait` race in the pinned corpus
+(`cbfcff17`), not an env gap; `scripts.stdlib` 24.04 complete 1363/20, 26.04 aborted 1092/278;
+`xsh.suite.crate.xsh.v1` 24.04 3734/4 (no longer hangs — F4-17 hex fix), 26.04 3736/2;
+`xsh-fuzz` pass_suite both; `xshi_parity` 372/5 (26.04) / 371/6 (24.04); `integration` 26.04
+341/1 (`signal_storm_handled_signal_leaves_cleanup_and_hook_waits_running` timing flake), 24.04
+341/1 (`signal_storm_leaves_no_orphans…` flake). Env IDs in `integration` all pass.
+XSH-740 probe on the upstream fix branch `fix/stdin-pump-starvation` (run 52571346080,
+`xsh_src_ref`, both runners, `top_scalar_load`/`top_rotating_load` ×3): the fix reduces the
+failure rate (baseline 50–100 % of attempts → 1/12 lanes per probe per runner) but does not
+eliminate a residual timeout on `scalar-routes-live-contexts` (and once a 10-min
+`binding-publication-matrix` timeout); reported to the XSH captain with artifacts.
