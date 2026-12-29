@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <dlfcn.h>
 
 extern char **environ;
 
@@ -20,6 +21,7 @@ static const char *mode = "nowrite";
 static volatile int stop_spawn = 0;
 static volatile int spawns_done = 0;
 static volatile int watcher_stop = 0;
+static volatile unsigned long probe_var = 0;
 static int spipe[2] = { -1, -1 };
 
 static const char *disposition(void) {
@@ -28,6 +30,10 @@ static const char *disposition(void) {
     if (sa.sa_handler == SIG_IGN) return "ignore";
     if (sa.sa_handler == SIG_DFL) return "default";
     return "handler";
+}
+
+static void **sig_handlers_ptr(void) {
+    return (void **)dlsym(RTLD_DEFAULT, "sig_handlers");
 }
 
 static void read_status(char *out, size_t outlen) {
@@ -57,7 +63,9 @@ static void read_status(char *out, size_t outlen) {
         }
     }
     fclose(f);
-    snprintf(out, outlen, "disp=%s Pnd=%s Shd=%s Blk=%s Ign=%s Cgt=%s", disposition(), pnd, shd, blk, ign, cgt);
+    void **sigh = sig_handlers_ptr();
+    snprintf(out, outlen, "disp=%s gh=%p Pnd=%s Shd=%s Blk=%s Ign=%s Cgt=%s", disposition(),
+        sigh ? sigh[13] : NULL, pnd, shd, blk, ign, cgt);
 }
 
 static void report(const char *tag) {
@@ -120,6 +128,8 @@ int main(int argc, char **argv) {
     printf("sigdiag start mode=%s pid=%d\n", mode, (int)getpid());
     fflush(stdout);
     report("start");
+    fprintf(stderr, "SYM sig_handlers=%p\n", (void *)sig_handlers_ptr());
+    fflush(stderr);
     if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
         perror("signal");
         return 80;
@@ -135,6 +145,69 @@ int main(int argc, char **argv) {
     if (pthread_create(&watch_thread, NULL, watcher, NULL) != 0) {
         perror("pthread_create watcher");
         return 82;
+    }
+
+    if (strcmp(mode, "cow") == 0) {
+        pid_t pid = fork();
+        if (pid == 0) {
+            usleep(50000);
+            probe_var = 0x1234;
+            void **sigh = sig_handlers_ptr();
+            if (sigh) sigh[13] = NULL;
+            usleep(150000);
+            _exit(0);
+        }
+        unsigned long seen_var = 0;
+        void **sigh = sig_handlers_ptr();
+        void *seen_gh = sigh ? sigh[13] : NULL;
+        for (int i = 0; i < 300; i++) {
+            if (probe_var != seen_var) {
+                seen_var = probe_var;
+                fprintf(stderr, "COW-CHANGE i=%d probe_var=%lx\n", i, seen_var);
+                fflush(stderr);
+            }
+            if (sigh) {
+                void *gh = sigh[13];
+                if (gh != seen_gh) {
+                    seen_gh = gh;
+                    fprintf(stderr, "COW-CHANGE i=%d sig_handlers13=%p disp=%s\n", i, gh, disposition());
+                    fflush(stderr);
+                }
+            }
+            usleep(1000);
+        }
+        int st = 0;
+        waitpid(pid, &st, 0);
+        printf("sigdiag cow survived probe_var=%lx gh=%p disp=%s\n", probe_var, sigh ? sigh[13] : NULL, disposition());
+        fflush(stdout);
+        return 0;
+    }
+
+    if (strcmp(mode, "directwatch") == 0) {
+        posix_spawnattr_t attr;
+        sigset_t onlypipe;
+        sigemptyset(&onlypipe);
+        sigaddset(&onlypipe, SIGPIPE);
+        posix_spawnattr_init(&attr);
+        posix_spawnattr_setsigdefault(&attr, &onlypipe);
+        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF);
+        pid_t pid = 0;
+        char *argv[] = { "sh", "-c", "exec 0<&-; exit 0", NULL };
+        fprintf(stderr, "SPAWN-BEGIN\n");
+        fflush(stderr);
+        int rc = posix_spawn(&pid, "/bin/sh", NULL, &attr, argv, environ);
+        posix_spawnattr_destroy(&attr);
+        fprintf(stderr, "SPAWN-RETURNED rc=%d pid=%d\n", rc, (int)pid);
+        fflush(stderr);
+        if (rc == 0 && pid > 0) {
+            int st = 0;
+            while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
+        }
+        usleep(50000);
+        watcher_stop = 1;
+        printf("sigdiag directwatch survived rc=%d\n", rc);
+        fflush(stdout);
+        return 0;
     }
 
     if (strcmp(mode, "nowrite") == 0) {
