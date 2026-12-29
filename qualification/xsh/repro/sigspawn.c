@@ -1,0 +1,97 @@
+/* SIGPIPE disposition under concurrent posix_spawn, as xsh does it:
+ * signal(SIGPIPE, SIG_IGN), then one thread spawns children through Darling's
+ * libc posix_spawn (POSIX_SPAWN_SETSIGDEF with SIGPIPE, SETSIGMASK,
+ * CLOEXEC_DEFAULT) while the main thread writes to a pipe with no reader.
+ * The write must return EPIPE; the process must survive and SIGPIPE must stay
+ * ignored in sigaction. Prints a summary line. */
+#include <errno.h>
+#include <pthread.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char **environ;
+
+static volatile int stop_spawn = 0;
+static int spipe[2] = { -1, -1 };
+
+static const char *disposition(void) {
+    struct sigaction sa;
+    if (sigaction(SIGPIPE, NULL, &sa) != 0) return "error";
+    if (sa.sa_handler == SIG_IGN) return "ignore";
+    if (sa.sa_handler == SIG_DFL) return "default";
+    return "handler";
+}
+
+static void *spawner(void *unused) {
+    (void)unused;
+    posix_spawnattr_t attr;
+    sigset_t defaults, mask;
+    sigemptyset(&defaults);
+    for (int s = 1; s < 32; s++) {
+        sigaddset(&defaults, s);
+    }
+    sigemptyset(&mask);
+    for (int i = 0; i < 60 && !stop_spawn; i++) {
+        posix_spawnattr_init(&attr);
+        posix_spawnattr_setsigdefault(&attr, &defaults);
+        posix_spawnattr_setsigmask(&attr, &mask);
+        posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK);
+        pid_t pid = 0;
+        char *argv[] = { "sh", "-c", "exec 0<&-; exit 0", NULL };
+        int rc = posix_spawn(&pid, "/bin/sh", NULL, &attr, argv, environ);
+        posix_spawnattr_destroy(&attr);
+        if (rc == 0 && pid > 0) {
+            int status = 0;
+            while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+        }
+    }
+    return NULL;
+}
+
+int main(void) {
+    printf("sigspawn start pid=%d disposition=%s\n", (int)getpid(), disposition());
+    fflush(stdout);
+    if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) {
+        perror("signal");
+        return 80;
+    }
+    printf("after signal(SIG_IGN): disposition=%s\n", disposition());
+    fflush(stdout);
+    if (pipe(spipe) != 0) {
+        perror("pipe");
+        return 81;
+    }
+    close(spipe[0]);
+    pthread_t th;
+    if (pthread_create(&th, NULL, spawner, NULL) != 0) {
+        perror("pthread_create");
+        return 82;
+    }
+    int epipe = 0, other = 0, unexpected_disposition = 0;
+    const char *first_other = "";
+    for (int i = 0; i < 4000; i++) {
+        if (strcmp(disposition(), "ignore") != 0) {
+            unexpected_disposition++;
+        }
+        ssize_t n = write(spipe[1], "x", 1);
+        if (n < 0 && errno == EPIPE) {
+            epipe++;
+        } else {
+            other++;
+            if (first_other[0] == '\0') first_other = n < 0 ? strerror(errno) : "wrote";
+        }
+        if (i % 200 == 0) sched_yield();
+    }
+    stop_spawn = 1;
+    pthread_join(th, NULL);
+    close(spipe[1]);
+    printf("sigspawn done epipe=%d other=%d unexpected_disposition=%d first_other=%s disposition=%s\n",
+           epipe, other, unexpected_disposition, first_other, disposition());
+    fflush(stdout);
+    return (other == 0 && unexpected_disposition == 0) ? 0 : 1;
+}
