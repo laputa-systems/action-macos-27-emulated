@@ -9,13 +9,14 @@ Owner constraints applied here (from `campaign/preflight/owner-decisions.md`):
 - No Apple proprietary content (firmware/IPSW, Xcode, SDK/sysroot, system libraries, shared caches) and
   no owngoal code/assets are ingested, cached or depended on. The Apple/iDroid path stays blocked.
 - Darling is the default redistributable candidate. The pinned backend is the owner fork
-  `laputa-systems/darling@9b3855cdec3f61121a343eafec53af89f92c960a` (upstream base
-  `20a5aba22f89`; release `runtime-dev-9b3855c`); `darlinghq/darling` remains an approved backend
+  `laputa-systems/darling@029e442b739fd565e9cfc282db81653b79b59c5c` (upstream base
+  `20a5aba22f89`; release `runtime-dev-029e442b`); `darlinghq/darling` remains an approved backend
   repository (the F0 donor pin was `darlinghq/darling@bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0`).
-  License is GPL-3.0; F1 dev trials run under corresponding-source/notice compliance (ship
-  `LICENSE` and `THIRD-PARTY-NOTICES`, source offer for Darling and its submodules). No
-  redistribution or license-closure claim is made until legal review completes
-  (`backend.license.redistribution_claim: false`, `legal_review: "open"`).
+  License is GPL-3.0; runtime releases ship the corresponding-source/notice bundle (`LICENSE`,
+  `THIRD-PARTY-NOTICES.md`, `SOURCE-MANIFEST.tsv`, `SOURCE-OFFER.md`, `PROVENANCE.json`, the
+  source archive). The owner approved the formal license sign-off on 2026-12-29T03:55Z
+  (`backend.license.legal_review: "approved"`, `legal_review_decision`, `redistribution_claim: true`;
+  `legal_review` may be `open` (claim false) or `approved` (claim true, decision recorded)).
 - Oracle epoch stays `darwin27.3-26C62`. Oracle page size 16384 and the 4096 Linux host page are a
   required comparison, never normalized. Darling identity divergences (26.4/25E246/25.4.0/4096, Swift
   major 26) remain visible open gaps in `target.identity_divergences_open`.
@@ -96,20 +97,20 @@ Digest rules (canonical JSON: UTF-8, sorted keys, separators `,` and `:`, `ensur
   `oracle_epoch`, `arch`, `page_size`, `os_product_version`, `os_build_version` must match
   `target.oracle_identity.must_match`.
 
-Built state (the pinned fork build `runtime-dev-9b3855c`, commit
-`9b3855cdec3f61121a343eafec53af89f92c960a`):
+Built state (the pinned fork build `runtime-dev-029e442b`, commit
+`029e442b739fd565e9cfc282db81653b79b59c5c`):
 
 - `runtime.artifacts`: `darling-macos-side-image`, `darling-host-arm64` and
   `darling-license-notices` are `status: "built"` with real `size_bytes`+`sha256` and immutable
-  coordinates under `https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/`.
+  coordinates under `https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/`.
   `runtime.build_status` is `built`.
 - `runtime.toolchain` and `runtime.sdk_sysroot` are `built` with their recorded identity and
   digest (`sdk_sysroot.kind: "darling-macos-side-image"`, `apple_sdk: false`).
 - `runtime_digest.status` is `built` with `value` equal to the computed definition digest.
 - The only remaining pending field is `runtime.execution_modes.selected` with
   `status: "pending_launcher_selection"`.
-- `backend.license.legal_review` stays `open` until the owner signs off; the manifest status is
-  about artifact identity completeness, not legal approval.
+- `backend.license.legal_review` is `approved` (owner sign-off 2026-12-29T03:55Z, recorded in
+  `legal_review_decision`); `open` was the pre-sign-off state.
 
 Honest pending fields (validated only under an explicit pending marker, still the rule for any
 artifact/toolchain/SDK identity that is not built):
@@ -249,7 +250,7 @@ No `macos27` launcher CLI (`run`, `shell`), no Mach-O loader/dylib/TLS/signal ha
 build or pinned artifact production, no runtime download/verified acquisition/cache, no
 namespace/sandbox/workspace/env implementation, no composite `action.yml`, no evaluator/baseline/case
 ledger changes, no profile qualification claims, no Apple/owngoal content. The artifact/toolchain/SDK identities
-are built for `runtime-dev-9b3855c` (see above); `runtime.execution_modes.selected` remains
+are built for `runtime-dev-029e442b` (see above); `runtime.execution_modes.selected` remains
 pending until the launcher selects a mode.
 
 ## Design deviation note: Python 3 stdlib only

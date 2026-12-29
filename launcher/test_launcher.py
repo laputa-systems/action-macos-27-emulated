@@ -33,7 +33,7 @@ log() {
   printf '%s\t%s\t%s\n' "$1" "$$" "$PPID" >> "$LOG"
 }
 if [ "${1:-}" = "--version" ]; then
-  printf '%s\n' '{"schema":1,"darling":{"branch":"master","commit":"9b3855c","install_prefix":"'"$ROOT"'","setuid":false},"mode":{"selected":"nonroot","reason":"DARLING_NONROOT","privilege":"unprivileged"}}'
+  printf '%s\n' '{"schema":1,"darling":{"branch":"master","commit":"029e442b","install_prefix":"'"$ROOT"'","setuid":false},"mode":{"selected":"nonroot","reason":"DARLING_NONROOT","privilege":"unprivileged"}}'
   exit 0
 fi
 if [ "${1:-}" = "prefix" ] && [ "${2:-}" = "create" ]; then
@@ -647,12 +647,12 @@ class LauncherContractTests(unittest.TestCase):
             self.assertIn("\n  {}:\n".format(name), "\n" + outputs_section + "\n", name)
             self.assertIn("steps.outputs.outputs.{}".format(name), outputs_section)
         for token in (
-            "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-macho.tar.xz",
-            "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-host-arm64.tar.xz",
-            "391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b",
-            "d222e1697438f240eb584e04d7d1f8d9be6c375276443fd54d07a9874cb4d0ac",
-            "'171295776'",
-            "'5253632'",
+            "https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-macho.tar.xz",
+            "https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-host-arm64.tar.xz",
+            "e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41",
+            "cc5f6158f5f128ff040db14fe3c6a99578e9e4f0a671d7bf2e5c1ec9f227c7ad",
+            "'171345968'",
+            "'5344492'",
             "pinned-fork-release",
             "launcher/action_host_check.py",
             "launcher/action_install_runtime.py",
@@ -676,7 +676,7 @@ class LauncherContractTests(unittest.TestCase):
             self.assertIn(token, install_text)
         with open(os.path.join(HERE, "action_provenance.py"), "r", encoding="utf-8") as handle:
             provenance_text = handle.read()
-        for token in ("source_pinned", "9b3855cdec3f61121a343eafec53af89f92c960a", "pinned-fork-release", "sudo"):
+        for token in ("source_pinned", "029e442b739fd565e9cfc282db81653b79b59c5c", "pinned-fork-release", "sudo"):
             self.assertIn(token, provenance_text)
         with open(os.path.join(HERE, "action_doctor.py"), "r", encoding="utf-8") as handle:
             doctor_text = handle.read()
@@ -770,7 +770,7 @@ class LauncherContractTests(unittest.TestCase):
         with open(os.path.join(runtime_root, ".macos27", "runtime-provenance.json"), "r", encoding="utf-8") as handle:
             marker = json.load(handle)
         self.assertEqual(marker["marker"], "source_pinned")
-        self.assertEqual(marker["commit"], "9b3855cdec3f61121a343eafec53af89f92c960a")
+        self.assertEqual(marker["commit"], "029e442b739fd565e9cfc282db81653b79b59c5c")
         self.assertTrue(marker["source_pinned"])
         self.assertEqual(len(marker["archives"]), 2)
         self.assertEqual(marker["install_mode"], "nonroot")

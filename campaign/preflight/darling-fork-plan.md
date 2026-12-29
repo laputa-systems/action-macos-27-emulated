@@ -422,3 +422,22 @@ reported (26.04 `rust-integration` timed out in the suite-runner, see below).
   `unix_connect_stream_full_backlog_is_refused_at_once` consumed the budget earlier, leaving
   247 passed / 6 failed / 89 missing (nightly 332/9+1 and fork matrix 330/11+1 all end `rc 124`
   at the same hanging test) — not a regression.
+
+## F4-10 pin move: pinned release `runtime-dev-029e442b` (2026-12-29, owner license sign-off)
+
+Owner approved the formal license sign-off 2026-12-29T03:55Z. Synchronized candidate
+`laputa-systems/darling` `029e442b739fd565e9cfc282db81653b79b59c5c` (xnu `caa1317a` = upstream
+`d8aa7d96` + kept AF_UNIX backlog/`waitid`/`proc_info` patches; darlingserver `f407c5b4` =
+upstream `c7f8f017` + `proc_thread_info` Linux thread id lookup; our SIGSTOP/ptrace patches
+dropped as superseded by upstream `54793fc`/`d9755f6`), full clean build run 52414321228.
+Published as prerelease `runtime-dev-029e442b` with `darling-macho.tar.xz`
+(171,345,968 B, sha256 `e886e95d…`), `darling-host-arm64.tar.xz` (5,344,492 B, sha256
+`cc5f6158…`), `darling-license-notices-029e442b.tar.xz` (68,412 B, sha256 `e8369540…`) and
+`darling-source-029e442b.tar.gz` (24,320,494 B, sha256 `5ff972ae…`) plus manifests/sidecars.
+Action default runtime switched to this release (`action.yml`, `launcher/action_provenance.py`
+`PINNED_RELEASE`, manifest `backend.commit`, `campaign/references.tsv`); tests 28 manifest +
+17 launcher pass; manifest validates (`manifest_digest` `sha256:15ca8349…`).
+Qualification on the synced candidate: `f4-qualify` run 52422279555 (both runners; aggregate
+fail — known gaps; baseline sweeps pass); semantics gate 52410077311; incremental integration
+run 52410087035 339/3. Default-action end-to-end matrix on the new default: dispatched after
+this merge (`f4-qualify` without `fork_runtime_run_id`).

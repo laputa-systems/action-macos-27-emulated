@@ -1,6 +1,6 @@
 {
   "backend": {
-    "commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+    "commit": "029e442b739fd565e9cfc282db81653b79b59c5c",
     "execution": {
       "default_unprivileged": true,
       "host_toolchain_deletion": false,
@@ -13,12 +13,13 @@
     },
     "kind": "redistributable_open_runtime_candidate",
     "license": {
-      "dev_trial_compliance": "F1 development trials may proceed under GPL-3.0 corresponding-source and notice obligations (ship LICENSE and THIRD-PARTY-NOTICES, source offer for Darling and its submodules); no redistribution or license-closure claim until legal review completes.",
-      "family": "GPL-3.0 family; APSL-1.1/2.0 files and submodules in tree, legal closure open",
-      "legal_review": "open",
-      "redistribution_claim": false,
+      "dev_trial_compliance": "Formal license sign-off approved by the owner 2026-12-29T03:55Z; runtime releases ship LICENSE, THIRD-PARTY-NOTICES and the corresponding-source bundle (notices bundle, SOURCE-MANIFEST, SOURCE-OFFER, PROVENANCE, source archive).",
+      "family": "GPL-3.0 family; APSL-1.1/2.0 files and submodules in tree, legal review approved 2026-12-29",
+      "legal_review": "approved",
+      "legal_review_decision": "Owner approval of the formal license sign-off, 2026-12-29T03:55Z (Chief of Staff relay, owner directive)",
+      "redistribution_claim": true,
       "source_notice_blobs": {
-        ".gitmodules": "30dd5b39c817bcfecb2f039193bfe1fb66ea5a58",
+        ".gitmodules": "239284c522213e28962f7bc08450ec39a54d4d13",
         "LICENSE": "94a9ed024d3859793618152ea559a168bbcbb5e2",
         "THIRD-PARTY-NOTICES.md": "8710c71d1d497fae730e52f0a3644a0e0a55fb92"
       },
@@ -134,7 +135,7 @@
       "require_unprivileged_userns": false
     }
   },
-  "manifest_digest": "sha256:b6bb7eeb32cca401a9ed3fee80d05f6a8c1b8ac984224633496d69f8b761a4da",
+  "manifest_digest": "sha256:15ca8349c61633bb6588161438b779b3c2045483922292cd057487361b11ffe7",
   "manifest_version": 1,
   "runtime": {
     "artifacts": [
@@ -142,42 +143,42 @@
         "name": "darling-macos-side-image",
         "path": null,
         "retrieval": {
-          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-macho.tar.xz",
+          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-macho.tar.xz",
           "immutable": true,
           "status": "immutable"
         },
-        "role": "Darling macOS-side root image for guest execution (the fork-built darling-macho.tar.xz release asset runtime-dev-9b3855c)",
-        "sha256": "391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b",
-        "size_bytes": 171295776,
-        "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+        "role": "Darling macOS-side root image for guest execution (the fork-built darling-macho.tar.xz release asset runtime-dev-029e442b)",
+        "sha256": "e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41",
+        "size_bytes": 171345968,
+        "source_commit": "029e442b739fd565e9cfc282db81653b79b59c5c",
         "status": "built"
       },
       {
         "name": "darling-host-arm64",
         "path": null,
         "retrieval": {
-          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-host-arm64.tar.xz",
+          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-host-arm64.tar.xz",
           "immutable": true,
           "status": "immutable"
         },
-        "role": "Darling host-side ARM64 tools and loader archive (the fork-built darling-host-arm64.tar.xz release asset runtime-dev-9b3855c)",
-        "sha256": "d222e1697438f240eb584e04d7d1f8d9be6c375276443fd54d07a9874cb4d0ac",
-        "size_bytes": 5253632,
-        "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+        "role": "Darling host-side ARM64 tools and loader archive (the fork-built darling-host-arm64.tar.xz release asset runtime-dev-029e442b)",
+        "sha256": "cc5f6158f5f128ff040db14fe3c6a99578e9e4f0a671d7bf2e5c1ec9f227c7ad",
+        "size_bytes": 5344492,
+        "source_commit": "029e442b739fd565e9cfc282db81653b79b59c5c",
         "status": "built"
       },
       {
         "name": "darling-license-notices",
         "path": null,
         "retrieval": {
-          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-9b3855c/darling-license-notices-9b3855c.tar.xz",
+          "coordinate": "https://github.com/laputa-systems/darling/releases/download/runtime-dev-029e442b/darling-license-notices-029e442b.tar.xz",
           "immutable": true,
           "status": "immutable"
         },
-        "role": "LICENSE and THIRD-PARTY-NOTICES bundle for GPL corresponding-source and notice compliance (darling-license-notices-9b3855c.tar.xz release asset: notices, per-submodule licence files, SOURCE-MANIFEST.tsv, SOURCE-OFFER.md, PROVENANCE.json)",
-        "sha256": "0575bf283d16b5e1043b037d5d67b58cfbbb8cc740fc392b6541180889df8245",
-        "size_bytes": 68140,
-        "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+        "role": "LICENSE and THIRD-PARTY-NOTICES bundle for GPL corresponding-source and notice compliance (darling-license-notices-029e442b.tar.xz release asset: notices, per-submodule licence files, SOURCE-MANIFEST.tsv, SOURCE-OFFER.md, PROVENANCE.json)",
+        "sha256": "e8369540eb5e447e7bd3d6c4d2e5eac7865fb77ea5d79054e8ad5f7a01f14d94",
+        "size_bytes": 68412,
+        "source_commit": "029e442b739fd565e9cfc282db81653b79b59c5c",
         "status": "built"
       }
     ],
@@ -196,17 +197,17 @@
     },
     "sdk_sysroot": {
       "apple_sdk": false,
-      "digest": "sha256:391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b",
+      "digest": "sha256:e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41",
       "identity": {
         "archive": "darling-macho.tar.xz",
         "kind": "darling-macos-side-image",
-        "release": "runtime-dev-9b3855c",
-        "sha256": "391b371680b122dad723a9cc65e7d7a218f2cef64acdf5c45739e317998bc78b"
+        "release": "runtime-dev-029e442b",
+        "sha256": "e886e95d06bfeaeb6b29c2e8a1f52a31a468d3ef4c10b20508b23d63d8403b41"
       },
       "kind": "darling-macos-side-image",
       "note": "SDK/sysroot identity is the Darling macOS-side image built from the pinned open source tree; it is never an Apple SDK/sysroot; digest recorded when built.",
       "path": null,
-      "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+      "source_commit": "029e442b739fd565e9cfc282db81653b79b59c5c",
       "status": "built"
     },
     "toolchain": {
@@ -249,8 +250,8 @@
         "tools_lock": ".github/tools.lock.json",
         "tools_lock_sha256": "e6e1edbce45402ea8f081b8ae6c6d00626c8f2485180ec62015428ddfe1bcdaa"
       },
-      "note": "Toolchain identity and digest used to build the pinned artifacts (fork-runtime-build.yml run 52221344775 on ubuntu-26.04-arm); digest is sha256 over canonical JSON of the identity statement.",
-      "source_commit": "9b3855cdec3f61121a343eafec53af89f92c960a",
+      "note": "Toolchain identity and digest used to build the pinned artifacts (fork-runtime-build.yml run 52414321228 on ubuntu-26.04-arm); digest is sha256 over canonical JSON of the identity statement.",
+      "source_commit": "029e442b739fd565e9cfc282db81653b79b59c5c",
       "source_repository": "laputa-systems/darling",
       "status": "built"
     },
@@ -278,11 +279,11 @@
   },
   "runtime_digest": {
     "algorithm": "sha256",
-    "definition_digest": "sha256:9a712cc983e1d5a6fb8137a7db63574d899bbe538b36d3162a87d9aee6673084",
+    "definition_digest": "sha256:fb9c2b1bc53067e14480833fb4a21e97ca48d4f565d0b9f786fb1cf35faff107",
     "digest_rule": "sha256 over canonical JSON (UTF-8, sorted keys, separators ',' and ':', ensure_ascii) of {backend, target, runtime}; value is null while status is pending_build and must equal definition_digest once every artifact, toolchain and sdk_sysroot is built with recorded hashes",
     "pending_marker": "pending_build",
     "status": "built",
-    "value": "sha256:9a712cc983e1d5a6fb8137a7db63574d899bbe538b36d3162a87d9aee6673084"
+    "value": "sha256:fb9c2b1bc53067e14480833fb4a21e97ca48d4f565d0b9f786fb1cf35faff107"
   },
   "schema": "action-macos-27.runtime-manifest.v1",
   "target": {

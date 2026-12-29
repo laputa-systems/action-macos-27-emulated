@@ -131,5 +131,8 @@ Main `f5b971ee36a7` (pin move `87b5190`, launchd shim retirement `c30aa49`, pari
   both runners (was `incorrect` on nightly: the fork runtime's per-user launchd check-in fixes
   the bootstrap lookup); remaining per-case differences vs nightly are flake-level or the known
   `unix_connect_stream` timeout (see `darling-fork-plan.md`).
-- Owner gates still open: Darling license review (`backend.license.legal_review = open`);
-  remaining F4 capability gaps unchanged.
+- Owner gate closed 2026-12-29T03:55Z: the owner approved the formal license sign-off
+  (`backend.license.legal_review = approved`, `legal_review_decision`, `redistribution_claim: true`);
+  F4-10 promotion executed on the synced candidate `029e442b` (release `runtime-dev-029e442b`,
+  default runtime switched). Remaining F4 capability gaps unchanged (xsht cancellation/teardown is
+  the top lever; guest cargo/python3, FIFO polling, xshi_parity 6 IDs, hook_release, sync_fresh_home).

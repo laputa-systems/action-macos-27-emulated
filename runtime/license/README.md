@@ -6,8 +6,11 @@ obligations: ship the licence and notices, and offer the corresponding source fo
 binaries (the fork superproject commit and every submodule commit recursively).
 
 This directory holds the generator and contract for that bundle. The legal review itself is the
-owner's (`runtime/manifest/manifest.json` `backend.license.legal_review` stays `open` until the
-owner signs off).
+owner's (`runtime/manifest/manifest.json` `backend.license.legal_review`: `open` until the owner
+signs off, then `approved` with `legal_review_decision` and `redistribution_claim: true`).
+The owner approved the formal license sign-off on 2026-12-29T03:55Z; the first release published
+under the approved state is `runtime-dev-029e442b` (notices bundle
+`darling-license-notices-029e442b.tar.xz`).
 
 ## Bundle (`darling-license-notices-<commit>.tar.xz`)
 
@@ -49,5 +52,5 @@ python3 runtime/license/source_manifest.py \
 5. `PROVENANCE.json` records the build workflow commit/run, components, flags and artifact digests;
    `runtime.toolchain` and `runtime.sdk_sysroot` identities are recorded so `runtime_digest` can be
    `built`.
-6. `backend.license.legal_review` is updated only by the owner; the release notes state the
-   review status (`open` until then).
+6. `backend.license.legal_review` is updated only by the owner (`approved` + `legal_review_decision`
+   once signed off); the release notes state the review status.
