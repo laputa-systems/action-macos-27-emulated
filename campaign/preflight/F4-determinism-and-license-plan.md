@@ -374,3 +374,27 @@ inputs — the `./` composite action installs the default release runtime): both
   `xshi_parity` job-control/terminal IDs, `isolated_files` x2, `hook_release`, `sync_fresh_home`.
 - Next lever (owner steering): xsht cancellation / process-family teardown (lane F4-12); issue #5
   loader compat path (lane F4-11).
+
+
+## F4-10 promotion: default runtime `runtime-dev-d2607f7e` (2026-12-29, F4-13 fixes)
+
+Owner-approved license sign-off stands (`legal_review: approved`). Published prerelease
+`runtime-dev-d2607f7e` on `laputa-systems/darling` (tag at
+`d2607f7e8f5add8877f8c3fb6a15b51a85dc250b`; **full clean build** run **52497721709**, workflow
+commit `d0d1b26`, 10:07→11:00Z; fork commits 0007 launchd orphan reap, 0008 `executable_path`
+(xnu `9aba0106b4a0`), 0009 thread-private `sigpending` (xnu `a363d6c6`), on top of 029e442b).
+Assets (anonymous download 200 after propagation):
+- `darling-macho.tar.xz` 171,361,508 B sha256 `16863a36ab048c44f91d25401e1bc74f2c6746e83cf8950b68b6f1d96b3349f3`
+- `darling-host-arm64.tar.xz` 5,344,080 B sha256 `7007ca6a6656d5722447cef9066595763f86b3baa4f700fbc94f74a896b46807`
+- `darling-license-notices-d2607f7e.tar.xz` 68,564 B sha256 `cc95a057644a1f87d0bebb17383c5c7fd9d62708aea22cb1875023b0d279361b`
+  (PROVENANCE license approved + owner decision; xnu `a363d6c6ebfa784cbfcfb5fdfa9af28a76c2e8a8`; 76 files)
+- `darling-source-d2607f7e.tar.gz` 24,318,803 B sha256 `16cff7865f67bccff249df19dacc1221983604550d99694bf3bdc1d2cd2df51d`
+- plus `artifacts.sha256`, manifests, sidecars.
+Qualification on the build (incremental artifact, with fixed compat library): `f4-qualify` run
+52490510034 — `xsht` pass_suite 641/0/3 both runners, `scripts.top` all 5,278 IDs execute both
+runners (5,219 / 6 / 53, not_executed 0), `xshi_parity` 372/5, integration 339/3 (26.04) /
+338/4 (24.04), `oxish-client` 24.04 rerun pass (flake confirmed).
+Manifest pin moved to `d2607f7e` (artifacts, toolchain run 52497721709, `sdk_sysroot` digest
+`sha256:16863a36…`; `runtime_digest` `sha256:d48b7f0e…`, `manifest_digest`
+`sha256:ef6841f3…`), `action.yml` defaults, `launcher/action_provenance.py`, `campaign/references.tsv`,
+tests and READMEs; `runtime-dev-029e442b` superseded. Default-action end-to-end matrix follows.

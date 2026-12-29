@@ -228,3 +228,13 @@ IDs that were skipped here).
 Cleared by the F4-13 work: both `isolated_files` IDs (0007 launchd orphan reap, 0008
 executable_path), the `scripts.top` early abort on both runners (0009 sigpending + compat SIG_DFL
 spawn race fix PR #31), 24.04 `crate.xsh` 2 IDs, 1 `xshi_parity` ID, 1 integration ID.
+
+### oxish-client rerun on 24.04 (shard job rerun, attempt 2)
+
+`rust-crates-rest` shard job rerun (attempt 2, `162410188437`): `xsh.suite.crate.oxish-client.v1`
+**pass_suite 124 / 0** — the attempt-1 `descriptors::connections_that_fail_or_close_release_their_descriptors`
+failure was a flake (it passes on 26.04 and in all earlier matrices). The rerun's same job flaked
+on the long-known `xsh.suite.crate.xsh-root.v1` journal SIGSEGV class (`run journal exit_code=139`,
+3 `journal::an_interrupted_replacement_*` missing, same flake recorded in `F4-state.md` matrix
+validation v3 for 24.04). Net 24.04 `rust-crates-rest` shard: `oxish-client` pass, `xsh-root`
+journal flake (not a candidate regression).
