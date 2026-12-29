@@ -662,9 +662,24 @@ proc scenario_stdlib(ctx: Context) -> Result[ScenarioResult, Error] {
   Ok(ScenarioResult(name: "stdlib", passed: passed, assertions: assertions, rc: out.rc))
 }
 
-# tests/xsh/process-duplex.xsh alone: its write_stdin to a child that closed stdin
-# raises SIGPIPE; xsht must ignore it and see EPIPE instead of dying with status 141.
+# SIGPIPE handling in xsht: the first run signals SIGPIPE to itself (a process
+# that ignores it survives); the second runs tests/xsh/process-duplex.xsh, whose
+# write_stdin to a child that closed stdin raises SIGPIPE and must become EPIPE.
 proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
+  let diag = fp"{ctx.out_dir}/diagnostics/duplex"
+  diag.mkdir()?
+  let probe_case = p"/tmp/f4-01/repro/duplex/probe/case"
+  probe_case.remove()?
+  fp"{probe_case}/bin".mkdir()?
+  fp"{probe_case}/.home".mkdir()?
+  fp"{probe_case}/.tmp".mkdir()?
+  let probe_bin = fp"{probe_case}/bin/sigprobe"
+  var build: List[Str] = [ctx.zigcc, "-O1", "-Wall", "-o", probe_bin.display(), "qualification/xsh/repro/sigprobe.c"]
+  run @build
+  let probe_out = sample_run(ctx, "sigprobe", probe_case, ["./bin/sigprobe"], null, null, ctx.timeout_secs, null, 60)?
+  fp"{diag}/sigprobe.stdout".write(probe_out.stdout)?
+  fp"{diag}/sigprobe.stderr".write(probe_out.stderr)?
+  let probe_ok = probe_out.rc == 0 and "survived SIGPIPE to self" in probe_out.stdout
   let case_dir = prepare_guest_case("duplex", ctx)?
   let events = fp"{case_dir}/.tmp/events.jsonl"
   events.remove()?
@@ -676,8 +691,6 @@ proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
     guest_path(events),
     "tests/xsh/process-duplex.xsh",
   ]
-  let diag = fp"{ctx.out_dir}/diagnostics/duplex"
-  diag.mkdir()?
   let out = sample_run(ctx, "duplex", case_dir, guest_argv, "/tmp/f4-01/xsh-src", null, ctx.timeout_secs, fp"{diag}/proc-samples.txt", 120)?
   let outcomes = read_events(events)?
   let combined = out.stdout + out.stderr
@@ -693,12 +706,13 @@ proc scenario_duplex(ctx: Context) -> Result[ScenarioResult, Error] {
     }
   }
   let assertions: List[Str] = [
+    f"sigprobe rc={probe_out.rc} ok={probe_ok}",
     f"loader rc={out.rc} timed_out={out.timed_out} elapsed_ms={out.elapsed_ms}",
     f"no cancellation abort: {no_abort}",
     f"run_finished event: {finished}",
     f"outcomes={outcomes.len()} passed={passed_count} failed={failed}",
   ]
-  let passed = !out.timed_out and out.rc == 0 and no_abort and finished and outcomes.len() > 0
+  let passed = probe_ok and !out.timed_out and out.rc == 0 and no_abort and finished and outcomes.len() > 0
   Ok(ScenarioResult(name: "duplex", passed: passed, assertions: assertions, rc: out.rc))
 }
 
