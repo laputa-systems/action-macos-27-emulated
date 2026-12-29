@@ -793,6 +793,8 @@ proc all_specs() -> List[ProbeSpec] {
     cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
     cprobe_spec("rusage_probe", "rusage_probe.c", 1, 90, []),
     cprobe_spec("seek_walk_probe", "seek_walk_probe.c", 1, 60, []),
+    cprobe_spec("rlimit_data_probe", "rlimit_data_probe.c", 1, 60, []),
+    cprobe_spec("rlimit_data_free", "rlimit_data_probe.c", 1, 60, ["nolimit"]),
   ]
 }
 
