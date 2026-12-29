@@ -17,7 +17,7 @@ trap 'rm -rf "$work"' EXIT
 if [ "$#" -gt 0 ]; then
     names="$*"
 else
-    names="sigstop_kill sigstop_wait_status sigtstp_default_stop ptrace_attach ptrace_traceme spawn_suspended proc_thread_state mach_exceptions"
+    names="sigstop_kill sigstop_wait_status sigtstp_default_stop ptrace_attach ptrace_traceme spawn_suspended proc_thread_state mach_exceptions rlimit_data"
 fi
 
 cat > "$work/debug.entitlements" <<'EOF'

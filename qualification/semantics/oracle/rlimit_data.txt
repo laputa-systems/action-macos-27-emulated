@@ -1,0 +1,53 @@
+default_get_rc=0 unlimited=1
+posix_flag_get_rc=0 eq=1
+posix_flag_set_small_rc=-1 errno=22
+get_99_rc=-1 errno=22
+get_neg1_rc=-1 errno=22
+get_10_rc=-1 errno=22
+set_99_rc=-1 errno=22
+set_neg1_rc=-1 errno=22
+get_null_rc=-1 errno=14
+set_null_rc=-1 errno=14
+one_gib_set_rc=-1 one_gib_set_errno=22
+one_gib_get_rc=0 one_gib_unlimited=1
+one_gib_mmap4g_ok=1
+small_0_rc=-1 errno=22
+small_1_rc=-1 errno=22
+small_4096_rc=-1 errno=22
+small_1g_rc=-1 errno=22
+small_1g_inf_rc=-1 errno=22
+small_16g_rc=-1 errno=22
+small_64g_rc=-1 errno=22
+small_128g_rc=-1 errno=22
+small_256g_rc=-1 errno=22
+small_384g_rc=-1 errno=22
+cur_inf_max_1g_rc=-1 errno=22
+cur100_max50_rc=-1 errno=22
+cur_inf_max_384g_rc=-1 errno=22
+accept_set_rc=0 errno=0
+accept_get_rc=0 eq=1
+raise_hard_rc=-1 errno=1
+raise_inf_rc=-1 errno=1
+soft_above_hard_rc=-1 errno=22
+lower_soft_rc=0 errno=0
+below_map_rc=-1 errno=22
+raise_soft_rc=0 errno=0
+accept_restored=1
+map_limit_set_rc=0 errno=0
+map_limit_8g_ok=1 errno=0
+map_limit_after8_12g_ok=0 errno=12
+map_limit_lower_below_used_rc=-1 errno=22
+map_limit_15g_ok=1 errno=0
+map_limit_after15_2g_ok=0 errno=12
+fork_parent_set_rc=0 errno=0
+fork_child_inherited=1
+fork_child_8g_ok=1 errno=0
+fork_child_after8_12g_ok=0 errno=12
+sbrk0_ok=1
+sbrk_four_mib_ok=4
+brk_rc=-1 errno=12
+malloc128m_ok=1 errno=0
+exec_parent_set_rc=0 errno=0
+exec_child_get_rc=0 inherited=1
+exec_child_8g_ok=1 errno=0
+exec_child_after8_12g_ok=0 errno=12
