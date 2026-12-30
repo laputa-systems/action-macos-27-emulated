@@ -234,6 +234,13 @@ main PR #61 (`05dc56a64`) adds the libkqueue fork URL map, the XSH submodule fet
 Promotion candidate remains `1d11e306`; F4-16 v5 rebases on the promoted fork master, then the
 both-runner gate.
 
+Final state: v7 promoted as runtime-dev-bfa7cf04 — `laputa-systems/darling` master `bfa7cf04eb24`
+(parent `1d11e306`), pins xnu `accc18a5b5b7` (anonymous `mmap` fd read as Mach VM flags, §8) and
+libkqueue `55e313da5a84`. Both-runner re-gate 52720379449 on build 52717584706 matches the
+baseline except the known flake classes (`fd_isolation` 90/0 both runners, oxish-client 124/0/5,
+hook_notices/libc_hygiene pass). Doc §9 records the pre-existing xsh spawn descriptor flake
+(`native_xsh_net_runtime_descriptors_do_not_survive_exec`), not F4-16-attributable.
+
 
 ## F4-18 XSH revision advance and oracle epoch advance (lane F4-18, 2026-12-29)
 
