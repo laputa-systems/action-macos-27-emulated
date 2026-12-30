@@ -173,7 +173,7 @@ baseline checks), but lacks:
   corpus digest, fixed seeds, cycle/iteration counts, per-invariant counters and exit status; they
   are correctness receipts, not timing/benchmark claims.
 
-### B.3 Tickets (B) — 5 tickets, each provable by a command (all `blocked` pending owner approval)
+### B.3 Tickets (B) — 5 tickets, each provable by a command (all `blocked`; unblock requires the owner's licensing or epoch decision)
 
 | ID | scope paths | coverage added | closing evidence / command | depends |
 |---|---|---|---|---|
