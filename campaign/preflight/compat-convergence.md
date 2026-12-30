@@ -108,3 +108,22 @@ Consequences recorded honestly rather than papered over:
 - **F6/F7**: no optimization or fleet migration may depend on the injected dylib in ways that hide
   the scope limits; the release SBOM/notices include the compat layer as transitional code built
   from this repository's sources.
+
+## Tickets
+
+### F4-23 — converge the 16 KiB page-size virtualization into Darling's native VM implementation
+
+Opened by owner steering 2026-12-30 (Chief of Staff relay `a5acbd5d`): the 16 KiB page-size
+machinery (`runtime/compat/src/pagesize.c`: the `mmap`/`mprotect`/`munmap`/`sigaction` interposers
+and their tracked-range table, with its fork lock protocol) is an increasingly complicated
+interposer and must converge into Darling's native memory-management implementation
+(`darlingserver` mmap path, `libsystem_kernel` trap layer, Mach VM) so guest mappings created by
+any path obey 16 KiB page semantics without the injected dylib.
+
+Closing condition: no 16 KiB `mmap`/`mprotect`/`munmap`/`sigaction` interposition in
+`runtime/compat/src/pagesize.c`; every guest mapping (including pre-load and runtime-internal
+ones) has 16 KiB semantics; the contract cases in the `src/pagesize.c` convergence row still pass
+on both runners; the "page-size scope" statement updated.
+
+Status: open (long-term; not blocking current F4 fixes). Scope: `laputa-systems/darling` fork and
+`darling-xnu` memory management, plus the compat retirement.
