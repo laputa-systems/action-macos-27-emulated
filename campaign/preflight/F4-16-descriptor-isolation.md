@@ -593,3 +593,10 @@ an `INHERIT` action for its sync pipe, and Darling's fork child creates its fres
 under load one of those transient low descriptors reaches the child without close-on-exec. The
 test compares two consecutive `show-fds` snapshots and fails only when the race lands between
 them. It is unrelated to the descriptor-isolation split (which only hides numbers `>= 10240`).
+
+Root cause (F4-19): the `POSIX_SPAWN_CLOEXEC_DEFAULT` sweep in `libsystem_kernel`'s
+`sys_posix_spawn` read `psfaa_filedes` for every file action; for the `PSFA_CHDIR` action xsh
+adds to every spawn that slot is uninitialized memory in Darwin libc's `addchdir`, and a stale
+`-1` matched the sweep's skip sentinel, leaving every inherited descriptor open across exec.
+Fixed in `darling-xnu` `ac2f55c4` / `darling` `a09399c0`; see
+`campaign/preflight/F4-19-xsh-spawn-race.md`.
