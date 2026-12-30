@@ -589,3 +589,47 @@ EPIPE/SIGPIPE; F4-22 page-table fork-lock protocol rework: ownership-safe, no ti
   `manifest_digest` `sha256:d533d73c513afafcb3dcc8e9d8075ab59667a82cfeff06f132db5fef3f2d0954`), `action.yml`,
   `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs; `runtime-dev-bfa7cf04` superseded.
   Default-action end-to-end matrix follows.
+
+### Default-action end-to-end matrix on the switched default (`runtime-dev-a09399c0`, run 52835551820)
+
+`f4-qualify.yml` run **52835551820** at main `3646208` (profile `cli`, no `fork_runtime_*`
+inputs — the `./` composite action installed the default release runtime; 2026-12-30T20:39Z →
+21:56Z): both runners, 13 shards, baseline sweeps pass both runners. 104 cases per runner:
+both = 3 pass_cross, 55 pass_native, 14 pass_host, 23 pass_suite, 9 incorrect. Aggregate gate:
+fail expected (remaining gaps); **passed 90 of 100 on both runners** (`runtime-dev-bfa7cf04`
+default matrix 52744536723: 90 on 24.04, 91 on 26.04).
+
+- Launcher receipts (release shards): `backend_sha` `a09399c003c2…`, `runtime_digest` =
+  `runtime_definition_digest` `sha256:f5376327022c898a5bcddf5f0f6d57dd58931938b8e0922e9a643e52359a862d`,
+  `receipt_status` `built_runtime`, archives
+  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-a09399c0/darling-macho.tar.xz`
+  (sha256 `3f2e0a7e…`) and `…/darling-host-arm64.tar.xz` (sha256 `0a89cb77…`) — the default switch
+  works end to end.
+- Delta vs the `runtime-dev-bfa7cf04` default matrix (52744536723): **FIXED** both runners
+  `cli.process.fork_exec_spawn_fd.v1` (incorrect → pass_native; campaign compat `fsmeta` errno
+  preservation) and four `xsh.suite.scripts.stdlib.v1` IDs (`unix_listen.xsh` ×3,
+  `unix_process.xsh` FIFO; 1413/16/230 both, was 20 failed); 24.04
+  `xsh.suite.rust.integration.v1` pass_suite (358/0/2 — the sigterm flake did not occur); 26.04
+  `cli.net.https_badcert.v1` pass_native (the live-network flake gone).
+- NEW failing = the pre-existing F4-21 `sig_handlers[]` TOCTOU crash class (see
+  `F4-21-xsht-isolated-files.md`: xsh's process-wide SIGURG `probe_pending_signals_shared()`
+  races a `sigaction` restore to `SIG_DFL`, `libsystem_kernel` `handler_linux_to_bsd()` then calls
+  the NULL handler and the process dies by SIGSEGV; reachable in any xsh process, reproduced on the
+  bfa7 and a09399c0 runtimes alike): 24.04 `xsh.suite.crate.xsht.v1` 652/1/3
+  `integration::cli::isolated_files::ordinary_selections_report_the_same_with_and_without_isolation`
+  (isolated xsht child killed by signal; 26.04 passed 653/0/3), 24.04 `xsh.suite.crate.xshi.v1`
+  359 passed / 1 missing (`stdlib_preparation` run exit 139), 26.04 `xsh.suite.scripts.spec.v1`
+  79 missing (`scripts` run exit 139). Plus F4-14 load flake IDs: 26.04 `xsh.suite.rust.integration.v1`
+  357/1 `integration::runtime::process::sigterm_cancels_live_spawned_process_handles`; 26.04
+  `xsh.suite.rust.xshi_parity.v1` 371/6 (the 5 stable IDs + `editor::repeated_stop_resume_preserves_command_boundaries`
+  PTY screen timeout; 24.04 372/5). No runtime regression attributable to `a09399c0`: the F4-21
+  fork fix (xnu `c03b1cb1`, darling `af248d07`) is the next promotion candidate.
+- Other suites: `xsh.suite.crate.xsh.v1` 3776/2/17 both (2 stable gaps); `xsh.suite.scripts.top.v1`
+  ran all IDs both (5236 passed / 2 failed / 53 skipped each: `run.xsh` exec-kind and
+  `small-eval-stack`); `xsh.suite.rust.xshi_parity.v1` as above; `usr.suite.hook_notices` and
+  `usr.suite.library_bootstrap` pass both.
+- Remaining F4 non-pass: `usr.suite.hook_release.v1`, `swift.foundation.v1`,
+  `xsh.suite.crate.xsh.v1`, `xsh.suite.rust.xshi_parity.v1`, `xsh.suite.scripts.stdlib.v1`,
+  `xsh.suite.scripts.top.v1` (plus `usr.suite.sync_fresh_home.v1` in the host-provisioning
+  alongside list), and this run's F4-21 crash class (`crate.xsht` 24.04, `crate.xshi` 24.04,
+  `scripts.spec` 26.04) + `rust.integration` 26.04 flake.
