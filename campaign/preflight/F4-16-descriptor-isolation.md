@@ -562,3 +562,34 @@ argument (reads it as Mach VM flags, EINVAL outside them) and checks
 pins it. The probe `qualification/repro/fd_isolation.c` gained a `mmap` section (anonymous
 mapping with VM tag fd and -1 succeeds, non-VM-flag fd EINVAL, file mmap of guessed internal
 numbers EBADF, program fd maps; verified natively on macOS 27).
+
+## 9. Known non-F4-16 flake: xsh spawn leaves a transient descriptor in the child
+
+`integration::runtime::modules::native_xsh_net_runtime_descriptors_do_not_survive_exec`
+(`tests/xsh/stdlib/net.xsh::test_net_runtime_descriptors_do_not_survive_exec`) failed once on
+26.04 in the v7 re-gate (run 52720379449). It is not attributable to F4-16: the same failure
+reproduces on the clean `1d11e306` baseline and is a pre-existing, load-dependent spawn
+descriptor race in xsh's spawn path under Darling. Not fixed here.
+
+Evidence (container, v7 artifact `/opt/v7` vs baseline `/opt/v1d`, `xsht`/`xsh-test-helper`
+built from the pinned xsh-src, local HTTP fixture; `qualification/repro/` not involved):
+sequential runs pass (v7 15/15; direct `xsht test --exact` 1/1); under 6-way parallel stress
+v7 fails ~1.5% (1/60, 1/36, 2/96, 1/84, 0/72) and the baseline fails too (1/72; earlier 1/36).
+
+- v7 failure dump: after `net.start` the second `show-fds` helper has one extra descriptor
+  `8 cloexec=0 mode=0140777 socktype=2 family=1 path=/Volumes/SystemRootsocket:[...]` — an
+  AF_UNIX `SOCK_DGRAM` socket with `FD_CLOEXEC` clear at a low number: the per-thread
+  darlingserver RPC socket that a fork child (`sys_fork` -> `__dserver_per_thread_socket_refresh`)
+  creates at a low number before mldr moves it into the internal range. It is not an F4-16
+  internal descriptor (those are at `>= 10240`, never appear in the helper's `3..1023`
+  `F_GETFD` scan).
+- baseline failure dump: the first helper saw `4 cloexec=0 mode=010600 path=...pipe:[...]` —
+  the compat library's `DARLING_COMPAT_SYNC_FD` sync pipe without `FD_CLOEXEC` — and the second
+  did not; the same `second == first` assertion fails. This is the signature the 26.04 gate
+  printed (`left: ""`, `right: "4 pipe rdev=0 path=/Volumes/SystemRootpipe:[...]\n"`).
+
+Mechanism: xsh spawns with `POSIX_SPAWN_CLOEXEC_DEFAULT`, the compat `posix_spawn` wrapper adds
+an `INHERIT` action for its sync pipe, and Darling's fork child creates its fresh RPC socket;
+under load one of those transient low descriptors reaches the child without close-on-exec. The
+test compares two consecutive `show-fds` snapshots and fails only when the race lands between
+them. It is unrelated to the descriptor-isolation split (which only hides numbers `>= 10240`).
