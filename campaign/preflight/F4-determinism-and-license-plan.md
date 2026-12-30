@@ -431,3 +431,32 @@ Aggregate gates: fail (expected — remaining gaps). 104 cases per runner: 26.04
 - Remaining F4 gaps: guest cargo/python3 (integration 3 IDs), FIFO POLLHUP, `xshi_parity` 5 IDs,
   `scripts.top` 6 environment IDs, `hook_release`, `sync_fresh_home`; the `scripts.*` flaky class
   rotates a few IDs per run.
+
+
+## F4-10 promotion: default runtime `runtime-dev-1d11e306` (2026-12-30, F4-15/F4-17 fixes)
+
+Owner-approved license sign-off stands (`legal_review: approved`). Published prerelease
+`runtime-dev-1d11e306` on `laputa-systems/darling` (tag at
+`1d11e30663db9759d31e03bb5a6778a13a9ba4df`, the fork master fast-forward; **full clean build**
+run **52678413615**, workflow commit `52bd484`, 04:22→05:17Z; fork commits: F4-17 RLIMIT_DATA
+rework xnu `039e0176`+`2d072333`, F4-15 dyld pin `426d5164`, narrowed FIFO poll xnu `8cbf1be3`,
+on top of `d2607f7e`). Assets:
+- `darling-macho.tar.xz` 171,401,540 B sha256 `8caf16a876183e20ef592915de6cf93cd8a7c51c9b37a0be2f7d0524e21cef00`
+- `darling-host-arm64.tar.xz` 5,346,592 B sha256 `03ffd57981fe631d6f261d39064bb2b3924013a8ee913d2052ba7935a251c983`
+- `darling-license-notices-1d11e306.tar.xz` 68,464 B sha256 `0c7767b6947c5a3c365208b5f4b696c392bbc9d7a41faea94090cdd34637620a`
+  (PROVENANCE license approved + owner decision; xnu `8cbf1be3b039807a0deb3b9eda2984d8d3c056a0`; 77 files)
+- `darling-source-1d11e306.tar.gz` 24,318,458 B sha256 `f23873ebbd0fe93d5e62ac4eda0ff46880cea478b94424743bc3941fb6ffe626`
+- plus `artifacts.sha256`, manifests, sidecars.
+Qualification: both-runner gate `f4-qualify` run **52662787481** at main `52bd484` with the
+candidate artifact (build 52615621831 of the same fork commit; dyld untouched) — 104 cases both
+runners: `xsht` pass_suite 653/0/3 both, `oxish-client` pass_suite 124/0/5 (26.04) and 123/1/5
+(24.04, known F4-14 `descriptors` flake), `integration` pass_suite 358/0/2 both, `xsh-fuzz`
+pass_suite 36/1 both (oracle-expected), `cli.identity.alias_policy.v1` pass_native both (compat
+identity alias advanced to the `darwin27.3.1-26C91` oracle epoch in PR #67); remaining
+non-passing cases are the pre-existing F4 gaps (vs the default-action matrix run 52506803414:
+`xsh-fuzz`/`integration` improved; only new non-pass = one load-driven `scripts-spec` timeout
+on 26.04, 78/79 — 79/79 in run 52651700681).
+Manifest pin moved to `1d11e306` (artifacts, toolchain run 52678413615, `sdk_sysroot` digest
+`sha256:8caf16a8…`; `runtime_digest` `sha256:e5a94fca…`, `manifest_digest`
+`sha256:e4fd8412…`), `action.yml` defaults, `launcher/action_provenance.py`, `campaign/references.tsv`,
+tests and READMEs; `runtime-dev-d2607f7e` superseded. Default-action end-to-end matrix follows.
