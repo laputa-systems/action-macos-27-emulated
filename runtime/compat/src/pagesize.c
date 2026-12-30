@@ -10,6 +10,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #define GUEST_PAGE 16384UL
@@ -17,6 +18,7 @@
 #define HOST_PAGE 4096UL
 #define TRACK_MAX 16384
 #define TRACK_LOCK_STALE_SPINS 4000000UL
+#define TRACK_LOCK_STALE_NS 2000000000ULL
 
 typedef void *(*mmap_fn)(void *, size_t, int, int, int, off_t);
 typedef int (*mprotect_fn)(void *, size_t, int);
@@ -75,8 +77,7 @@ struct guest_range {
 static struct guest_range tracked[TRACK_MAX];
 static size_t tracked_count;
 static uint64_t tracked_lock_word;
-static unsigned int tracked_fork_epoch;
-static pid_t tracked_fork_owner_pid;
+static pid_t tracked_process_pid;
 
 static void spin_yield(void) {
 #if defined(__aarch64__)
@@ -91,16 +92,63 @@ static uint64_t tracked_self_token(void) {
     return (uint64_t)(tid << 1) | 1ULL;
 }
 
-/* The table lock is held across a fork() so the child gets a consistent table. This
-   runtime runs the atfork prepare and parent handlers but not the child handler, and a
-   fork path can also skip the parent handler. A thread that finds the lock held with an
-   odd fork epoch either adopts an inherited lock (fork child, different pid), adopts its
-   own stale lock (same thread), or steals it after a bounded spin so a skipped parent
-   handler cannot deadlock other threads. */
+/* The table lock is held across fork() by the prepare handler so the child's copy-on-write
+   snapshot cannot catch a table update in progress. The child inherits whatever lock state
+   the snapshot had, but its surviving thread can have a different pthread_self token than
+   the parent's holder and this runtime does not run the child handler on every fork path,
+   so an inherited lock cannot be recognised or released by token. It is recovered by
+   process id instead: the first tracked call in a forked child takes the parent's lock
+   word over with its own token. The child is single-threaded at fork, so the copied table
+   is already a consistent snapshot and taking the lock there is safe. */
+static int tracked_adopt_process(uint64_t token) {
+    pid_t me = getpid();
+    for (;;) {
+        pid_t known = __atomic_load_n(&tracked_process_pid, __ATOMIC_ACQUIRE);
+        if (known == me)
+            return 0;
+        if (known == 0) {
+            pid_t expected = 0;
+            if (__atomic_compare_exchange_n(&tracked_process_pid, &expected, me, 0, __ATOMIC_ACQ_REL,
+                                            __ATOMIC_ACQUIRE))
+                return 0;
+            if (expected == me)
+                return 0;
+            continue;
+        }
+        pid_t expected = known;
+        if (__atomic_compare_exchange_n(&tracked_process_pid, &expected, me, 0, __ATOMIC_ACQ_REL,
+                                        __ATOMIC_ACQUIRE)) {
+            /* The child is single-threaded at fork: its copied table is consistent and the
+               inherited lock word cannot belong to any thread of this process. Take it. */
+            __atomic_store_n(&tracked_lock_word, token, __ATOMIC_RELEASE);
+            return 1;
+        }
+        if (expected == me)
+            return 0;
+        spin_yield();
+    }
+}
+
+static uint64_t tracked_monotonic_ns(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+        return 0;
+    return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
+}
+
+/* The prepare handler holds the lock across the fork snapshot, and the fork prefork
+   work runs before that snapshot, so a thread waiting while another thread forks must
+   keep waiting: taking the lock there would let the child copy a table mid-update.
+   A fork path that skipped its parent handler leaves the lock held with no owner
+   left to release it, so after two seconds of waiting a thread steals the lock word.
+   That bound is far above a fork's duration and never fires during a normal fork. */
 static void tracked_lock(void) {
     uint64_t token = tracked_self_token();
+    if (tracked_adopt_process(token))
+        return;
     uint64_t cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
     unsigned long spins = 0;
+    uint64_t waited_from = 0;
     for (;;) {
         if (cur == 0) {
             if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
@@ -109,31 +157,29 @@ static void tracked_lock(void) {
         }
         if ((cur & ~1ULL) == (token & ~1ULL))
             return;
-        unsigned int epoch = __atomic_load_n(&tracked_fork_epoch, __ATOMIC_ACQUIRE);
-        if ((epoch & 1U) != 0) {
-            if (getpid() != __atomic_load_n(&tracked_fork_owner_pid, __ATOMIC_RELAXED)) {
-                __atomic_store_n(&tracked_fork_epoch, epoch + 1U, __ATOMIC_RELEASE);
-                if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE,
-                                                __ATOMIC_RELAXED))
-                    return;
-                continue;
-            }
-            if (spins < TRACK_LOCK_STALE_SPINS) {
-                spins++;
-                spin_yield();
-                cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
-                continue;
-            }
-            __atomic_store_n(&tracked_fork_epoch, epoch + 1U, __ATOMIC_RELEASE);
-            if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
-                return;
-            spins = 0;
+        if (spins < TRACK_LOCK_STALE_SPINS) {
+            spins++;
+            spin_yield();
+            cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
             continue;
         }
-        if (spins < TRACK_LOCK_STALE_SPINS)
-            spins++;
-        spin_yield();
-        cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
+        uint64_t now = tracked_monotonic_ns();
+        if (now == 0) {
+            spin_yield();
+            cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
+            continue;
+        }
+        if (waited_from == 0)
+            waited_from = now;
+        if (now - waited_from < TRACK_LOCK_STALE_NS) {
+            spin_yield();
+            cur = __atomic_load_n(&tracked_lock_word, __ATOMIC_ACQUIRE);
+            continue;
+        }
+        if (__atomic_compare_exchange_n(&tracked_lock_word, &cur, token, 0, __ATOMIC_ACQUIRE, __ATOMIC_RELAXED))
+            return;
+        spins = 0;
+        waited_from = 0;
     }
 }
 
@@ -145,27 +191,15 @@ static void tracked_unlock(void) {
 
 static void tracked_fork_prepare(void) {
     tracked_lock();
-    __atomic_store_n(&tracked_fork_owner_pid, getpid(), __ATOMIC_RELAXED);
-    __atomic_add_fetch(&tracked_fork_epoch, 1U, __ATOMIC_RELEASE);
-}
-
-static void tracked_fork_clear_epoch(void) {
-    unsigned int epoch = __atomic_load_n(&tracked_fork_epoch, __ATOMIC_ACQUIRE);
-    while ((epoch & 1U) != 0) {
-        if (__atomic_compare_exchange_n(&tracked_fork_epoch, &epoch, epoch + 1U, 0, __ATOMIC_RELEASE,
-                                        __ATOMIC_RELAXED))
-            break;
-    }
 }
 
 static void tracked_fork_parent(void) {
-    tracked_fork_clear_epoch();
     tracked_unlock();
 }
 
 static void tracked_fork_child(void) {
-    tracked_fork_clear_epoch();
-    tracked_unlock();
+    __atomic_store_n(&tracked_process_pid, getpid(), __ATOMIC_RELAXED);
+    __atomic_store_n(&tracked_lock_word, 0, __ATOMIC_RELEASE);
 }
 
 static int tracked_contains(uintptr_t addr) {

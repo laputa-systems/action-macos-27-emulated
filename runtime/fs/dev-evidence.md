@@ -318,6 +318,16 @@ lock steal, whose logic is reviewed rather than observed under Darling.
    the Darwin `si_signo`/`si_code`/`si_addr`, chain to the guest handler or terminate/retry,
    and make the table lock a token lock with own-token adoption, fork-child adoption and
    bounded stale-lock steal (see `runtime/fs/README.md`).
+5. F4-19 re-gate 52764164991: the epoch-based child adoption still deadlocked. A sibling
+   thread spinning between `prepare` and the fork snapshot cleared the epoch (and could
+   steal the lock); Darling's fork child then ran with an even epoch, a different
+   `pthread_self`, and an inherited lock word it could never clear, so its first
+   `mprotect`/`mmap` spun forever (gdb: `mprotect+0xb8` in `tracked_lock`, epoch=2, spins
+   saturated). In the xsh crate libtest that hung spawn child blocks the parent's
+   `posix_spawn` status-pipe read under `CHILD_STATUS_AUTHORITY`. Fix: pid-based recovery
+   (first tracked call in a forked child takes `tracked_process_pid` and the lock word over;
+   child handler resets both; waiters never mutate the epoch). See
+   `campaign/preflight/F4-19-xsh-spawn-race.md` §6.
 
 ## Interposition path
 

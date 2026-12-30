@@ -204,3 +204,162 @@ commit `a6e8abe`, both `ubuntu-24.04-arm` and `ubuntu-26.04-arm`):
   `52763449017` (fails on both runners) vs fixed artifact run `52763439616` (passes on both
   runners); the remaining both-runner check is the frozen `f4-qualify.yml` matrix on
   `fork_runtime_run_id=52761372920` / `fork_runtime_sha=a09399c003c276e4cef3319720072fe39f7d7622`.
+
+## 6. Re-gate 52764164991 attribution: compat `tracked_lock` fork-child deadlock (fixed in compat)
+
+The first both-runner gate on the a09399c0 runtime + 238326fc compat (run 52764164991, main
+`0a03b9d`) failed with a new hang in `xsh.suite.crate.xsh.v1` on 26.04 (2004 passed, 1781
+missing, four `xsh::runtime::eval::…::verify_effects::tests::*`/`generic_bare_run_tails…`
+tests "running for over 60 seconds", loader timeout 3600 s) and, in the same run,
+`xsh.suite.scripts.top.v1` on **both** arches (four tests `TIMEOUT after 2m`
+"test did not produce a result during bounded cancellation", then pending tests
+`not_executed`: 24.04 2155/3106, 26.04 1132/4142). `xsh.suite.crate.xsht.v1` on 26.04 failed
+`integration::cli::isolated_files::ordinary_selections_report_the_same_with_and_without_isolation`
+(inner test process died SIGSEGV on `tests/ordinary.xsh::a_pass`).
+
+**Not** cause by this lane's `ac2f55c4` xnu fix and **not** by the F4-20 compat change: the
+hang reproduces on the unmodified default-matrix stack (`runtime-dev-bfa7cf04` release +
+pre-F4-20 compat `66efc593`), and `runtime/compat/src/pagesize.c` is identical between
+`66efc593` and `238326fc` (`git diff 6135aac 0a03b9d -- runtime/compat/src/pagesize.c` is
+empty). The lock protocol came from `c0db24a` ("harden the page-table lock", F2-01) on top of
+`b3f755d`.
+
+### 6.1 Root cause
+
+`runtime/compat/src/pagesize.c` `tracked_lock()` guards the 16 KiB guest-page range table. It
+is a token lock (`pthread_self()<<1|1`) held across fork by the `pthread_atfork` prepare
+handler, with a `tracked_fork_epoch` counter and a fork-child adoption branch that only runs
+when `(epoch & 1) != 0` **and** `getpid() != tracked_fork_owner_pid`; a waiting thread that
+finds the lock held with an odd epoch and its own pid clears the epoch
+(`__atomic_store_n(&tracked_fork_epoch, epoch + 1)`) after `TRACK_LOCK_STALE_SPINS` (4,000,000
+`yield`s, a few ms) and tries to steal the lock word.
+
+Two effects break a fork child:
+- a sibling thread spinning during the fork (the window between the prepare handler and the
+  actual fork snapshot includes `kqueue_prefork`/`psynch_preproc_prefork`, `fork_sync_lock`,
+  `pipe2`, internal-fd moves and `native_fork`) clears the epoch marker, so the child inherits
+  `tracked_lock_word` held and `tracked_fork_epoch` **even** (a skipped parent handler on an
+  earlier fork leaves the epoch odd and the next prepare's `+1` also turns it even);
+- the child's surviving thread has a different `pthread_self` token than the parent's holder
+  (and the runtime does not run the child handler on every fork path), so the token-based
+  own-lock test and `tracked_fork_child`'s `tracked_unlock()` can never match or release the
+  inherited lock.
+
+The child then spins forever in `tracked_lock()` on its first compat `mprotect`/`mmap`/
+`munmap` after fork: with an even epoch it falls into the plain spin loop and no thread in
+the child can change the lock word. In the xsh crate libtest process, a spawn thread's
+`posix_spawn` child hangs before `execve`; the parent thread blocks in `sys_posix_spawn`'s
+status-pipe read holding xsh's process-wide `CHILD_STATUS_AUTHORITY` mutex, so the other
+three libtest worker threads block in spawn too (the four "runtime::eval::…" tests running
+for over 60 s). In `scripts.top`, xsht's worker threads hit the same deadlock inside their
+own process: the four in-flight tests time out after 2 min, xsht abandons the remaining
+tests (`not_executed`). Same mechanism on both arches; the default matrix happened not to hit
+the race.
+
+### 6.2 Evidence
+
+26.04 container, xsh libtest binary built from the frozen source (`xsh.suite.crate.xsh.v1`'s
+`lib:xsh` test binary), `--test-threads 4`, 4-6 parallel loader loops per configuration:
+
+| configuration | result |
+|---|---|
+| (a) `a09399c0` runtime + `238326fc` compat | hang on run 1 (4 tests >60 s, loader rc 124) |
+| (b) `a09399c0` runtime + `66efc593` compat | 4 clean runs, hang on run 5 (4 tests >60 s) |
+| (c) `bfa7` release + `238326fc` compat | 3 clean runs, hang on run 4 (3 tests >60 s) |
+| (d) `bfa7` release + `66efc593` compat | hang on run 1 (`d11`); 3 hangs in the 14-run series (d13/d31/d61, 3-4 tests >60 s); paired 6×6 series: **3 hangs / 30 runs** (d32, d46, d64, each 4 tests >60 s, loader rc 124) |
+
+So every configuration hangs (probability varies with scheduling/load); the baseline stack
+used by the default matrix hangs too. GDB sample on (d) (`f419g`, ptrace-capable container)
+of a hung run (`d31`, stack file `stack3.d31.txt` in the container):
+- the fork child of the xsh libtest process (`ppid` = libtest pid, one thread, state R,
+  23-36 s user CPU) sits at `libdarwin27compat.dylib` file offset `0xa15c` = `_mprotect+0xb8`,
+  inside `tracked_lock()`'s spin loop;
+- registers: `tracked_lock_word` (`0x300024d58`) = `0x8d02008001` (token of the parent's
+  forking thread), child's own token `0x8bac008001` (`pthread_self()<<1|1`),
+  `tracked_fork_epoch` (`0x300024d54`) = **2 (even)**, spin counter saturated at
+  `0x3d0900` (4,000,000);
+- the parent process's 6 threads sit in `_linux_syscall`/`_linux_syscall_cancelable`
+  (waiting; the spawner holds `CHILD_STATUS_AUTHORITY` while blocked in the posix_spawn
+  status-pipe read).
+
+### 6.3 Fix (compat)
+
+`runtime/compat/src/pagesize.c`, rebuilt `runtime/compat/bin/libdarwin27compat.dylib` by
+`sh runtime/compat/build.sh`: sha256
+`522cffab37d8d0f214431ff70def4ee759e302d769989a7e18644cb82fa58ac5` (was `238326fc`; only
+`pagesize.c` changed):
+- track `tracked_process_pid`; at the top of `tracked_lock()` if `getpid()` differs, the
+  first thread in a forked child atomically takes over the pid and takes the inherited lock
+  word over with its own token (`tracked_lock_word = token`), holding the lock. The child is single-threaded at
+  fork and its table is a consistent COW snapshot; recovery no longer depends on the fork
+  epoch or on `pthread_self` being preserved.
+- `tracked_fork_child()` resets `tracked_process_pid` and the lock word instead of calling
+  `tracked_unlock()` with its own token (which cannot match an inherited holder token).
+- waiting threads never clear the fork epoch and keep waiting while another thread holds
+  the lock across its fork (prepare takes it before the fork prefork work and the snapshot
+  releases in parent/child, so stealing there could let the child copy a table mid-update).
+  Only after two seconds of waiting (a bounded spin plus `CLOCK_MONOTONIC` elapsed time) does
+  a thread steal the lock word, which covers a fork path that skips its parent handler and
+  leaves the lock held with no owner to release it. The prepare/parent handlers still
+  take/release the lock around the fork snapshot.
+
+### 6.4 Verification after the fix
+
+- deterministic probes on the gate runtime `a09399c0` + fixed compat `522cffab`:
+  `spawn_cloexec_chdir` `PASS=2 FAIL=0` (`failures=0`); `fd_isolation` `90 PASS / 0 FAIL`
+  (rc 0).
+- gate runtime `a09399c0` + `522cffab`, 2 parallel libtest loops × 3 runs (`--test-threads 4`,
+  26.04 container): 6 runs, 0 deadlocks (61-88 s each; 49-51 failed = the container's
+  missing-tool tests, present in a clean baseline run too).
+- baseline `bfa7` release + `522cffab`, 2 parallel loops × 4 runs (26.04, host load 7-24):
+  8 runs, 0 deadlocks, 0 tests >60 s (50-110 s each; 2-4 failed = the container's usual
+  missing-tool tests), against the paired pre-fix series on the same stack (6 parallel
+  loops × 6 runs: **3 hangs / 30 runs**, each four `verify_effects`/`spawn` tests >60 s
+  until loader timeout).
+- Intermediate builds of the same fix (pid adoption without a time bound on the steal) ran
+  44 baseline + 8 gate-runtime runs with 0 deadlocks.
+- Under deliberate oversubscription (6 loops at once, host load 45-62) the 240 s loader
+  timeout cuts runs of both compat variants at ~2500-2950 of 3795 tests with 4 tests
+  >60 s; those are CPU-starvation timeouts (a run at the same load finished in 232 s),
+  not the deadlock. One run in that oversubscribed batch exited 139 (SIGSEGV) after 85
+  tests; not reproduced in 8 moderate-load runs, and the gate's
+  `xsh.suite.crate.xsht.v1` `isolated_files` SIGSEGV on 26.04 is the F4-14-listed flake ID
+  closed in F4-13. Neither is attributed to the lock fix; the 139 run predates the
+  evidence-preserving harness, so no core/dserver log was kept. Follow up if it recurs.
+
+### 6.5 Re-gate inputs after this fix
+
+- No new runtime artifact is needed: the fix is in the campaign-shipped compat dylib.
+  Merge this compat change to `main`, then dispatch:
+  `gh workflow run f4-qualify.yml -R laputa-systems/action-macos-27-emulated --ref main -f
+  fork_runtime_run_id=52761372920 -f
+  fork_runtime_sha=a09399c003c276e4cef3319720072fe39f7d7622` (both runners). The runtime
+  artifact stays `darling-runtime-arm64-a09399c003c276e4cef3319720072fe39f7d7622`; a
+  promotion to a 5th runtime-dev still needs the clean full build + gate.
+
+### 6.6 Reproduction commands
+
+In an arm64 26.04 container (`docker --context ctrs run -d --name f419 ubuntu:26.04`,
+python3 + xz-utils; `f419g` additionally `--cap-add=SYS_PTRACE --security-opt
+seccomp=unconfined` + gdb) with the runtime extracted to `/opt/bfa7` (release
+`runtime-dev-bfa7cf04` archives, `sha256sum -c` verified) or `/opt/fix` (artifact
+`darling-runtime-arm64-a09399c0…` from run `52761372920`), the pinned source at
+`/tmp/f4-01/xsh-src` and the xsh lib test executable built with the `verification` profile:
+
+```
+sh qualification/xsh/scripts/build_host.sh /tmp/f4-01/xsh-src /tmp/f4-01/build /tmp/f4-01/toolchain/zigcc
+# in the container, --test-threads 4, 4-6 parallel loops:
+python3 /tmp/rt/loader/loader.py --runtime-root /opt/bfa7 --case-dir $root --timeout 240 \
+  --mode nonroot --compat-lib /tmp/compat/bin/libdarwin27compat.dylib \
+  --env XSH_CODEGEN=llvm --env XSH_DEV_LINKER=system --env SSL_CERT_FILE=/etc/ssl/cert.pem \
+  -- ./bin/f401_shim /Volumes/SystemRoot$root/bin/xsh --test-threads 4
+```
+
+(`xsh` there is `target/aarch64-apple-darwin/verification/build/xsh/<hash>/out/xsh-<hash>`,
+the `lib:xsh` test binary; `root` is a copy of the warmed prefix template. A stuck run
+prints `test <name> has been running for over 60 seconds` and ends with the loader timeout.)
+
+`f4-qualify.yml` run `52764164991` on main `0a03b9d` with the a09399c0 artifact is the gate that
+exposed the hang: 26.04 `xsh.suite.crate.xsh.v1` 2004 passed / 1781 missing / rc 124;
+`xsh.suite.scripts.top.v1` 24.04 2155 passed 3106 not_executed, 26.04 1132 passed 4142
+not_executed.
