@@ -140,7 +140,7 @@ Prints exactly one JSON object on stdout and exits `0`. It carries the five
 
 - `action_sha` comes from `MACOS27_ACTION_SHA` (40 lowercase hex), else `git rev-parse HEAD` in the
   repository root, else `null`.
-- `backend_sha` is the manifest `backend.commit` (`d2607f7e8f5add8877f8c3fb6a15b51a85dc250b`, the pinned fork release `runtime-dev-d2607f7e`).
+- `backend_sha` is the manifest `backend.commit` (`1d11e30663db9759d31e03bb5a6778a13a9ba4df`, the pinned fork release `runtime-dev-1d11e306`).
 - `runtime_digest` follows the manifest receipt rules: `null` while
   `runtime_digest.status == "pending_build"` (with `runtime_digest_status`,
   `runtime_definition_digest` and `receipt_status: "pending_runtime_build"`), and the built digest
@@ -151,9 +151,9 @@ Prints exactly one JSON object on stdout and exits `0`. It carries the five
   development) it still emits the same keys with `host_qualified: false` and
   `receipt_status: "unqualified_host"` (or `runtime_unusable`), clearly not qualification evidence.
 - `runtime_provenance.marker` and `eval_marker` are `source_pinned` (`source_pinned: true`) when
-  the installed runtime is the pinned release runtime `runtime-dev-d2607f7e` (detected from the
+  the installed runtime is the pinned release runtime `runtime-dev-1d11e306` (detected from the
   action-installed `<runtime-root>/.macos27/runtime-provenance.json` marker, or from
-  `<runtime>/bin/darling --version --json` reporting commit `d2607f7e` when no marker exists). A
+  `<runtime>/bin/darling --version --json` reporting commit `1d11e306` when no marker exists). A
   runtime matching the recorded nightly trial commit `4f16480bc` is labelled
   `trial_runtime_not_source_pinned` (`source_pinned: false`); `runtime_not_installed`/
   `unrecognized_runtime` are reported honestly otherwise.
@@ -167,12 +167,12 @@ Inputs:
 | `profile` | `cli` | profile echoed to outputs/receipts |
 | `runtime-root` | `/opt/darling` | Darling install root; the runtime archives extract to `/opt/darling` |
 | `runtime-source` | `pinned-fork-release` | only accepted source: the immutable release asset of the pinned fork-built runtime; no mutable refs |
-| `macho-archive-url` | `runtime-dev-d2607f7e` `darling-macho.tar.xz` release asset URL | archive retrieval coordinate |
-| `macho-archive-sha256` | `16863a36ab048c44f91d25401e1bc74f2c6746e83cf8950b68b6f1d96b3349f3` | exact digest, verified |
-| `macho-archive-size` | `171361508` | exact byte size, verified |
-| `host-arm64-archive-url` | `runtime-dev-d2607f7e` `darling-host-arm64.tar.xz` release asset URL | archive retrieval coordinate |
-| `host-arm64-archive-sha256` | `7007ca6a6656d5722447cef9066595763f86b3baa4f700fbc94f74a896b46807` | exact digest, verified |
-| `host-arm64-archive-size` | `5344080` | exact byte size, verified |
+| `macho-archive-url` | `runtime-dev-1d11e306` `darling-macho.tar.xz` release asset URL | archive retrieval coordinate |
+| `macho-archive-sha256` | `8caf16a876183e20ef592915de6cf93cd8a7c51c9b37a0be2f7d0524e21cef00` | exact digest, verified |
+| `macho-archive-size` | `171401540` | exact byte size, verified |
+| `host-arm64-archive-url` | `runtime-dev-1d11e306` `darling-host-arm64.tar.xz` release asset URL | archive retrieval coordinate |
+| `host-arm64-archive-sha256` | `03ffd57981fe631d6f261d39064bb2b3924013a8ee913d2052ba7935a251c983` | exact digest, verified |
+| `host-arm64-archive-size` | `5346592` | exact byte size, verified |
 | `allow-privileged` | `false` | `true` keeps the setuid-root install and exports `MACOS27_ALLOW_PRIVILEGED=1`; the default installs a least-privilege nonroot layout |
 | `install-runtime` | `true` | download, verify and install the pinned release archives |
 
@@ -218,11 +218,11 @@ directly.
 
 ## Runtime provenance, license and distribution boundary
 
-- The installed runtime is the pinned fork build `runtime-dev-d2607f7e`:
-  `laputa-systems/darling` `d2607f7e8f5add8877f8c3fb6a15b51a85dc250b` (upstream base
+- The installed runtime is the pinned fork build `runtime-dev-1d11e306`:
+  `laputa-systems/darling` `1d11e30663db9759d31e03bb5a6778a13a9ba4df` (upstream base
   `20a5aba22f89`), published as GitHub release assets
-  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-d2607f7e/` (built by
-  `.github/workflows/fork-runtime-build.yml` run 52497721709). Receipts label it `source_pinned`
+  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-1d11e306/` (built by
+  `.github/workflows/fork-runtime-build.yml` run 52678413615). Receipts label it `source_pinned`
   with `runtime_provenance.source_pinned: true`. The manifest keeps `runtime_digest.status:
   "pending_build"` while the `darling-license-notices` artifact and the toolchain/SDK identities
   are recorded as `built` in the manifest (toolchain identity/digest, SDK/sysroot identity =
