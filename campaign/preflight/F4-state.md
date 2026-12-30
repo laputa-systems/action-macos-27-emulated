@@ -1,5 +1,7 @@
 # F4 state at host winddown (2026-12-27T15:37Z)
 
+Latest wind-down handoff (2026-12-30, main `908247d`, fifth promotion complete, sixth in flight): `campaign/preflight/F4-winddown-2026-12-30.md`.
+
 Main SHA at winddown: `f469dba5764d` (`docs(f4): accept F4-05 and record remaining parity blockers`).
 Everything is committed and pushed: main and all lane branches (`lane/f4-05` `0208392`,
 `lane/f4-06` `e4b686a`, `lane/f4-07a` `29dbe0c`, `lane/f4-07b` `d38f8e9`, `lane/f4-08` `dd2096a`).
