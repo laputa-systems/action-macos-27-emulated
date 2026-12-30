@@ -459,4 +459,33 @@ on 26.04, 78/79 — 79/79 in run 52651700681).
 Manifest pin moved to `1d11e306` (artifacts, toolchain run 52678413615, `sdk_sysroot` digest
 `sha256:8caf16a8…`; `runtime_digest` `sha256:e5a94fca…`, `manifest_digest`
 `sha256:e4fd8412…`), `action.yml` defaults, `launcher/action_provenance.py`, `campaign/references.tsv`,
-tests and READMEs; `runtime-dev-d2607f7e` superseded. Default-action end-to-end matrix follows.
+tests and READMEs; `runtime-dev-d2607f7e` superseded.
+
+### Default-action end-to-end matrix on the switched default (`runtime-dev-1d11e306`, run 52691910440)
+
+`f4-qualify.yml` run **52691910440** at main `04822e5` (profile `cli`, no `fork_runtime_*`
+inputs — the `./` composite action installed the default release runtime): both runners,
+13 shards, baseline sweeps pass both runners. 104 cases per runner: 24.04 = 3 pass_cross,
+54 pass_native, 14 pass_host, 24 pass_suite, 9 incorrect (was 11 incorrect at 52506803414);
+26.04 = 3 pass_cross, 54 pass_native, 14 pass_host, 25 pass_suite, 8 incorrect (was 10).
+Aggregate gate: fail expected (remaining gaps); **passed 90 (24.04) / 91 (26.04) of 100**
+(was 88 / 89 at 52506803414).
+
+- Launcher receipt (both release shards): `backend_sha` `1d11e30663db97…`, `runtime_digest` =
+  `runtime_definition_digest` `sha256:e5a94fca3fc74f246573ed2e0ce0621426a5f00c6b163d1cbaec9bb11a1bbf59`,
+  `action_sha` `04822e508eb0`, archives
+  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-1d11e306/darling-macho.tar.xz`
+  (sha256 `8caf16a8…`) and `…/darling-host-arm64.tar.xz` (sha256 `03ffd579…`), `receipt_status`
+  `built_runtime` — the default switch works end to end.
+- `xsh.suite.crate.xsht.v1` pass_suite 653/0/3 both; `xsh.suite.crate.oxish-client.v1` 24.04
+  123/1/5 (known F4-14 `descriptors` flake; 26.04 124/0/5 pass); `xsh.suite.rust.integration.v1`
+  pass_suite 358/0/2 both (was 339/3 at 52506803414; the F4-15 environment gaps are closed);
+  `xsh.suite.crate.xsh-fuzz.v1` pass_suite 36/1 both (known macOS-pinned `signed_zero_…`, was
+  33/4); `cli.identity.alias_policy.v1` pass_native both (compat alias at `darwin27.3.1-26C91`).
+- Remaining F4 non-pass gaps: `cli.process.fork_exec_spawn_fd.v1`, `swift.foundation.v1`,
+  `usr.suite.hook_release.v1`, `xshi_parity` (5-8 IDs), `crate.xsh` (2-3 IDs), `scripts.stdlib`
+  (20-22 IDs), `scripts.top` (load partial: 24.04 2599/3/32 ne 2652 to 3, 26.04 2092/2/24
+  ne 3168 to 4 — runner queue load), plus `usr.suite.sync_fresh_home.v1` in the host-provisioning
+  alongside list. Compared with 52506803414: no new failures; `xsh-fuzz` and `integration` now
+  pass. The matrix's aggregate gate artifacts (`f4-results-*`) were computed from the same merged
+  shards locally (run's aggregate jobs queued behind runner backlog).
