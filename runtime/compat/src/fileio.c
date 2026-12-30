@@ -1,10 +1,14 @@
 #include <dlfcn.h>
 #include <errno.h>
+#include <poll.h>
+#include <signal.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+#include "linuxsys.h"
 
 typedef int (*compat_fsync_fn)(int);
 typedef ssize_t (*compat_write_fn)(int, const void *, size_t);
@@ -89,6 +93,19 @@ ssize_t write(int fd, const void *buffer, size_t count) {
         }
     }
     errno = saved;
+    if (count == 0) {
+        // Darwin's write(2) raises SIGPIPE and fails with EPIPE for a pipe or
+        // FIFO whose readers are all closed even when no bytes are written;
+        // the Linux write returns 0 before looking at the reader count.
+        struct pollfd probe = { .fd = fd, .events = 0, .revents = 0 };
+        struct { long tv_sec; long tv_nsec; } zero = { 0, 0 };
+        long raw = compat_linux_syscall4(COMPAT_LINUX_NR_PPOLL, (long)&probe, 1, (long)&zero, 0);
+        if (raw >= 0 && (probe.revents & POLLERR) != 0) {
+            raise(SIGPIPE);
+            errno = EPIPE;
+            return -1;
+        }
+    }
     return real(fd, buffer, count);
 }
 
