@@ -14,6 +14,8 @@ F4-13 xsht cancellation/teardown fixes and second promotion (2026-12-29): fork `
 
 F4-15/F4-17 fixes and third promotion (2026-12-30): fork `1d11e306` (xnu `8cbf1be3` narrowed named-FIFO poll readiness per the Darwin oracle; xnu `039e0176`+`2d072333` F4-17 RLIMIT_DATA Darwin emulation; dyld `426d5164` CPython 3.15.1 guest fix; on top of `d2607f7e`) promoted: full clean build run 52678413615, prerelease `runtime-dev-1d11e306` (tag at `1d11e306`), default-action matrix follows; see `campaign/preflight/F4-determinism-and-license-plan.md`.
 
+F4-16 descriptor isolation and fourth promotion (2026-12-30): fork `bfa7cf04` (xnu `accc18a5` on `955646e0`: internal descriptors at/above OPEN_MAX hidden and refused, mldr descriptors above OPEN_MAX, Darwin MAP_ANON fd-as-VM-flags rule; libkqueue fork `55e313da` kqmap 65536; on top of `1d11e306`) promoted: full clean build run 52736997937, prerelease `runtime-dev-bfa7cf04` (tag at `bfa7cf04`); see `campaign/preflight/F4-16-descriptor-isolation.md` and `F4-determinism-and-license-plan.md`.
+
 Follow usr hillclimb and hillclimb-preflight at the pinned revision in campaign/references.tsv. Correctness first **globally**: all admitted cases in all profiles must be independently qualified before performance-only work, performance ranking of donors, or speed gates. Incidental reference timing is allowed, not a correctness gate. Owner checkpoint at each milestone: draft next exact closing set and tickets, review, stop for approval; no invented approvals. This document proposes closing sets; F0 freezes exact case IDs and commits them before subsequent implementation. Until executable preflight is certified, this is a plan, not an autonomous hillclimb.
 
 ## Product contract

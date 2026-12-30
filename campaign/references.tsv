@@ -1,9 +1,9 @@
 role	repository	commit	purpose
 action-donor	owngoal-dev/xcodebuild-linux-action-arm64	77bd7c74a290c1eebfb6f4f64ed63a7158b561f1	Integration reference; reuse license unverified
 kernel-donor	tiann/iDroid	1a7bdada05131e92e64c99215f5cbeb6381c6528	ARM64 XNU ABI donor; proprietary firmware path authorization required
-open-runtime-donor	laputa-systems/darling	1d11e30663db9759d31e03bb5a6778a13a9ba4df	Pinned runtime source: owner fork (upstream base 20a5aba22f89) built as release runtime-dev-1d11e306; GPL-3.0 license
+open-runtime-donor	laputa-systems/darling	bfa7cf04eb24b46e9a603fe009f35db06f95da0b	Pinned runtime source: owner fork (upstream base 20a5aba22f89) built as release runtime-dev-bfa7cf04; GPL-3.0 license
 fleet-tools	joshuarli/usr	99ad59773c5ddd86c25909697e6512c576168c53	Hillclimb skills; usr CI and hook release
 buildlib	laputa-systems/buildlib	d2cf4d149c76bf0046e13189de9f01abce1b78b3	Setup and receipt contract
 workload-xsh	laputa-systems/xsh	df05e890cc1d518343944e3108c311a11b852ac7	Darwin release
 workload-ghostty	joshuarli/ghostty	9c4c98b1201bb820e8051c562c44ad06f7fe9814	Darwin test workflow
-open-runtime-fork	laputa-systems/darling	1d11e30663db9759d31e03bb5a6778a13a9ba4df	Owner fork working branch (master 1d11e306; xnu 8cbf1be3, darlingserver f407c5b4); runtime pinned to 1d11e306 via release runtime-dev-1d11e306 (fork master fast-forward)
+open-runtime-fork	laputa-systems/darling	bfa7cf04eb24b46e9a603fe009f35db06f95da0b	Owner fork working branch (master bfa7cf04; xnu accc18a5, darlingserver f407c5b4, libkqueue 55e313da); runtime pinned to bfa7cf04 via release runtime-dev-bfa7cf04 (fork master fast-forward)

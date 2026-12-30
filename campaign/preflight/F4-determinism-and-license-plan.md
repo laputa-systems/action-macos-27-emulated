@@ -489,3 +489,35 @@ Aggregate gate: fail expected (remaining gaps); **passed 90 (24.04) / 91 (26.04)
   alongside list. Compared with 52506803414: no new failures; `xsh-fuzz` and `integration` now
   pass. The matrix's aggregate gate artifacts (`f4-results-*`) were computed from the same merged
   shards locally (run's aggregate jobs queued behind runner backlog).
+
+
+## F4-10 promotion: default runtime `runtime-dev-bfa7cf04` (2026-12-30, F4-16 descriptor isolation)
+
+Owner-approved license sign-off stands (`legal_review: approved`). CoS approved the 4th promotion
+(`51ee5dbe`). Published prerelease `runtime-dev-bfa7cf04` on `laputa-systems/darling` (tag at
+`bfa7cf04eb24b46e9a603fe009f35db06f95da0b`, fork master fast-forward from `1d11e306`;
+**full clean build** run **52736997937**, workflow commit `8d7a0bb`, 11:06→11:45Z; fork commits:
+F4-16 descriptor isolation xnu `4be89a63`..`accc18a5` + mldr OPEN_MAX + libkqueue fork `55e313da`
+kqmap + Darwin `MAP_ANON` fd-as-VM-flags rule `accc18a5`, on top of `1d11e306`). Assets:
+- `darling-macho.tar.xz` 171,408,256 B sha256 `729c33c71c459c83968ed588b308fdca2ab97bbfea470b3a3d4bb04402398366`
+- `darling-host-arm64.tar.xz` 5,348,596 B sha256 `2c30a6b206177f9b3a083486db8594279215a546e73d41f1fc3512039f434601`
+- `darling-license-notices-bfa7cf04.tar.xz` 68,552 B sha256 `87dda623a22adb4f4c2ff102c05caa267c6dd73318a5e0e872ecff9d6303156e`
+  (PROVENANCE license approved + owner decision; xnu `accc18a5b5b74d6b793d80959d9568b13a17950e`, libkqueue `55e313da5a84`; 77 files; uploaded digests re-verified)
+- `darling-source-bfa7cf04.tar.gz` 24,323,358 B sha256 `d8d6e8a71fdc0edc1aa3c8a3936eb55312cf894ec70fb437d76019a037e5ef41`
+- plus `artifacts.sha256`, manifests, sidecars.
+Qualification: both-runner re-gate `f4-qualify` run **52720379449** at main `8d7a0bb` with the
+candidate artifact (build 52717584706 of the same fork commit) + `f4-repro` fd_isolation run
+52720391066 (90 PASS / 0 FAIL both runners): `hook_notices` and `libc_hygiene` pass both (the
+v6 `sys_mmap` MAP_ANON regression fixed), `oxish-client` pass_suite 124/0/5 both runners (the F4-14
+descriptors flake now deterministic pass), `crate.xsh` same failed IDs as baseline (the three
+`macos_*_spawn_closes_unlisted_descriptors` IDs pass), `xshi_parity` 371/6 / 372/5, `stdlib`
+1409/20/230. Delta vs the `runtime-dev-1d11e306` default-action matrix (52691910440): FIXED
+24.04 `oxish-client`; NEW failing only three known load-flake `integration` IDs (24.04
+`signal_storm_handled_signal_leaves_cleanup_and_hook_waits_running`; 26.04
+`sigterm_cancels_live_spawned_process_handles` and
+`native_xsh_net_runtime_descriptors_do_not_survive_exec` — the last a pre-existing xsh spawn
+descriptor race, recorded not-fixed in `F4-16-descriptor-isolation.md` §9); non-pass 9 both runners.
+Manifest pin moved to `bfa7cf04` (artifacts, toolchain run 52736997937, `sdk_sysroot` digest
+`sha256:729c33c7…`; `runtime_digest` `sha256:3358c6ee…`, `manifest_digest`
+`sha256:90167dbf…`), `action.yml` defaults, `launcher/action_provenance.py`, `campaign/references.tsv`,
+tests and READMEs; `runtime-dev-1d11e306` superseded. Default-action end-to-end matrix follows.
