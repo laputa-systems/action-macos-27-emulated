@@ -3,8 +3,8 @@
 
 /* Darwin 27 identity policy (a): the CoreFoundation system version dictionary
    backs sw_vers and Foundation's ProcessInfo. Darling's image ships its own
-   SystemVersion.plist (26.4/25E246), so present the recorded Darwin 27.3
-   (26C62) epoch here, matching src/identity.c. */
+   SystemVersion.plist (26.4/25E246), so present the recorded Darwin 27.3.1
+   (26C91) epoch here, matching src/identity.c. */
 
 typedef const void *compat_cf_type;
 typedef unsigned long compat_cf_index;
@@ -22,7 +22,7 @@ static const char *const compat_version_keys[] = {
     "ProductBuildVersion", "iOSSupportVersion", "ProductCopyright",
 };
 static const char *const compat_version_values[] = {
-    "macOS", "27.3", "27.3", "26C62", "27.3", "2012-2023 Lubos Dolezel",
+    "macOS", "27.3.1", "27.3.1", "26C91", "27.3.1", "2012-2023 Lubos Dolezel",
 };
 
 compat_cf_type compat_copy_system_version_dictionary(void) __asm("__CFCopySystemVersionDictionary");

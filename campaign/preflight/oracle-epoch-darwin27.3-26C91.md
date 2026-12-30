@@ -151,3 +151,19 @@ non-XSH epoch-only comparison is the table above.
 
 
 `cli.identity.uname_sysctl.v1.json` (excluded case, not indexed) is preserved unedited as the old-epoch receipt referenced by `campaign/cases/exclusions.tsv`.
+
+## Follow-up: runtime identity alias follows the epoch (`fix/compat-epoch-alias`)
+
+The gate run on the re-recorded epoch (`f4-qualify` run `52651700681`, main `4313ea3`, candidate
+`1d11e306` artifact from build `52615621831`) showed the one epoch-caused candidate regression:
+`cli.identity.alias_policy.v1` printed `27.3`/`26C62` (the compat layer's old aliased epoch) while
+the new native oracle prints `27.3.1`/`26C91` (stdout_sha256 `4239d95d…` vs `4dc3da28…`).
+
+Owner identity policy (a) aliases the runtime to the frozen oracle epoch, so the alias constants
+follow the epoch: `runtime/compat/src/identity.c` `DARWIN27_OSPRODUCT` `27.3` → `27.3.1`,
+`DARWIN27_OSVERSION` `26C62` → `26C91` (`DARWIN27_RELEASE` stays `27.3.0`, which is the host's
+`uname -r` on both epochs), and `runtime/compat/src/version.c` system version dictionary values
+`27.3`/`26C62` → `27.3.1`/`26C91`. `runtime/compat/bin/libdarwin27compat.dylib` was rebuilt with
+`runtime/compat/build.sh` on this host (new `binary.sha256`
+`66efc5934725a8f61fcc3b6a610b86113acdd704c74bcc6a64fcf96da2f9372d`), and the probe's stdout sha256
+now equals the new oracle receipt's `4dc3da28…` byte-exact.
