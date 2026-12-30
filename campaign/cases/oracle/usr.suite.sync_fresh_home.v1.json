@@ -13,9 +13,8 @@
           "tools/sync/github-release.sh",
           "pnpm",
           "--github-output",
-          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.sync_fresh_home.v1/ws/.work/tmp/gh-output"
+          "/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-18-xsh-repin/.work/tmp/usr-cases-oracle/work-usr.suite.sync_fresh_home.v1/ws/.work/tmp/gh-output"
         ],
-        "duration_ms": 8979.616,
         "rc": 0,
         "stderr_bytes": 0,
         "stderr_preview": "",
@@ -31,19 +30,17 @@
           "sh",
           "sync"
         ],
-        "duration_ms": 424818.843,
         "rc": 0,
-        "stderr_bytes": 13793,
-        "stderr_preview": "xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.sync_fresh_home.v1/ws/.work/ci-home/.local/bin/.cargo-mutants.EUcq0k.tmp: No such xattr: com.apple.quarantine\n/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/captain/.work/tmp/usr-cases-oracle/work-usr.suite.sync_fresh_home.v1/ws/.work/ci-home/.local/bin/.c",
-        "stderr_sha256": "85a93e7339dacafcec69a31ea1d62efa68a258b8584f3616bae6518318416f45",
-        "stdout_bytes": 60724,
-        "stdout_preview": "\u2193 Downloading fx release-aa4dc93ca90a0a2f4bb76766d0b90a59eeccb978 (aarch64-apple-darwin) ...\n\u2193 Downloading cargo-llvm-cov-aarch64-apple-darwin.tar.gz ...\n\u2193 Installing Claude Code with the native installer ...\n\u2193 Installing Antigravity CLI ...\n\u2193 Downloading ctrs-aarch64-apple-darwin.tar.xz ...\n\u2193 Downloading e-aarch64-apple-darwin.tar.xz ...\n\u2193 Downloading ffmpeg-runtime-9.0.2-aarch64-ap",
-        "stdout_sha256": "d456ad05c4eae7de7fd6c6b90e977525b3b0b863d37ab7546d5345626d6be79f",
+        "stderr_bytes": 14549,
+        "stderr_preview": "xattr: /Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-18-xsh-repin/.work/tmp/usr-cases-oracle/work-usr.suite.sync_fresh_home.v1/ws/.work/ci-home/.local/bin/.cargo-llvm-cov.WWMW1y.tmp: No such xattr: com.apple.quarantine\n/Users/josh/repos/laputa-systems/action-macos-27-emulated/.work/wt/f4-18-xsh-repin/.work/tmp/usr-cases-oracle/work-usr.suite.sync_fresh_home.v1/ws/.work/ci-h",
+        "stderr_sha256": "29cda3558859f0a739fbe8f825e24012c4d4fb7ce7861082a1b2342bbfef31ed",
+        "stdout_bytes": 62604,
+        "stdout_preview": "\u2193 Downloading Node.js 26.14.0 (darwin-arm64) ...\n\u2193 Downloading fx release-aa4dc93ca90a0a2f4bb76766d0b90a59eeccb978 (aarch64-apple-darwin) ...\n\u2193 Installing Antigravity CLI ...\n\u2193 Installing Claude Code with the native installer ...\n\u2193 Downloading cargo-llvm-cov-aarch64-apple-darwin.tar.gz ...\n\u2193 Downloading devin 3000.18.13 ...\n\u2193 Downloading ctrs-aarch64-apple-darwin.tar.xz ...\n\u2193 Downl",
+        "stdout_sha256": "cad78f50cfc2dd0966440b66dabb58538caf7d4e10814bb906e0b242d37e0e41",
         "step": "sync_apply",
         "timed_out": false
       }
     ],
-    "error": "",
     "gh_output_sha256": "a044a1ab75a52cc7c18fb390788c5d6faac492c0b811f2db92412537eb8ee94c",
     "kind": "usr",
     "metadata_problem": "",
@@ -131,36 +128,14 @@
         "LINK: $WS/.work/ci-home/.config/muse/settings.json -> generated",
         "LINK: $WS/.work/ci-home/.config/opencode/AGENTS.md -> ../../../../dotfiles/base/.config/opencode/AGENTS.md"
       ],
-      "body_sha256": "043a437f3e89227bd35d64519b07d151e9a0dffd189e018d6182f09ada265589",
+      "body_sha256": "d2e334f214e1f8836b978ee8bc19fcf4f9b2eb5d1e912644ee2dcb98a2b18d3b",
       "launcher_count": 153,
       "launchers_sha256": "e2ffd8a32cd9c14455acd4e3350bcaef63c6a8ec24a311c02637634ce09e7046",
       "link_count": 229,
       "links_sha256": "703ca509fbc8b37bd2d9a1629916d1533110690f7a345d8e5265df2c93b47272",
       "progress_count": 45,
-      "stderr_line_count": 80,
-      "stderr_lines_sha256": "da329785cdccbb07785653c18ede22080a8f4e9d1c6e84d9e2097b33a1f572f6",
-      "stderr_tail": [
-        "xattr: $WS/.work/ci-home/.local/bin/.fz.UgfI9f.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.gdrive.hCxqjw.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.gh.lfgOD3.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.img.NNP3Db.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.ish.0zFYO2.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.less.ZPue45.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.mactop.mbKYsr.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.rage.AunLP7.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.shellcheck.8bejyD.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.srv.BDRrFM.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.stuff.iotvWP.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.syncthing.61NcYc.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.tm.wU9rER.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.uv.QewEE6: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.uvx.5aaP4D: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.vault.YiMHD5.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/bin/.view.Emm6Ta.tmp: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/share/.pnpm.aa75f277/payload/pnpm: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.local/share/agent-browser-native/releases/.agent-browser.d4c48020/bin/agent-browser: No such xattr: com.apple.quarantine",
-        "xattr: $WS/.work/ci-home/.opencode/bin/.opencode.ZDnUXJ.tmp: No such xattr: com.apple.quarantine"
-      ],
+      "stderr_line_count": 81,
+      "stderr_lines_sha256": "9dde4b2c865fd1181ae79f9a3b6ab56af468b54b88939458e6b53466c0ef5af4",
       "summary_lines": [
         "\u2713 54 applied \u00b7 1 tolerated \u00b7 2 up to date"
       ],
@@ -169,13 +144,11 @@
       ],
       "task_lines_sha256": "0237ada5b26bad9731e4c6aaf5efa2d74a5496e54c9696791833c932495ba16c"
     },
-    "source_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d",
-    "status": "pass_usr",
-    "target": "oracle"
+    "source_manifest_sha256": "309fceb1e4e20ec548e63a187c1c34d546807fb6160782c2f8770a0e23af587d"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
-  "profile": "usr",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
+  "profile": "host-provisioning",
   "runner": "usr_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"
 }

@@ -1,7 +1,9 @@
 # qualification/xsh — XSH upstream Darwin suite (F4-01)
 
-Status: F4-01 deliverables. Freezes the XSH upstream Darwin suite at
-`laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549` as 24 ledger cases
+Status: F4-01 deliverables, re-pinned 2026-12-29 (F4-18) to
+`laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7` (the first `origin/master`
+commit containing PR #1815; see `campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md`).
+Freezes the XSH upstream Darwin suite at that revision as 24 ledger cases
 (`xsh.suite.rust.*`, `xsh.suite.crate.*`, `xsh.suite.scripts.*`), with complete
 per-test-ID manifests, the case table, the manifest collector, the host/guest
 suite runner and the oracle/candidate wrapper scripts. It is rationale and
@@ -13,8 +15,10 @@ existing prebuilt-XSH bring-up notes for the `cli.xsh.*` cases remain in
 ## Source and candidate
 
 - Source archive: `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`
-  (23,344,760 bytes, sha256 `48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2`),
-  extracted unchanged at `cbfcff17`. No source or test is edited.
+  (23,730,669 bytes, sha256 `8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a`,
+  `git archive --format=tar df05e890 | gzip -n`), extracted unchanged at `df05e890`. No source or
+  test is edited. The previous freeze `cbfcff17` (23,344,760 B sha256 `48f54813…`) is preserved
+  in the oracle archive under `campaign/cases/oracle/archive/cbfcff17/`.
 - Toolchain: the source's `rust-toolchain.toml` channel `nightly-2026-11-09`,
   target `aarch64-apple-darwin`, Cargo profile `verification` (upstream's test
   profile: inherits `release`, `opt-level = 2`, `lto = false`, `codegen-units = 64`).
@@ -58,30 +62,30 @@ manifests are `manifests/<case_id>.json` with `manifests/index.tsv`:
 
 | case id | upstream unit | IDs |
 |---|---|---|
-| `xsh.suite.rust.integration.v1` | `cargo test -p xsh --test integration -- --skip split:: --skip runtime::coverage::` | 344 |
+| `xsh.suite.rust.integration.v1` | `cargo test -p xsh --test integration -- --skip split:: --skip runtime::coverage::` | 360 |
 | `xsh.suite.rust.ambient_fs_policy.v1` | `--test ambient_fs_policy` (+ skips) | 2 |
 | `xsh.suite.rust.symbol_plateau.v1` | `--test symbol_plateau` (+ skips) | 1 |
 | `xsh.suite.rust.core_compat_boundaries.v1` | `--test core_compat_boundaries` (+ skips) | 14 |
-| `xsh.suite.rust.core_compat_extra.v1` | `--test core_compat_extra` (+ skips) | 42 (2 skipped by `split::`) |
+| `xsh.suite.rust.core_compat_extra.v1` | `--test core_compat_extra` (+ skips) | 44 (2 skipped by `split::`) |
 | `xsh.suite.rust.xshi_cli.v1` | `--test xshi_cli` | 16 |
 | `xsh.suite.rust.xshi_parity.v1` | `--test xshi_parity -- --test-threads=4` | 377 |
 | `xsh.suite.rust.fs_transfer.v1` | `--test fs_transfer` | 85 |
 | `xsh.suite.rust.linux_priv.v1` | `--test linux_priv` (`#![cfg(target_os = "linux")]`; empty on Darwin) | 0 |
-| `xsh.suite.crate.xsh.v1` | `-p xsh --lib` | 3753 |
+| `xsh.suite.crate.xsh.v1` | `-p xsh --lib` | 3795 |
 | `xsh.suite.crate.xsh-allocator.v1` | `-p xsh-allocator --lib --tests` (allocator, first_allocation, fork, global) | 46 |
-| `xsh.suite.crate.xsh-archive.v1` | `-p xsh-archive --lib --tests` (9 harnesses) | 107 |
+| `xsh.suite.crate.xsh-archive.v1` | `-p xsh-archive --lib --tests` (9 harnesses) | 118 |
 | `xsh.suite.crate.xsh-fs.v1` | `-p xsh-fs --lib --tests` (6) | 61 |
 | `xsh.suite.crate.xsh-fuzz.v1` | `-p xsh-fuzz --lib --tests` (soundness, effect_oracle) | 37 |
-| `xsh.suite.crate.xsh-net.v1` | `-p xsh-net --lib --tests` (explicit_dns) | 73 |
+| `xsh.suite.crate.xsh-net.v1` | `-p xsh-net --lib --tests` (explicit_dns) | 78 |
 | `xsh.suite.crate.graviola-cpu.v1` | `-p graviola-cpu --lib` | 2 |
 | `xsh.suite.crate.xsh-registry.v1` | `-p xsh-registry --lib --tests` (api_reference, standard_module_contracts) | 29 |
 | `xsh.suite.crate.oxish-client.v1` | `-p oxish-client --lib` + the 10 `ssh_offline_harnesses` tests | 129 |
 | `xsh.suite.crate.xsh-root.v1` | `-p xsh-root --lib --tests` (journal, mutation, security, thread_limit) | 31 |
 | `xsh.suite.crate.xshi.v1` | `-p xshi --lib --tests` (stdlib_preparation) | 360 |
-| `xsh.suite.crate.xsht.v1` | `-p xsht --lib --test integration` (+ upstream skips) | 644 |
-| `xsh.suite.scripts.top.v1` | `xsht test tests/xsh/*.xsh` (503 files) | 5278 |
+| `xsh.suite.crate.xsht.v1` | `-p xsht --lib --test integration` (+ upstream skips) | 656 |
+| `xsh.suite.scripts.top.v1` | `xsht test tests/xsh/*.xsh` (507 files) | 5291 |
 | `xsh.suite.scripts.spec.v1` | `xsht test tests/xsh/spec/*.xsh` (5 files) | 79 |
-| `xsh.suite.scripts.stdlib.v1` | `xsht test tests/xsh/stdlib/*.xsh` (147 files) | 1596 |
+| `xsh.suite.scripts.stdlib.v1` | `xsht test tests/xsh/stdlib/*.xsh` (152 files) | 1659 |
 
 Deliberate exclusions, recorded in the manifests (`excluded`) or notes:
 
@@ -184,6 +188,11 @@ the case directory as `/Volumes/SystemRoot/...`.
   cwd is inside the checkout.
 - `xsh.suite.crate.xsh.v1` and the rust suites build `xsh` test binaries that
   stamp `env!("CARGO_MANIFEST_DIR")`; the build path must be the run path.
+- The in-tree scratch `<checkout>/.work/tmp` must have a group the oracle user belongs to:
+  macOS strips S_ISGID on chmod of a directory whose group is not in the user's groups, and an
+  upstream `xsht` test creates an `S_ISGID` directory under the checkout's `.work/tmp`.
+  `oracle_run.sh` sets the group of `<checkout>/.work/tmp` to the user's primary group and
+  sets `g+s` before running; see `dev-evidence.md` ("F4-18 procedure finding").
 
 ## Prebuilt XSH workloads on the Darling candidate (F2-07, retained)
 

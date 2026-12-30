@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/mmap_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.fs.mmap.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/mmap_probe",
+  "fixture_sha256": "f3e848d6849c44082b8f96f0a7a50106df977ef52f05a59b5cdb87712e2805c1",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "c2hhcmVkX21tYXBfb2s9MQppbml0aWFsX2J5dGU9QQptc3luYz0wCm11bm1hcD0wCnNoYXJlZF9ieXRlMD1CCnNoYXJlZF9ieXRlX2xhc3Q9Qwpwcml2YXRlX21tYXBfb2s9MQpwcml2YXRlX3VuY2hhbmdlZD0xCmFub25fbW1hcF9vaz0xCmFub25fYnl0ZT1RCm1wcm90ZWN0X3JvPTAKbXByb3RlY3Rfcnc9MAptdW5tYXBfYW5vbj0wCg==",
+  "stdout_sha256": "5979d69c5d75c61b773bf5bcff4f2e47bc2a4113af3caf4fc30466e988523d33"
+}

@@ -1,0 +1,25 @@
+{
+  "argv": [
+    "./bin/pkg_probe",
+    "macho",
+    "bin/hello"
+  ],
+  "aux_sha256": {
+    "bin/hello": "2fc18a54b0d9f1e393f3a433ac18b3260fe97e7a650d418d0b053753e5ae53dc"
+  },
+  "case_id": "packaging.macho_validate_hello.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/pkg_probe",
+  "fixture_sha256": "e6c6eb378badfb3d827c9741f6bb40001aa567474542ca14ef2a28b66fea53d4",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "cmVhZF9ieXRlcz0zMgptYWdpYz1mZWVkZmFjZgpjcHV0eXBlPTAxMDAwMDBjCmZpbGV0eXBlPTIKbmNtZHM9MTcKc2l6ZW9mY21kcz0xMDU2CnZhbGlkX21hY2hvPTEKZWxmX21hZ2ljPTAK",
+  "stdout_sha256": "61f95ce02e91ff80af972b5b1517dfe27db065b2825c9e2291b77de6e2b68303"
+}

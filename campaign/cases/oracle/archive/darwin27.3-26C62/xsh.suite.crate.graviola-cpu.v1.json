@@ -1,0 +1,59 @@
+{
+  "case_id": "xsh.suite.crate.graviola-cpu.v1",
+  "kind": "suite_oracle",
+  "manifest": "campaign/cases/suites/xsh.suite.crate.graviola-cpu.v1.json",
+  "manifest_sha256": "d15f1d4ca0b098700330fb00408ae534300f115323c83d0a49975996651fb63e",
+  "oracle_argv_sha256": "33894819fbbb97b15ccaf815d93f1a3ec5b80dd03a5800ea831a08298d5cb910",
+  "oracle_entry": {
+    "all_selected_passed": true,
+    "case_id": "xsh.suite.crate.graviola-cpu.v1",
+    "counts": {
+      "cancelled": 0,
+      "extra": 0,
+      "failed": 0,
+      "missing": 0,
+      "not_executed": 0,
+      "passed": 2,
+      "skipped": 0,
+      "timed_out": 0
+    },
+    "environment": {
+      "TMPDIR": "/Users/josh/xsh-ot",
+      "XSH_CODEGEN": "llvm",
+      "XSH_DEV_LINKER": "system"
+    },
+    "execution": "host",
+    "extra_ids": [],
+    "failed_ids": [],
+    "group": "rust",
+    "manifest": "qualification/xsh/manifests/xsh.suite.crate.graviola-cpu.v1.json",
+    "manifest_sha256": "d15f1d4ca0b098700330fb00408ae534300f115323c83d0a49975996651fb63e",
+    "manifest_test_id_count": 2,
+    "missing_ids": [],
+    "per_test": {
+      "graviola-cpu::tests::lists_match_vendored_ssh_gate": "passed",
+      "graviola-cpu::tests::reports_every_missing_feature": "passed"
+    },
+    "runs": [
+      {
+        "argv": [],
+        "executable_sha256": "6848bf4fb2c3199f6765aaea407df6137ae4522d35223c9ef00811feec4f2b85",
+        "exit_code": 0,
+        "key": "graviola-cpu",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 211,
+        "stdout_sha256": "b672b337ae95f6ae37190e779487de3f6213c654d32f636a2a3891bd05486171",
+        "timed_out": false
+      }
+    ],
+    "schema": "action-macos-27.xsh-suite-result.v1",
+    "skipped_reasons": {},
+    "test_ids_sha256": "8c148c3a6d4add536702e09f0ebf1dc3c094df46263d83ff8e540716f2743cfd"
+  },
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "profile": "xsh",
+  "runner": "xsh_suite",
+  "schema": "action-macos-27.suite-oracle-receipt.v1"
+}

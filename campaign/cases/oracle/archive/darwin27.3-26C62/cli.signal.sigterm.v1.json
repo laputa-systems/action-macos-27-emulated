@@ -1,0 +1,24 @@
+{
+  "argv": [
+    "./bin/signals",
+    "term"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.signal.sigterm.v1",
+  "env_json": {},
+  "exit_code": null,
+  "fixture": "bin/signals",
+  "fixture_sha256": "d9b239a9114f4dec00aceadcd191f703f6a0a5c208d51647491a1c05b559b8e6",
+  "normalize": [
+    "signal_shell_exit"
+  ],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": 15,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "YmVmb3JlLXRlcm0K",
+  "stdout_sha256": "7cc27e782599c4e45d0ddc98981380ff6c01b5aa2b0f55f423dc977e5a43116f"
+}

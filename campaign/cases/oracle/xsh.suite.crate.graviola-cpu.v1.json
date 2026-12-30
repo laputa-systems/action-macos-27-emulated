@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.graviola-cpu.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.graviola-cpu.v1.json",
-  "manifest_sha256": "d15f1d4ca0b098700330fb00408ae534300f115323c83d0a49975996651fb63e",
+  "manifest_sha256": "2c2994f1385e8049c61f91becf97fe9fad2d1a9789780866f7f3372f58ef9aae",
   "oracle_argv_sha256": "33894819fbbb97b15ccaf815d93f1a3ec5b80dd03a5800ea831a08298d5cb910",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.graviola-cpu.v1.json",
-    "manifest_sha256": "d15f1d4ca0b098700330fb00408ae534300f115323c83d0a49975996651fb63e",
+    "manifest_sha256": "2c2994f1385e8049c61f91becf97fe9fad2d1a9789780866f7f3372f58ef9aae",
     "manifest_test_id_count": 2,
     "missing_ids": [],
     "per_test": {
@@ -51,8 +51,8 @@
     "skipped_reasons": {},
     "test_ids_sha256": "8c148c3a6d4add536702e09f0ebf1dc3c094df46263d83ff8e540716f2743cfd"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

@@ -17,7 +17,8 @@ Owner constraints applied here (from `campaign/preflight/owner-decisions.md`):
   source archive). The owner approved the formal license sign-off on 2026-12-29T03:55Z
   (`backend.license.legal_review: "approved"`, `legal_review_decision`, `redistribution_claim: true`;
   `legal_review` may be `open` (claim false) or `approved` (claim true, decision recorded)).
-- Oracle epoch stays `darwin27.3-26C62`. Oracle page size 16384 and the 4096 Linux host page are a
+- Oracle epoch is `darwin27.3.1-26C91` (advanced 2026-12-29 from `darwin27.3-26C62`, see
+  `campaign/preflight/oracle-epoch-darwin27.3-26C91.md`). Oracle page size 16384 and the 4096 Linux host page are a
   required comparison, never normalized. Darling identity divergences (26.4/25E246/25.4.0/4096, Swift
   major 26) remain visible open gaps in `target.identity_divergences_open`.
 - Host namespace policy is least-privilege: `DARLING_NONROOT` → `DARLING_ROOTLESS` → a narrow, explicit,

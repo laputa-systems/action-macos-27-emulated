@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/signals",
+    "sigpipe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.signal.sigpipe_ignored.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/signals",
+  "fixture_sha256": "d9b239a9114f4dec00aceadcd191f703f6a0a5c208d51647491a1c05b559b8e6",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "d3JpdGVfcmM9LTEKZXJybm89MzIK",
+  "stdout_sha256": "d3211b1d58ea291371f6398da3bb28818e85d277622c4d9a926a055f0f46521b"
+}

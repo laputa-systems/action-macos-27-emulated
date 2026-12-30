@@ -2,7 +2,7 @@
   "case_id": "xsh.release.pipeline.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.release.pipeline.v1.json",
-  "manifest_sha256": "1349afafffaf43478110c74b4ab3835da570a9da59e169fe76017097a5e45bad",
+  "manifest_sha256": "351624b2b2234f6b86255eab3c523ad8bb65ebe467924f0a6455a869c044052d",
   "oracle_argv_sha256": "11757e02bba047083e8e0391738d30b4e628d5e8c9b90d48caa95e5c0c6227e3",
   "oracle_entry": {
     "case_id": "xsh.release.pipeline.v1",
@@ -50,15 +50,15 @@
         "xz_default_level_6": true
       },
       "errors": [],
-      "tag": "release-cbfcff1791a41ceecc43db100081303af6355549",
+      "tag": "release-df05e890cc1d518343944e3108c311a11b852ac7",
       "triple": "aarch64-apple-darwin"
     },
     "runner": "release_suite",
     "status": "pass_release",
     "target": "oracle"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "release",
   "runner": "release_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

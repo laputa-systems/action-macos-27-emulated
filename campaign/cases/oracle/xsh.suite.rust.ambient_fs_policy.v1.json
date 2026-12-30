@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.rust.ambient_fs_policy.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.ambient_fs_policy.v1.json",
-  "manifest_sha256": "9d075422a2193f42637ca97ec526c0b9cd5d0c160be4eac50a254c68383fdd07",
+  "manifest_sha256": "b829829e1990c9d8cd96715a7148f793eec342a7ab00f8e623e8b4581b5e67c0",
   "oracle_argv_sha256": "d6745e8ecc49e6508e03a1cb17d47124d85b54c788cdc48c361fda5ca9427969",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.ambient_fs_policy.v1.json",
-    "manifest_sha256": "9d075422a2193f42637ca97ec526c0b9cd5d0c160be4eac50a254c68383fdd07",
+    "manifest_sha256": "b829829e1990c9d8cd96715a7148f793eec342a7ab00f8e623e8b4581b5e67c0",
     "manifest_test_id_count": 2,
     "missing_ids": [],
     "per_test": {
@@ -42,13 +42,13 @@
           "--skip",
           "runtime::coverage::"
         ],
-        "executable_sha256": "460e455c0427bdb33fea227d627fe93a202a7d3eb1aba5ee6fe6ec3636d817da",
+        "executable_sha256": "ddae9045d758ac7f760465a7d63d6aa6ce13fa9f397bbd97379f482069d4f065",
         "exit_code": 0,
         "key": "ambient_fs_policy",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 235,
-        "stdout_sha256": "18e45d98a1fbe2575d616526a5c9b63e38be09d97d46e0c840c064a6b096714c",
+        "stdout_sha256": "1af081bcb54b5c5f8d903182c9488998db28703b5aa053d084041a4a38e1e400",
         "timed_out": false
       }
     ],
@@ -56,8 +56,8 @@
     "skipped_reasons": {},
     "test_ids_sha256": "2bedc62afa4ede97ea0534c8a7ee3604aa478274ed0db595881bf43a38247b4e"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

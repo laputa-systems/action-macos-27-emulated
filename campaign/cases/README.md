@@ -37,9 +37,12 @@ regenerated baseline.
   are compared byte-for-byte on re-recording (`make oracle`) so volatile oracle behavior fails loudly.
 - `fixtures/buildproj/` — the source tree for the single cross-profile case.
 
-Oracle epoch: `darwin27.3-26C62` (macOS 27.3 build 26C62 on the Mac17,7 Apple M5 Max host; see
-`probes/oracle/identity.json`). The oracle page size is 16384 while the hosted ARM Linux runners report
-4096; that difference is deliberate and must be compared, not normalized away.
+Oracle epoch: `darwin27.3.1-26C91` (macOS 27.3.1 build 26C91 on the Mac17,7 Apple M5 Max host; see
+`probes/oracle/identity.json` and the epoch record at the end of this file). The oracle page size is
+16384 while the hosted ARM Linux runners report 4096; that difference is deliberate and must be
+compared, not normalized away. Epochs `darwin27.3-26C62` (F0–F3 and the first F4 freeze) and
+`darwin27.3.1-26C91` (from 2026-12-29) are distinct reference epochs; the old epoch's receipts are
+archived in `oracle/archive/darwin27.3-26C62/`.
 
 Counts at F0 freeze: runtime required 42 (`cli` 35, `packaging` 4, `services` 1, `swift` 2), host
 required 14, cross required 1, exclusions 7.
@@ -88,3 +91,19 @@ with oracle receipts by F3-02): `build.rust_mixed_proc_macro.v1`, `build.xsh_rel
 Counts at F3 start: runtime required **56** (`cli` 49, `packaging` 4, `services` 1, `swift` 2), host
 required 14, cross required 1 (→ 3 with the two planned cross cases), exclusions 8. Oracle epoch
 unchanged: `darwin27.3-26C62`.
+
+## Epoch record — F4 XSH revision advance and oracle epoch advance (owner-approved 2026-12-29)
+
+Owner steering (approved by Chief of Staff; lane F4-18): qualify and merge XSH PR #1815, then
+advance the frozen XSH workload revision and establish a new native oracle. `workload-xsh`
+moves from `laputa-systems/xsh@cbfcff1791a41ceecc43db100081303af6355549` to
+`laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7` (first `origin/master` commit
+containing PR #1815 `edb2fe3e1`); the source archive fixture is regenerated (`git archive
+--format=tar R | gzip -n`, 23,730,669 B sha256 `8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a`),
+the 24 per-case manifests and the release fixture are re-frozen at the new revision
+(`campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md`).
+The oracle epoch advances `darwin27.3-26C62` → `darwin27.3.1-26C91` (host upgraded in place;
+`campaign/preflight/oracle-epoch-darwin27.3-26C91.md`); all receipts are re-recorded on the new
+epoch and the old epoch's receipts are archived unedited under `oracle/archive/darwin27.3-26C62/`
+(old cbfcff17 subset in `oracle/archive/cbfcff17/`). Counts and denominators are unchanged
+(no case added, removed or reclassified); oracle epoch: `darwin27.3.1-26C91`.

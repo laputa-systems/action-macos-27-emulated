@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/locks_shm"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.fs.locks_shm.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/locks_shm",
+  "fixture_sha256": "d159ff28795e7c4e858902599b9fd5b0c7fd764fa3d2664784f6aa0903728ae4",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "c2htX29wZW49MApzaG1fZnRydW5jYXRlPTAKc2htX21tYXA9MApzaG1fYnl0ZT1TCnNobV9tdW5tYXA9MApzaG1fdW5saW5rPTAKbG9ja19wYXJlbnQ9MApnZXRsa19yYz0wCmdldGxrX3R5cGU9MgpjaGlsZF9sb2NrX3JjPS0xCmNoaWxkX2xvY2tfZXJybm89MzUKdW5sb2NrX3BhcmVudD0wCg==",
+  "stdout_sha256": "2eccebaf4b35438b5be42b467ee33bced5419da3bdadc33adae50fa4ac5d8c7f"
+}

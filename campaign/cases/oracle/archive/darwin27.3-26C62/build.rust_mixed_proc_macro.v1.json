@@ -1,0 +1,21 @@
+{
+  "build_argv": [
+    "sh",
+    "src/build.sh",
+    "{build_dir}/out/buildrust"
+  ],
+  "case_id": "build.rust_mixed_proc_macro.v1",
+  "exit_code": 0,
+  "kind": "cross_oracle",
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "out_path": "out/buildrust",
+  "run_argv": [],
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "source_manifest_sha256": "62b6d4836e49d74037850a63b096d011e0589a62c37dc1c1e3687954d41c63cc",
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_b64": "YnVpbGRydXN0X29rPTEKY190YWc9YnVpbGRydXN0LWMtdjEKY19taXg9MTEzCmNfbWl4Mj0zNzgKbWFjcm9fdmFsdWU9NDIKbWFjcm9fdGFnPWJ1aWxkcnVzdC1tYWNyby12MQpidWlsZF90YXJnZXRfaXNfZGFyd2luPTEK",
+  "stdout_sha256": "8395d8037911117d70c571e349136d6f53931a111f6f58a75c78ee1d81368189"
+}

@@ -16,7 +16,7 @@ import pathlib
 import sys
 import tarfile
 
-TAG = "release-cbfcff1791a41ceecc43db100081303af6355549"
+TAG = "release-df05e890cc1d518343944e3108c311a11b852ac7"
 TRIPLE = "aarch64-apple-darwin"
 SUFFIX = "aarch64-apple-darwin"
 

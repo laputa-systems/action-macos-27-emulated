@@ -330,3 +330,42 @@ same `--timeout 20` build of `libdarwin27compat.dylib`:
   Docker's seccomp profile), so rootless mode was not exercised.
 - Probe sources used for diagnosis lived in the scratch directory, not the repo; the
   observations above are reproducible with the commands described in each item.
+
+---
+
+# F4-18 XSH revision advance (2026-12-29/30, epoch darwin27.3.1-26C91)
+
+Re-pin of the frozen XSH corpus from `cbfcff17` to `df05e890cc1d518343944e3108c311a11b852ac7` (the
+first `laputa-systems/xsh` `origin/master` commit containing PR #1815 `edb2fe3e1`), together with
+the oracle epoch advance `darwin27.3-26C62` → `darwin27.3.1-26C91`. Full old-vs-new comparison:
+`campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md` and
+`campaign/preflight/oracle-epoch-darwin27.3-26C91.md`; provenance:
+`campaign/provenance/repin-delta-xsh-rev.md`.
+
+## Freeze at the new revision
+
+- Source archive `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`: 23,730,669 B, sha256
+  `8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a`, generated with
+  `git -C ~/repos/laputa-systems/xsh archive --format=tar df05e890cc1d518343944e3108c311a11b852ac7 | gzip -n`.
+- Native macOS verification-profile build at `/private/tmp/xsh-oracle/src` (same three procedure
+  requirements as above) and `collect_manifests.py` produced the 24 manifests (test IDs 13,106 →
+  13,263). `xsht` 656, `scripts.top` 5291, `scripts.stdlib` 1659, `crate.xsh` 3795,
+  `rust.integration` 360; see the comparison doc for every added/removed ID.
+- Release fixture `campaign/cases/fixtures/release/xsh-release-df05e890cc1d518343944e3108c311a11b852ac7-aarch64-apple-darwin`
+  (24,125,232 B, sha256 `a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5`), built
+  in the Linux arm64 dev container with `qualification/release/build-release.sh` +
+  `package-release.py` from the exact `df05e890` tree; strict closure audit clean (xsh 364 imports,
+  xsht 343 imports, 0 dynamic-lookup, allowlists unchanged 14/23/0).
+
+## F4-18 procedure finding: in-tree `.work/tmp` group
+
+`xsht::test::tests::native_test_root_clears_inherited_setgid_without_changing_access` (new in the
+new revision) creates its scratch directory under `CARGO_MANIFEST_DIR/../../.work/tmp`, i.e. the
+checkout's in-tree `.work/tmp`, and chmods a directory to `0o2755` expecting `S_ISGID` to survive.
+The canonical checkout `/private/tmp/xsh-oracle/src` lives under `/private/tmp` whose group is
+`wheel`, not in the oracle user's groups, so macOS stripped `S_ISGID` (observed `0o755` vs expected
+`0o2755`; standalone run confirms). This is the same macOS property as requirement 2 above (`TMPDIR`
+in a directory whose group the user belongs to), now surfaced on the in-tree scratch.
+`oracle_run.sh` now sets the group of `<checkout>/.work/tmp` to the user's primary group (and
+`chmod g+s`) before running, which makes the test pass on the oracle host (re-recorded receipt:
+653 passed / 3 skipped / 0 failed). No source or test is edited.

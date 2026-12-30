@@ -79,7 +79,7 @@
     "suite": []
   },
   "candidate_sha": null,
-  "corpus_sha256": "0c9431a54a577e26199e13709ade6d55ee7ddb4fa6bcd73bf08e1a67a5d81b9b",
+  "corpus_sha256": "123903bbb2658d1885e3e9146fe6e9ce8cd54fb28b8080977393cbd6d6588370",
   "denominator": {
     "cross": [
       "build.c_project.hello.v1",
@@ -210,11 +210,11 @@
       ]
     }
   },
-  "epoch": "darwin27.3-26C62",
+  "epoch": "darwin27.3.1-26C91",
   "evaluator_sha256": "fec5cde796f2cc8a7db9f55f01aa726eaaa4a631cfa66e6a05458295b9fa3dc0",
-  "fixtures_manifest_sha256": "f8290cacc5b59b283a0b653024160a8a4b37540669c832e7328c6e3a094439c5",
+  "fixtures_manifest_sha256": "bb408d978193971f2a625bbebda7f4122b150251e8fbff4d7e53c2f3fb92a259",
   "generated_by": "tools/eval/run.py",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
-  "oracle_index_sha256": "b77e06f1359bfb7f57f988f6e96a8df3ceedb1924d74ccdae614453c7d01e255",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
+  "oracle_index_sha256": "fff9cd6d06cb34a17c7211257af85048370e82c81f09a1a3ef861fd81a700b0b",
   "schema": "action-macos-27.baseline.v1"
 }

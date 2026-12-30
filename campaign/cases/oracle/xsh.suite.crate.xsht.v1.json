@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsht.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsht.v1.json",
-  "manifest_sha256": "fd019a96d2edd479e7116c498bb5788164ca927947bd7e25bea3b5d27ff4c487",
+  "manifest_sha256": "efbe7f0e6aa175ff7245d030ec6f7fdd14512ff4ae64d5bbdd7b548bcf894e3a",
   "oracle_argv_sha256": "61ba0b783dae00fc708c792b675e4cce271c9c2731462820ab9f5d1a66d689bc",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -13,7 +13,7 @@
       "failed": 0,
       "missing": 0,
       "not_executed": 0,
-      "passed": 641,
+      "passed": 653,
       "skipped": 3,
       "timed_out": 0
     },
@@ -27,8 +27,8 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsht.v1.json",
-    "manifest_sha256": "fd019a96d2edd479e7116c498bb5788164ca927947bd7e25bea3b5d27ff4c487",
-    "manifest_test_id_count": 644,
+    "manifest_sha256": "efbe7f0e6aa175ff7245d030ec6f7fdd14512ff4ae64d5bbdd7b548bcf894e3a",
+    "manifest_test_id_count": 656,
     "missing_ids": [],
     "per_test": {
       "integration::api::api_inventory_is_standalone_and_documented": "passed",
@@ -267,7 +267,19 @@
       "xsht::xsht::cli::lint::tests::lint_workspace_root_enum_contract_matches_entry_checker": "passed",
       "xsht::xsht::cli::lint::tests::lint_workspace_shares_the_unfiltered_checked_output": "passed",
       "xsht::xsht::cli::lint::tests::lint_workspace_source_facts_preserve_bundle_diagnostics": "passed",
+      "xsht::xsht::cli::profile::native::tests::call_site_lines_count_newlines_before_the_offset": "passed",
+      "xsht::xsht::cli::profile::native::tests::native_report_shape_matches_the_unified_format": "passed",
+      "xsht::xsht::cli::profile::native::tests::receipt_phases_parse_from_the_last_line": "passed",
+      "xsht::xsht::cli::profile::native::tests::sample_tokens_map_to_xsh_function_indices": "passed",
+      "xsht::xsht::cli::profile::native::tests::timing_marks_are_deltas_between_consecutive_phases": "passed",
+      "xsht::xsht::cli::profile::tests::compare_matches_a_sampling_site_to_an_attribution_site_by_location": "passed",
       "xsht::xsht::cli::profile::tests::profile_help_names_the_report_formats_and_comparison_statuses": "passed",
+      "xsht::xsht::cli::surface::tests::every_emitted_api_id_exists_in_the_catalog": "passed",
+      "xsht::xsht::cli::surface::tests::extracts_module_calls_methods_records_and_effects": "passed",
+      "xsht::xsht::cli::surface::tests::records_specialized_module_factories": "passed",
+      "xsht::xsht::cli::surface::tests::rejects_a_root_that_is_not_a_directory": "passed",
+      "xsht::xsht::cli::surface::tests::reports_parse_and_check_errors_and_still_exits_zero": "passed",
+      "xsht::xsht::cli::surface::tests::resolves_imports_deps_and_sorted_root_discovery": "passed",
       "xsht::xsht::cli::syntax_tree::tests::groups_and_declarations_share_source_byte_spans": "passed",
       "xsht::xsht::cli::timing::tests::report_is_absent_when_no_file_was_processed": "passed",
       "xsht::xsht::cli::timing::tests::report_names_only_entered_stages_in_pipeline_order": "passed",
@@ -679,13 +691,13 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "ebb375bdb5b2c7b7e6f2ad068cfc4ba3783c5941a785d8c6810f1c558b4cb511",
+        "executable_sha256": "3b2d8b8ce7127e11fd0b98192f8a3090898cb3fe37ff5498589cfa7d31b9c785",
         "exit_code": 0,
         "key": "xsht",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 51152,
-        "stdout_sha256": "1dcbad3e212fd7b7e3d0b2829737c297b176eb960c1e06a08ae4fb67a976aa73",
+        "stdout_bytes": 52225,
+        "stdout_sha256": "a9e38937bea0638313dfef53bb5936cb326839be9868b1b80beabde8274875d2",
         "timed_out": false
       },
       {
@@ -697,13 +709,13 @@
           "--skip",
           "lint_performance::repository_lint_is_clean_within_wall_budget"
         ],
-        "executable_sha256": "1657c69f09bf45628ce3e0e6b61161fdb971de1999aaa84b5642718d8c4c91cd",
+        "executable_sha256": "bf1d50274936abd2b317f418f96524b980a78e97bb77b7c74d7a3be7dc55f0d0",
         "exit_code": 0,
         "key": "integration",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 10381,
-        "stdout_sha256": "330061bb3e5d5ca0b506027dd36b14947065fb7b5c140370c7cfd6e64057d3b9",
+        "stdout_bytes": 10380,
+        "stdout_sha256": "316fa67ebbaf37412f172cfe16bb9f95b33a248df02fa9b869c30b684df61a28",
         "timed_out": false
       }
     ],
@@ -713,10 +725,10 @@
       "integration::lint_performance::repository_lint_is_clean_within_wall_budget": "upstream-selector-skip: lint_performance::repository_lint_is_clean_within_wall_budget",
       "integration::syntax::formatter_is_idempotent_on_laputa_corpus": "upstream-selector-skip: syntax::formatter_is_idempotent_on_laputa_corpus"
     },
-    "test_ids_sha256": "6964596a6523ea4ad7fd5be06bfc10c7c01bc00423130f5c217bd5899481a4d8"
+    "test_ids_sha256": "20d65b0314b1d64fa44b6ef8de18b49a78a2a458af6aa4c6fad148ef40383b7c"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

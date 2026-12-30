@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/gcd_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.concurrency.workqueue_gcd.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/gcd_probe",
+  "fixture_sha256": "035e2b649516367c1ca9ffd53e732f0723824167b4a0e6a52f5793be9a9a46ce",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "ZGlzcGF0Y2hfYXBwbHlfc3VtPTQ5NTAKZGlzcGF0Y2hfZ3JvdXBfd2FpdD0wCmRpc3BhdGNoX2dyb3VwX3N1bT00MApzZW1fd2FpdF9lbXB0eT00OQpzZW1fd2FpdF9zaWduYWxlZD0wCnNlcmlhbF9jb3VudD0xMDAK",
+  "stdout_sha256": "455844b98fbb941c0bff0493cf29f1ca899742d84288ea47edf20aca0d519520"
+}

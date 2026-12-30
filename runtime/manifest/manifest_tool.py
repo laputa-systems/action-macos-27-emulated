@@ -388,16 +388,16 @@ def _validate_target(target, root, errors, summary):
         ("architecture", "arm64"),
         ("os", "Darwin"),
         ("os_version", "27"),
-        ("oracle_epoch", "darwin27.3-26C62"),
+        ("oracle_epoch", "darwin27.3.1-26C91"),
         ("oracle_release", "27.3.0"),
-        ("oracle_build", "26C62"),
+        ("oracle_build", "26C91"),
         ("page_size_comparison", "required_never_normalized"),
     )
     for key, value in expectations:
         if target.get(key) != value:
             errors.append("target.%s must be %r, got %r" % (key, value, target.get(key)))
     if not is_int(target.get("oracle_page_size_bytes")) or target.get("oracle_page_size_bytes") != 16384:
-        errors.append("target.oracle_page_size_bytes must be 16384 (oracle epoch darwin27.3-26C62)")
+        errors.append("target.oracle_page_size_bytes must be 16384 (oracle epoch darwin27.3.1-26C91)")
     if not is_int(target.get("host_page_size_bytes")) or target.get("host_page_size_bytes") != 4096:
         errors.append("target.host_page_size_bytes must be 4096 (qualified Linux runner page size)")
     divergences = target.get("identity_divergences_open")
@@ -436,8 +436,8 @@ def _validate_target(target, root, errors, summary):
                 "oracle_epoch": target.get("oracle_epoch"),
                 "arch": "arm64",
                 "page_size": 16384,
-                "os_product_version": "27.3",
-                "os_build_version": "26C62",
+                "os_product_version": "27.3.1",
+                "os_build_version": "26C91",
             }
             for key in must_keys:
                 if must_match.get(key) != expected[key]:
@@ -1700,7 +1700,7 @@ def validate_receipt_doc(receipt, manifest=None):
     if not isinstance(target, dict):
         errors.append("target must be an object")
     else:
-        for key, expected in (("architecture", "arm64"), ("os", "Darwin"), ("os_version", "27"), ("oracle_epoch", "darwin27.3-26C62")):
+        for key, expected in (("architecture", "arm64"), ("os", "Darwin"), ("os_version", "27"), ("oracle_epoch", "darwin27.3.1-26C91")):
             if target.get(key) != expected:
                 errors.append("target.%s must be %r, got %r" % (key, expected, target.get(key)))
     facts = receipt.get("host_facts")

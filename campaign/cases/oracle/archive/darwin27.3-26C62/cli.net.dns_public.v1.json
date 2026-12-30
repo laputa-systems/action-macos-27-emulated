@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "./bin/net_public_probe",
+    "dns"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.net.dns_public.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/net_public_probe",
+  "fixture_sha256": "eed8636946ff9da4b0a54d9bfc1758cff20b664ec85aaf765981a1a09a02f6cd",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "ZG5zX3JjPTAKZG5zX2hhc19pcHY0PTEKZG5zX2hhc19pcHY2PTAKZG5zX3Jlc29sdmVkPTEKbnVtZXJpY19ob3N0bmFtZV9yZWplY3RlZD0xCm51bWVyaWNfYWRkcmVzc19vaz0xCg==",
+  "stdout_sha256": "6c4df1608eddb0e77ac310c140a3c7534447f977e4ccef74254f764cfc825887"
+}

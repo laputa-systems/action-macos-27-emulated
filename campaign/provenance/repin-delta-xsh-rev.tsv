@@ -1,0 +1,2 @@
+role	repository	old_commit	new_commit	verification	archive_bytes	archive_sha256	license_files_changed	notes
+workload-xsh	laputa-systems/xsh	cbfcff1791a41ceecc43db100081303af6355549	df05e890cc1d518343944e3108c311a11b852ac7	git merge-base --is-ancestor edb2fe3e1 (exit 0)	23730669	8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a	none (LICENSE sha256 5f4c3422 unchanged)	F4-18 owner steering: XSH PR #1815 merged, corpus re-pinned; comparison campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md

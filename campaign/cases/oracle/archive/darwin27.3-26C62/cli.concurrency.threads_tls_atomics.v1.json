@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/threads_probe"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.concurrency.threads_tls_atomics.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/threads_probe",
+  "fixture_sha256": "832a95f068eb4ecc05b85ff0fea7854a5834bf338c1adc2543c955180935f9f0",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdin_sha256": null,
+  "stdout_b64": "YXRvbWljX2NvdW50ZXI9NDAwMDAKbXV0ZXhfY291bnRlcj0yMDAwMAp0bHNfdmFsdWVzPTEsMiwzLDQKbWFpbl90bHM9OTkKY29uZF9zaWduYWxlZD0xCnRpbWVkd2FpdF90aW1lZG91dD0xCnRpbWVkd2FpdF9lcnJubz02MAo=",
+  "stdout_sha256": "8c3b22d975351159525fc791336ced3bbb1d9734c58d1866351e27b037d8143f"
+}

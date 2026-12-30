@@ -11,12 +11,12 @@
   "schema": "action-macos-27.xsh-suite-manifest.v1",
   "source": {
     "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
-    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
-    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "archive_sha256": "8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a",
+    "commit": "df05e890cc1d518343944e3108c311a11b852ac7",
     "repo": "laputa-systems/xsh"
   },
   "target": "aarch64-apple-darwin",
-  "test_id_count": 42,
+  "test_id_count": 44,
   "test_ids": [
     "core_compat_extra::cp::test_cp_absolute_paths_from_deleted_cwd_existing_target",
     "core_compat_extra::cp::test_cp_absolute_paths_from_deleted_cwd_new_target",
@@ -55,13 +55,15 @@
     "core_compat_extra::pty::expr_terminal_computed_operand",
     "core_compat_extra::pty::expr_terminal_errors_without_position",
     "core_compat_extra::pty::native_terminal_redirection_does_not_hang_up_its_session_leader",
+    "core_compat_extra::pty::read_secret_disables_echo_before_prompt_and_restores_it",
+    "core_compat_extra::pty::read_secret_preserves_piped_input",
     "core_compat_extra::pty::tui_terminal_signal_hook_restores_attributes_without_a_deferred_cleanup",
     "core_compat_extra::split::test_dev_zero",
     "core_compat_extra::split::test_number_by_bytes_dev_zero",
     "core_compat_extra::test_binary::tests::optimized_product_paths_are_accepted",
     "core_compat_extra::test_binary::tests::other_profiles_are_rejected"
   ],
-  "test_ids_sha256": "1013158f707addb6bc7495dedcef68377306ac5a7d37f570fb972e1b9e11cd96",
+  "test_ids_sha256": "b48b362756fd933fd8b2163b8a6dfc314788f789c988fe5dcbe321517088da68",
   "timeout_sec": 1800,
   "toolchain": "nightly-2026-11-09",
   "upstream": {

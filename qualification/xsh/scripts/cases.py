@@ -8,9 +8,9 @@ collect_manifests.py and run_suite.py.
 
 PIN = {
     "repo": "laputa-systems/xsh",
-    "commit": "cbfcff1791a41ceecc43db100081303af6355549",
+    "commit": "df05e890cc1d518343944e3108c311a11b852ac7",
     "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
-    "archive_sha256": "48f548139f1f8f88fa2d644e48a629afeecabb4680f77608eb8e6251891cc7b2",
+    "archive_sha256": "8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a",
 }
 
 TOOLCHAIN = "nightly-2026-11-09"

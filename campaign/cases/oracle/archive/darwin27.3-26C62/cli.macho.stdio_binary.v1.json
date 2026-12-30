@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "./bin/stdio"
+  ],
+  "aux_sha256": {},
+  "case_id": "cli.macho.stdio_binary.v1",
+  "env_json": {},
+  "exit_code": 0,
+  "fixture": "bin/stdio",
+  "fixture_sha256": "6f1a85d0747d5211560d6e4b724b093c1a94b16d3ac8d12fafca55f1c9554b4a",
+  "normalize": [],
+  "oracle_epoch": "darwin27.3-26C62",
+  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "schema": "action-macos-27.oracle-receipt.v1",
+  "signal": null,
+  "stderr_b64": "RVJSOgD/Cg==",
+  "stderr_sha256": "695b0fb5c9c5435d6db3c9e19b89a9f2ba5f0049d526a2e5093c96cce3624ba4",
+  "stdin_sha256": null,
+  "stdout_b64": "AAECCn+A/09VVAo=",
+  "stdout_sha256": "4b304fe6859de81a5e6c5a2d439876f35ec7d5b60628ed2a3f1eb8c85057298d"
+}

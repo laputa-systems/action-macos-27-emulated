@@ -9,13 +9,13 @@
   "fixture": "bin/identity_alias_probe",
   "fixture_sha256": "229c1b9c29a838a09f2ce4d4bc8e683230b3da037b7f1fe1f0cab7fdc5cc5194",
   "normalize": [],
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "schema": "action-macos-27.oracle-receipt.v1",
   "signal": null,
   "stderr_b64": "",
   "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "stdin_sha256": null,
-  "stdout_b64": "dW5hbWVfcmM9MApzeXNuYW1lPURhcndpbgpyZWxlYXNlPTI3LjMuMAptYWNoaW5lPWFybTY0Cmtlcm4ub3N0eXBlPURhcndpbgprZXJuLm9zcHJvZHVjdHZlcnNpb249MjcuMwprZXJuLm9zdmVyc2lvbj0yNkM2Mgo=",
-  "stdout_sha256": "4239d95d73dcf2df5d9368a66d5e9b29ce06f496e405ed27802bf1ccb29026b2"
+  "stdout_b64": "dW5hbWVfcmM9MApzeXNuYW1lPURhcndpbgpyZWxlYXNlPTI3LjMuMAptYWNoaW5lPWFybTY0Cmtlcm4ub3N0eXBlPURhcndpbgprZXJuLm9zcHJvZHVjdHZlcnNpb249MjcuMy4xCmtlcm4ub3N2ZXJzaW9uPTI2QzkxCg==",
+  "stdout_sha256": "4dc3da28e9593e0a7f2823f72771cea0cb0eb349a4054180a28d367f67b1ad5c"
 }
