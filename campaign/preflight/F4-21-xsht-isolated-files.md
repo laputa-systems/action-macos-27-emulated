@@ -1,0 +1,261 @@
+# F4-21 — xsht isolated_files SIGSEGV on ubuntu-26.04 (lane F4-21)
+
+Role: attribute and fix the 26.04-only `xsh.suite.crate.xsht.v1`
+`integration::cli::isolated_files::ordinary_selections_report_the_same_with_and_without_isolation`
+SIGSEGV. Root cause: a TOCTOU on `sig_handlers[]` in the Darling xnu fork's
+`libsystem_kernel` signal dispatcher, raced by the pinned xsh runtime's SIGURG
+pending-signal probe. Fix on fork branches (incremental artifact), verified in a
+26.04 container.
+
+## 1. Evidence (gate runs)
+
+| run | main | compat | runtime | 26.04 xsht suite | ID |
+|---|---|---|---|---|---|
+| 52764164991 | `0a03b9d` | `238326fc` | `a09399c0` | 652/1/3 (174.2 s), isolated `tests/ordinary.xsh::a_pass` killed, args `--fail-fast ordinary peer --jobs 1` | `ordinary_selections_report_the_same_with_and_without_isolation` |
+| 52802285367 | `22a79da` | `522cffab` | `a09399c0` (build 52761372920, xnu `ac2f55c4`) | 652/1/3 (215.6 s), isolated `tests/ordinary.xsh::b_skip` killed, args `--exact-id tests/ordinary.xsh::b_skip --jobs 1` | same ID |
+
+24.04 passed 653/0/3 in both runs (150.8 s in 52802285367); `bfa7` default
+matrix 52744536723 passed; 52720379449 (`8d7a0bb`, compat `66efc593`) passed
+`xsh.suite.crate.xsht.v1` 653/0/3 on both runners (its gate failure was
+elsewhere). The failure is intermittent and timing-dependent. The failing side
+is the **isolated** (`--isolate-files`) run; its runner_detail in 52764164991:
+
+```
+["--fail-fast", "ordinary", "peer", "--jobs", "1"]
+left:  (Some(1), "running 6 tests
+        tests/ordinary.xsh::a_pass ... FAILED
+        ...
+        ---- tests/ordinary.xsh::a_pass ----
+        the test process was ended by SIGSEGV (signal 11) before the test finished
+        test result: FAILED. 0 passed; 1 failed; 0 skipped", "")
+right: (Some(1), "running 6 tests
+        tests/ordinary.xsh::a_pass ... ok
+        tests/ordinary.xsh::b_skip ... skipped: known fixture skip
+        tests/ordinary.xsh::c_failure ... FAILED
+        ...
+        test result: FAILED. 1 passed; 1 failed; 1 skipped", "")
+```
+
+52802285367 (selection `--exact-id tests/ordinary.xsh::b_skip --jobs 1`):
+
+```
+left:  (Some(1), "running 1 tests
+        tests/ordinary.xsh::b_skip ... FAILED
+        ...
+        ---- tests/ordinary.xsh::b_skip ----
+        the test process was ended by SIGSEGV (signal 11) before the test finished
+        test result: FAILED. 0 passed; 1 failed; 0 skipped", "")
+right: (Some(2), "running 1 tests
+        tests/ordinary.xsh::b_skip ... skipped: known fixture skip
+        test result: INCOMPLETE. 0 passed; 0 failed; 1 skipped")
+```
+
+Runner facts (52802285367 shard `facts.json`): 26.04 is kernel
+`7.0.0-1024-azure`, Neoverse N2 (`0xd49`), glibc 2.43; 24.04 is kernel
+`7.0.0-1020-azure`, Neoverse V2 (`0xd84`), glibc 2.39. Same runtime artifact,
+compat dylib, corpus. It is present with compat `238326fc` and `522cffab` and
+with the fork runtime `a09399c0` (xnu `ac2f55c4`, already carrying F4-19); it
+is not a compat or posix_spawn regression.
+
+## 2. Reproduction and crash capture (container `f421`, ubuntu:26.04)
+
+Runtime: gate artifact `darling-runtime-arm64-a09399c003c276e4cef3319720072fe39f7d7622`
+(build 52761372920, baseline `bfa7cf04`) extracted to `/opt/darling`; compat
+`runtime/compat/bin/libdarwin27compat.dylib` sha256 `522cffab...`; xsh from the
+pinned source `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz` (`df05e890`)
+built in the `verification` profile for `aarch64-apple-darwin` (host clang 21,
+`MACOSX_DEPLOYMENT_TARGET=27.0`), with `xsht`, `xsh` and the `integration` test
+binary staged at the test binary's baked `CARGO_BIN_EXE_xsht` path.
+
+A guest C driver runs 8 concurrent children per
+round, each `chdir(work)` / `TMPDIR=work/tmp` / `execl(xsht, "test", "--exact-id",
+"tests/ordinary.xsh::b_skip", "--jobs", "1", "--isolate-files")`, expecting rc 2
+(skip) and stopping on the first mismatch. Under concurrent load (also while
+the full `integration` binary ran in the same container), round 6 child 7
+returned rc 1 at isolated evaluator spawn 56:
+
+```
+running 1 tests
+tests/ordinary.xsh::b_skip ... FAILED 253ms
+
+failures:
+
+---- tests/ordinary.xsh::b_skip ----
+the test process was ended by SIGSEGV (signal 11) before the test finished
+
+test result: FAILED. 0 passed; 1 failed; 0 skipped
+```
+
+Evidence (container paths; `stress-s1.core` 883,728,384 B):
+- crash log `log-6-7.txt` sha256 `c60cdc6c03e693de21bdc2730c23eb85c33aa3a306e5db44a1a2061c8ccf78ef`;
+- core `stress-s1.core` sha256 `6776277d3ad5465669165494c1579d24928af10942f6c9821ea06140196c25b9`;
+- gdb transcript `gdb-s1.txt` sha256 `b49844b297231f760c062e9762ea317ef2a00c1cf8fc154ac59600dc9aedb468`;
+- dserver log `stress-s1.dserver.log` sha256 `5ed457dc7b227da2bedbc6c55a46858a4739b146485c8566195bb9c0da72ead0`
+  (no internal errors; only the normal process-teardown `procmem`/broken-pipe lines).
+
+gdb on the core (`mldr` symbols; guest images resolved by the core's mappings):
+- Core generated by the `xsht` binary (`/Volumes/SystemRoot/.../xsht`); both
+  threads are in `libsystem_kernel.dylib` (guest mapping base `0x1bbcfc000000`).
+- Thread 1 (LWP 9995, main) died in `_sigexc_handler` at offset `0x52494`:
+  `getpid/gettid/tgkill(pid, tid, linux_signum)` — Darling's default-action
+  re-raise for a signal the application has no handler for. The core PC
+  `0x52b80` is the `ret` after the `svc` in `_linux_syscall`; `siginfo` is
+  `SI_TKILL` from pid 9995.
+- Thread 1's saved Linux signal context (`ucontext` at `0x527022e20`): `pc=0`,
+  `fault_address=0`, `lr=0x1bbcfc040890` (`_handler_linux_to_bsd` after
+  `blr x23` at `0x4088c`, source `conversion/signal/sigaction.c:213`), `x23=0`
+  (the handler pointer loaded from `sig_handlers[linux_signum]`),
+  `x22=0x17` (Linux signal 23 = SIGURG), `x20=0x10` (Darwin SIGURG 16).
+  The original fault was therefore a call through a **NULL** handler pointer
+  (`blr x23` → PC 0); the resulting SIGSEGV entered `_sigexc_handler` again,
+  took the default-action branch (`tgkill` self SIGSEGV) and dumped the core.
+- Thread 2 (LWP 10023) was blocked in `_dserver_rpc_hooks_receive_message`
+  (`recvmsg` on internal fd 16381, `x8=212`) waiting for a darlingserver RPC
+  reply.
+
+## 3. Root cause
+
+`darling-xnu` (`ac2f55c4`) `libsystem_kernel` signal forwarding races on the
+global `sig_handlers[]` table:
+
+- `darling/src/libsystem_kernel/emulation/src/linux_premigration/signal/sigexc.c:1241`
+  `sigexc_handler()` reads `sig_handlers[linux_signum]` to decide between
+  forward-to-application-handler (`sigexc_run_app_handler`), ignore, and
+  default action.
+- `darling/src/libsystem_kernel/emulation/src/conversion/signal/sigaction.c:201`
+  `handler_linux_to_bsd()` **re-reads** `sig_handlers[linux_signum]` and at
+  line 213 calls it with no NULL check.
+- Another thread calling `sigaction()` (implementation at
+  `xnu_syscall/bsd/impl/signal/sigaction.c:123`) stores the new pointer into
+  `sig_handlers[linux_signum]`; resetting to `SIG_DFL` stores NULL. If that
+  store lands between the decision in `sigexc_handler()` and the load in
+  `handler_linux_to_bsd()`, `handler_linux_to_bsd()` calls NULL and the process
+  dies by SIGSEGV at PC 0. The window includes `sigexc_run_app_handler()`'s
+  mask change, alt-stack handling and `dserver_rpc_sigprocess` round trip.
+
+The trigger in the pinned xsh source (`df05e890`, after the XSH-740 change) is
+`src/runtime/process.rs:571` `probe_pending_signals_shared()`:
+
+- installs a temporary SIGURG handler (`record`), blocks SIGURG on the calling
+  thread, sends a process-directed `kill(getpid(), SIGURG)`, spawns a scope
+  thread that unblocks SIGURG, joins it, and then restores the previous action
+  with `sigaction(signal, &previous_action, ...)` (line 644). It runs from
+  `relay_pending_signals()` (`process.rs:724`) during every xsh evaluation.
+- A process-directed SIGURG can be delivered to another unblocked thread of the
+  same process (the xsht evaluator's main thread waits in `wait_native_test`
+  with SIGURG unblocked), so `sigexc_handler()` on that thread sees the
+  temporary handler installed by the xsh probe while the probe's thread
+  races ahead to restore `SIG_DFL` before `handler_linux_to_bsd()` loads the
+  handler. On XNU the action is fixed at dispatch (under the sigacts lock);
+  Darling re-read the mutable table after the dispatch decision.
+
+The race is timing/scheduling-sensitive rather than CPU-ISA specific: it is
+reachable on both runners, but the slower/oversubscribed 26.04 runner
+(xsht suite 215.6 s vs 150.8 s) widens the window; 24.04 did not hit it in the
+same number of gates. It is not caused by F4-19/F4-20 compat or the xnu
+`posix_spawn` change; it is independent of `--isolated-files` except that the
+isolated evaluator is a fresh xsht process with the two-thread evaluator/probe
+shape that exposes it.
+
+## 4. Fix (fork branches)
+
+`laputa-systems/darling-xnu` `fix/f4-21-xsht-sigexc-race` =
+`c03b1cb150eba276fbf1efba0b5d0025e511dbee` (parent `ac2f55c4`):
+
+- `sigexc_handler()` captures `sig_handlers[linux_signum]` once into a local
+  `bsd_sig_handler* handler` and uses it for the ignore/forward/default
+  decision and for the forward call.
+- `sigexc_run_app_handler()` (and the alt-stack call path
+  `app_handler_call`/`run_app_handler_off_altstack()`) passes that handler
+  through to `handler_linux_to_bsd()`, which now takes it explicitly instead
+  of re-reading `sig_handlers`. This matches XNU, which delivers the action
+  read when the signal is dispatched.
+- The SIGCHLD/SIGTTOU/SIGTTIN Linux wrapper (`handler_linux_to_bsd_wrapper`)
+  resolves `sig_handlers[linux_signum]` once and calls the handler only when it
+  is neither `SIG_DFL` nor `SIG_IGN` (a concurrent reset can otherwise race
+  that direct Linux-handler path too).
+- Reads/writes of `sig_handlers` use `__atomic_load_n`/`__atomic_store_n`
+  (`ACQUIRE`/`RELEASE`) since the table is shared between threads.
+
+`laputa-systems/darling` `fix/f4-21-xsht-sigexc-race` =
+`af248d074a2530bc9780edc629a79494b89b616f` (parent `a09399c0`): pins
+`src/external/xnu` to `c03b1cb`; no other change.
+
+Build: campaign `fork-runtime-build.yml` run **52817203320** (`fork_sha=af248d07...`,
+`baseline_sha=a09399c0...`, `baseline_run_id=52761372920`,
+`build_targets='src/external/xnu/darling/src/libsystem_kernel/all'`), artifact
+`darling-runtime-arm64-af248d074a2530bc9780edc629a79494b89b616f`.
+
+## 5. Verification
+
+Fixed artifact build run **52817203320**: artifact
+`darling-runtime-arm64-af248d074a2530bc9780edc629a79494b89b616f` (incremental
+over `a09399c0`, target `src/external/xnu/darling/src/libsystem_kernel/all`;
+`incremental.json` lists 21 changed files: `libexec/darling/usr/lib/system/libsystem_kernel.dylib` and the 20 `libexec/darling/usr/lib/darling/xtrace-mig/*.dylib` rebuilds; `darling-macho.tar.xz` sha256 `a9f982e6dc5be463ab7b7c9bbe6efc0f80804fd9428d1482ee8889c3f1ff6ebb`).
+
+Container `f421` with `/opt/fixed` (new `libsystem_kernel.dylib` sha256
+`1bf420449d1688baff077ea17982e2beb63639a905a2b9a633742d9b740bcacf`, pinned `eeb8a408c5db0ef9783c6b876cf11d86f43a0a0cfd39574a1ab8fe82ac3396cc`),
+fresh prefix `/home/runner/fixed/case/.home/.darling` (prefix
+`libsystem_kernel.dylib` sha256 `1bf420449d1688baff077ea17982e2beb63639a905a2b9a633742d9b740bcacf`), official compat
+`522cffab...`, xsh verification binaries and `tests/ordinary.xsh` fixture as in §2.
+The driver for fixed runs passes `--timeout none` so host load cannot turn
+stragglers into test timeouts:
+
+| check | pinned `a09399c0` | fixed `af248d07` |
+|---|---|---|
+| `ordinary.xsh::b_skip` isolated stress (8 concurrent/round) | crash at isolated spawn 56 (round 6 child 7): `tests/ordinary.xsh::b_skip ... FAILED ... ended by SIGSEGV (signal 11) before the test finished`, core `6776277d...` | 800/800 isolated runs, rc 0 (`driver done total=800 bad=0`) |
+| `ordinary.xsh::a_pass` isolated stress (`--fail-fast ordinary peer` failure shape) | gate 52764164991 failed this selection | 400/400 isolated runs, rc 0 (`driver done total=400 bad=0`) |
+| `fd_isolation` reproducer | (unchanged baseline) | rc 0, 90 PASS / 0 FAIL (`failures=0`) |
+| `spawn_cloexec_chdir` reproducer | (unchanged baseline) | rc 0, `failures=0`; control and stale-minus-one both PASS (`child cwd=/ fd8=open,fd9=closed,cloexec9=-1`) |
+| frozen `integration` tests: `ordinary_selections_report_the_same_with_and_without_isolation`, `each_ended_test_fails_by_name_and_the_rest_still_report` | gate 52802285367/52764164991 failed `ordinary_selections` | both `ok` (ordinary_selections 1 passed, 6.89 s; each_ended 1 passed, 1.68 s) |
+
+
+
+## 6. Re-gate inputs for the captain
+
+- Fork branches: `laputa-systems/darling-xnu` `fix/f4-21-xsht-sigexc-race` =
+  `c03b1cb150eba276fbf1efba0b5d0025e511dbee`; `laputa-systems/darling`
+  `fix/f4-21-xsht-sigexc-race` = `af248d074a2530bc9780edc629a79494b89b616f`.
+- Incremental artifact: build run `52817203320`, artifact
+  `darling-runtime-arm64-af248d074a2530bc9780edc629a79494b89b616f` (baseline
+  `a09399c0`, xnu `c03b1cb`; a 5th runtime-dev promotion still needs a clean
+  full build on the merged fork heads).
+- Suggested both-runner dispatch:
+  `gh workflow run f4-qualify.yml -R laputa-systems/action-macos-27-emulated --ref main -f fork_runtime_run_id=52817203320 -f fork_runtime_sha=af248d074a2530bc9780edc629a79494b89b616f`
+  (both runners; `rust-crates-xsht` is the affected shard, other shards as
+  usual).
+- Deterministic reproducers unchanged: `fd_isolation`, `spawn_cloexec_chdir`
+  pass on the fixed artifact (see §5).
+
+## 7. Reproduction commands (summary)
+
+Container `f421` (ctrs, `ubuntu:26.04`, kernel 7.3.7, glibc 2.43), as user
+`runner` (uid 1001), `/Volumes/SystemRoot -> /`:
+
+```sh
+# runtime (gate artifact) at /opt/darling; compat 522cffab at /home/runner/compat/bin
+# xsht/xsh/integration built from the pinned source into the test binary's baked path;
+# guest driver staged in /home/runner/iso/case/bin/driver
+cd /home/runner/iso/case
+python3 /home/runner/loader.py --runtime-root /opt/darling --case-dir /home/runner/iso/case \
+  --timeout 1050 --mode nonroot \
+  --compat-lib /home/runner/compat/bin/libdarwin27compat.dylib \
+  --env XSH_CODEGEN=llvm --env XSH_DEV_LINKER=system --env SSL_CERT_FILE=/etc/ssl/cert.pem \
+  -- ./bin/driver /Volumes/SystemRoot<...>/verification/xsht \
+     /Volumes/SystemRoot/home/runner/iso/work 50 8 tests/ordinary.xsh::b_skip 2
+```
+
+The guest driver is a small Mach-O program (`clang -target
+arm64-apple-macos27.0 -O2`): for each round it forks `conc` children; each
+child switches to the fixture work directory, sets `TMPDIR=<work>/tmp`, and
+`execl`s `xsht` with `test --exact-id <selection> --jobs 1 --isolate-files`
+(redirecting stdout/stderr to a per-child log). The parent waits for all
+children, expects rc 2 for `tests/ordinary.xsh::b_skip` (or 0 for `a_pass`),
+keeps the log on any mismatch, and stops at the first mismatch; for fixed
+verification it also passes `--timeout none` before `--isolate-files` so host
+load cannot produce a test timeout instead of the race signal.
+
+For core capture the same run used a diagnostic compat dylib built from
+`runtime/compat/src/*.c` plus a constructor raising guest `RLIMIT_CORE` to
+infinity (`96f61cb8...`; core dumps are otherwise suppressed at 0 by
+darlingserver). The constructor changes no syscall behavior.
