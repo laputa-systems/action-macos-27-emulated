@@ -143,8 +143,13 @@ src/external/dyld/all'`) → success; artifact
   `3966baa656b1874652d8384768017ee70d35d61ff2ca154627db494980ad0443`).
 
 Verification in the private container `f419` (`ctrs`, ubuntu:24.04; pinned xsh verification
-products built from the frozen source archive; campaign compat `libdarwin27compat.dylib` sha256
-`66efc5934725a8f61fcc3b6a610b86113acdd704c74bcc6a64fcf96da2f9372d`):
+products built from the frozen source archive). Run at the lane's base (`6135aac`) with the
+campaign compat `libdarwin27compat.dylib` sha256
+`66efc5934725a8f61fcc3b6a610b86113acdd704c74bcc6a64fcf96da2f9372d`; after rebasing onto
+`main` `9db3787` (PR #77 compat changes, `238326fc…`) the deterministic reproducer was
+rechecked (pinned `failures=1`, fixed artifact `failures=0`), `fd_isolation` on the fixed
+artifact stayed 90 PASS / 0 FAIL, and the 6-way fixed-artifact stress was 60/60 pass (0
+failed). Table (compat `66efc593`):
 
 | check | pinned runtime `bfa7cf04` (`/opt/v7`) | fixed artifact `a09399c0` (`/opt/darling`) |
 |---|---|---|
@@ -159,6 +164,18 @@ Earlier F4-16 §9 container stress on the same test (6-way): v7 1/60, 1/36, 2/96
 failure on the pinned runtime and a guaranteed pass on the fixed artifact; the stress run
 (120 runs) confirms the original xsh path no longer leaks under load, and `fd_isolation`
 (90 PASS) confirms the descriptor-isolation contract the fix sits next to still holds.
+
+Both-runner deterministic reproducer (`f4-repro.yml -f repro=spawn_cloexec_chdir` at branch
+commit `a6e8abe`, both `ubuntu-24.04-arm` and `ubuntu-26.04-arm`):
+
+- pinned default runtime (run
+  [52763449017](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52763449017)):
+  control PASS; stale `-1` round `child cwd=/ fd8=open,fd9=open,cloexec9=0`, `failures=1`,
+  loader rc 1 on both runners;
+- fixed artifact `a09399c0` built by run 52761372920 (run
+  [52763439616](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52763439616)):
+  both rounds PASS (`child cwd=/ fd8=open,fd9=closed,cloexec9=-1`), `failures=0`, loader rc 0
+  on both runners.
 
 ## 5. Gate inputs for the captain
 
@@ -180,6 +197,10 @@ failure on the pinned runtime and a guaranteed pass on the fixed artifact; the s
   repro=spawn_cloexec_chdir -f fork_runtime_run_id=52761372920 -f
   fork_runtime_sha=a09399c003c276e4cef3319720072fe39f7d7622` and the same without the two
   `fork_runtime_*` inputs (pinned runtime, expected failure) for the before/after pair.
-- Campaign branch `lane/f4-19-xsh-spawn-race`: this document and
+- Campaign branch `lane/f4-19-xsh-spawn-race` / PR #78: this document and
   `qualification/repro/spawn_cloexec_chdir.c` (with its README row and the F4-16 §9 pointer).
   Campaign pin changes (promotion) are the captain's decision and are not in this branch.
+- Both-runner deterministic reproducer evidence is already in hand: pinned runtime run
+  `52763449017` (fails on both runners) vs fixed artifact run `52763439616` (passes on both
+  runners); the remaining both-runner check is the frozen `f4-qualify.yml` matrix on
+  `fork_runtime_run_id=52761372920` / `fork_runtime_sha=a09399c003c276e4cef3319720072fe39f7d7622`.
