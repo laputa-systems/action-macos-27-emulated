@@ -521,3 +521,37 @@ Manifest pin moved to `bfa7cf04` (artifacts, toolchain run 52736997937, `sdk_sys
 `sha256:729c33c7…`; `runtime_digest` `sha256:3358c6ee…`, `manifest_digest`
 `sha256:90167dbf…`), `action.yml` defaults, `launcher/action_provenance.py`, `campaign/references.tsv`,
 tests and READMEs; `runtime-dev-1d11e306` superseded. Default-action end-to-end matrix follows.
+
+
+### Default-action end-to-end matrix on the switched default (`runtime-dev-bfa7cf04`, run 52744536723)
+
+`f4-qualify.yml` run **52744536723** at main `8a2394b` (profile `cli`, no `fork_runtime_*`
+inputs — the `./` composite action installed the default release runtime): both runners,
+13 shards, baseline sweeps pass both runners. 104 cases per runner: both = 3 pass_cross,
+54 pass_native, 14 pass_host, 24 pass_suite, 9 incorrect. Aggregate gate: fail expected
+(remaining gaps); **passed 90 of 100 on both runners** (the 1d11e306 default matrix was 90 / 91).
+
+- Launcher receipts (all shards): `backend_sha` `bfa7cf04eb24b46…`, `runtime_digest` =
+  `runtime_definition_digest` `sha256:3358c6ee02132887297a3072e1902a472167e5b376fbfa65715d3196b758839e`,
+  `action_sha` `8a2394be8549`, archives
+  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-bfa7cf04/darling-macho.tar.xz`
+  (sha256 `729c33c7…`) and `…/darling-host-arm64.tar.xz` (sha256 `2c30a6b2…`), `receipt_status`
+  `built_runtime` — the default switch works end to end.
+- Delta vs the `runtime-dev-1d11e306` default matrix (52691910440): **FIXED** 24.04
+  `xsh.suite.crate.oxish-client.v1` (pass_suite 124/0/5 both runners — the F4-14 descriptors flake
+  now deterministic pass); **NEW failing only load/network flakes**: 24.04
+  `xsh.suite.rust.integration.v1` 357/1/2 `integration::runtime::process::sigterm_cancels_live_spawned_process_handles`;
+  26.04 `cli.net.https_badcert.v1` (`badcert_curl_exit=28` — curl timeout to the external
+  wrong.host.badssl.com endpoint, 33 s; stdout hash differs 68 B; a live-network flake, the case
+  passed in every other run). No runtime regression attributable to `runtime-dev-bfa7cf04`.
+- `xsh.suite.scripts.top.v1` executed **all 5,291 IDs** on both runners this run (`not_executed 0`):
+  24.04 5235 passed / 3 failed / 53 skipped (`run.xsh` exec-kind, `small-eval-stack`,
+  `tooling-test.xsh` runner_cov), 26.04 5234 passed / 4 failed / 53 skipped (`run.xsh`,
+  `scalar-routes-live-contexts` deadline, `small-eval-stack`, `test-selection-cli` duplicate IDs) —
+  the known F4-14/load class; `xsh.suite.scripts.stdlib.v1` 1409/20/230 both; `crate.xsh`
+  3776/2/17 both; `xshi_parity` 372/5 both; `xsht` pass_suite 653/0/3 both; `xsh-fuzz` 36/1 both;
+  `usr.suite.hook_notices` and `usr.suite.library_bootstrap` pass both; `cli.identity.alias_policy.v1`
+  pass_native both.
+- Remaining F4 non-pass gaps: `cli.process.fork_exec_spawn_fd.v1`, `swift.foundation.v1`,
+  `usr.suite.hook_release.v1`, `crate.xsh`, `xshi_parity`, `scripts.stdlib`, `scripts.top`
+  (plus `usr.suite.sync_fresh_home.v1` in the host-provisioning alongside list).
