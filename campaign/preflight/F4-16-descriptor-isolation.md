@@ -483,3 +483,26 @@ failed target derivation on `src/CMakeLists.txt` and `src/libkqueue_ppoll.h`; ca
 Container verification of the 52623885422 artifact: `/bin/sh -c 'echo v6-N'` exit 0 3/3 (7–9 s);
 `fd_isolation` probe 81 PASS / 0 FAIL, `rc=0`. Sent to the both-runner frozen gate (captain
 dispatch) on this artifact.
+
+### 7.9 Rebuild on the promoted fork master and gate request
+
+Fork master was promoted to `1d11e30663db9759d31e03bb5a6778a13a9ba4df` (clean build run
+52678413615, released runtime-dev-1d11e306). `fix/f4-16-fd-isolation-v6`
+(`676924676345216710477cc7ad9b64ac900a9356`) has `1d11e306` as its parent, so the rebased set
+needed no change. Rebuilt incrementally from the clean `1d11e306` artifact
+([52691996622](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52691996622),
+`fork_sha` `676924676345`, baseline run 52678413615, targets `mldr`,
+`libsystem_kernel`, `libkqueue`, `dyld`; 25 files replaced: `mldr` ×2, `dyld`,
+`libdyld.dylib`, `libsystem_kernel.dylib`, 20 xtrace-mig dylibs).
+
+Container verification of the 52691996622 artifact (`/opt/v6b`): `/bin/sh -c 'echo v6b-N'`
+exit 0 3/3 (8–14 s); `fd_isolation` probe **81 PASS / 0 FAIL**, `rc=0`; a `DSERVER_LOG_LEVEL=debug`
+run of `/bin/sh -c 'echo dbg6b'` exits 0 with **0** `calling exception_triage_thread(6` and 0
+`calling exception_triage_thread` in the dserver log (v4 had 10 per boot).
+
+Both-runner gate requested from the captain on this artifact: `f4-qualify` both runners with
+`fork_runtime_run_id=52691996622`, `fork_runtime_sha=676924676345216710477cc7ad9b64ac900a9356`
+(full frozen matrix) plus `f4-repro` fd_isolation on both runners. Acceptance for the lane:
+`oxish-client` `descriptors::connections_that_fail_or_close_release_their_descriptors` and the
+three xsh `macos_*_spawn_closes_unlisted_descriptors` IDs deterministic, guest fd namespace dense
+without internal descriptors, and no regression in the baseline sweeps.
