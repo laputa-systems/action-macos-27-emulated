@@ -2,18 +2,18 @@
   "case_id": "xsh.suite.rust.xshi_parity.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.xshi_parity.v1.json",
-  "manifest_sha256": "76a527fcffe0a86e306a7881bd8b618e493eec9255e67dc4dee4f31620b34767",
+  "manifest_sha256": "02276cbe7a3e67f11eee6c5470d2019a288af191f86b6070e707e88a4dc8afd1",
   "oracle_argv_sha256": "54c4ab8565c21684a68163c4aeb166e5fb0ebd2a990656320a1e3a600e0234e5",
   "oracle_entry": {
-    "all_selected_passed": false,
+    "all_selected_passed": true,
     "case_id": "xsh.suite.rust.xshi_parity.v1",
     "counts": {
       "cancelled": 0,
       "extra": 0,
-      "failed": 1,
+      "failed": 0,
       "missing": 0,
       "not_executed": 0,
-      "passed": 376,
+      "passed": 377,
       "skipped": 0,
       "timed_out": 0
     },
@@ -24,12 +24,10 @@
     },
     "execution": "host",
     "extra_ids": [],
-    "failed_ids": [
-      "xshi_parity::fs::native_fs_ctrl_z_is_ignored_during_copy_and_external_job_control_still_works"
-    ],
+    "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.xshi_parity.v1.json",
-    "manifest_sha256": "76a527fcffe0a86e306a7881bd8b618e493eec9255e67dc4dee4f31620b34767",
+    "manifest_sha256": "02276cbe7a3e67f11eee6c5470d2019a288af191f86b6070e707e88a4dc8afd1",
     "manifest_test_id_count": 377,
     "missing_ids": [],
     "per_test": {
@@ -223,7 +221,7 @@
       "xshi_parity::fs::native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable": "passed",
       "xshi_parity::fs::native_fs_copy_and_move_lists_keep_successes_and_continue_after_failures": "passed",
       "xshi_parity::fs::native_fs_ctrl_c_during_copy_returns_130_to_a_usable_prompt": "passed",
-      "xshi_parity::fs::native_fs_ctrl_z_is_ignored_during_copy_and_external_job_control_still_works": "failed",
+      "xshi_parity::fs::native_fs_ctrl_z_is_ignored_during_copy_and_external_job_control_still_works": "passed",
       "xshi_parity::fs::native_fs_exact_targets_and_into_directories_preserve_real_bytes": "passed",
       "xshi_parity::fs::native_fs_multi_source_into_trailing_directory": "passed",
       "xshi_parity::fs::native_fs_parent_placement_accepts_command_alias_expanded_name_and_argument_substitution": "passed",
@@ -416,13 +414,13 @@
         "argv": [
           "--test-threads=4"
         ],
-        "executable_sha256": "1f6517ef3de1837a2988920745970c9245b747bc09078ae35ce66d5d36501412",
-        "exit_code": 101,
+        "executable_sha256": "730c619bdfcff9235c50f6c4c3506cdbafe7da09f4037e750f1005ba5ef6503e",
+        "exit_code": 0,
         "key": "xshi_parity",
         "stderr_bytes": 83,
         "stderr_sha256": "2ced5a91d6526ebe2e333d273573b7e19631acbc93a2b8b3b10d45a695f1cdd8",
-        "stdout_bytes": 28392,
-        "stdout_sha256": "ace792dde40fca051925c6558845f7109e24c91a0ee13365adf3576c3cc6c49f",
+        "stdout_bytes": 23857,
+        "stdout_sha256": "c01be135486058ca9a085f7bfbe94c0642f97a63a3fdd92d77c67e391a9cdcda",
         "timed_out": false
       }
     ],
@@ -430,8 +428,8 @@
     "skipped_reasons": {},
     "test_ids_sha256": "4c5d299f57be3f9b382651b6a903dbf1de3ac191f1f96818a8c19dc4fe4135b9"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

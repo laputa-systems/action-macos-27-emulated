@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.rust.core_compat_extra.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.core_compat_extra.v1.json",
-  "manifest_sha256": "4a04358a1ed68fe271cbb4889564cb59426b1c465fa3acf334075f0d9dfcfd9b",
+  "manifest_sha256": "59bb601ede881722ee7285e937e7585ce7dbd6049042858d2b85b3ae0488618d",
   "oracle_argv_sha256": "6cc859c722ba426666c3373dfb0a379fd0eb997debccf7ca8232960b6ca752ea",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -13,7 +13,7 @@
       "failed": 0,
       "missing": 0,
       "not_executed": 0,
-      "passed": 40,
+      "passed": 42,
       "skipped": 2,
       "timed_out": 0
     },
@@ -27,8 +27,8 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.core_compat_extra.v1.json",
-    "manifest_sha256": "4a04358a1ed68fe271cbb4889564cb59426b1c465fa3acf334075f0d9dfcfd9b",
-    "manifest_test_id_count": 42,
+    "manifest_sha256": "59bb601ede881722ee7285e937e7585ce7dbd6049042858d2b85b3ae0488618d",
+    "manifest_test_id_count": 44,
     "missing_ids": [],
     "per_test": {
       "core_compat_extra::cp::test_cp_absolute_paths_from_deleted_cwd_existing_target": "passed",
@@ -68,6 +68,8 @@
       "core_compat_extra::pty::expr_terminal_computed_operand": "passed",
       "core_compat_extra::pty::expr_terminal_errors_without_position": "passed",
       "core_compat_extra::pty::native_terminal_redirection_does_not_hang_up_its_session_leader": "passed",
+      "core_compat_extra::pty::read_secret_disables_echo_before_prompt_and_restores_it": "passed",
+      "core_compat_extra::pty::read_secret_preserves_piped_input": "passed",
       "core_compat_extra::pty::tui_terminal_signal_hook_restores_attributes_without_a_deferred_cleanup": "passed",
       "core_compat_extra::split::test_dev_zero": "skipped",
       "core_compat_extra::split::test_number_by_bytes_dev_zero": "skipped",
@@ -82,13 +84,13 @@
           "--skip",
           "runtime::coverage::"
         ],
-        "executable_sha256": "a6fc22d46aea03b422ae3b29b24558b6ec4960831167e901e71ea8e360e66cbe",
+        "executable_sha256": "f40706d650845fe530d86fb613bc30665990616ce2834630c4689ce6876e53ea",
         "exit_code": 0,
         "key": "core_compat_extra",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 2650,
-        "stdout_sha256": "c62a0181edfb71ede87221606c67acb0d67fb1a765183eb3b88f3c6b33423359",
+        "stdout_bytes": 2774,
+        "stdout_sha256": "03b4bffdd1e852bca96ae0c1423efc2948155f2bf8885a49be82ca0fa8450ef6",
         "timed_out": false
       }
     ],
@@ -97,10 +99,10 @@
       "core_compat_extra::split::test_dev_zero": "upstream-selector-skip: split::",
       "core_compat_extra::split::test_number_by_bytes_dev_zero": "upstream-selector-skip: split::"
     },
-    "test_ids_sha256": "1013158f707addb6bc7495dedcef68377306ac5a7d37f570fb972e1b9e11cd96"
+    "test_ids_sha256": "b48b362756fd933fd8b2163b8a6dfc314788f789c988fe5dcbe321517088da68"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

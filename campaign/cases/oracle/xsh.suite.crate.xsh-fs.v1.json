@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsh-fs.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsh-fs.v1.json",
-  "manifest_sha256": "cc0d5c443b5975f8c2e6500e3e8ae2a96c3b39eba1ef5ff32ec607782a253610",
+  "manifest_sha256": "a6b1a89754df07dd1e8b8522103b72d84f452a3005f09b505bd975a1bb9a0e2e",
   "oracle_argv_sha256": "bff743b0e119ed8b7393e1729e576e8283c1b74175fbec4fda42e1b56965678f",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsh-fs.v1.json",
-    "manifest_sha256": "cc0d5c443b5975f8c2e6500e3e8ae2a96c3b39eba1ef5ff32ec607782a253610",
+    "manifest_sha256": "a6b1a89754df07dd1e8b8522103b72d84f452a3005f09b505bd975a1bb9a0e2e",
     "manifest_test_id_count": 61,
     "missing_ids": [],
     "per_test": {
@@ -102,7 +102,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 1523,
-        "stdout_sha256": "1017cc9cca42bc9b789809a059d19ba3f6f735f6cbb0540bc9ed9c62bdce9907",
+        "stdout_sha256": "0b8777831cac8c8f34dd32f7998bbbb8c820d7752d8e47c838e77677a619a05a",
         "timed_out": false
       },
       {
@@ -113,7 +113,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 616,
-        "stdout_sha256": "e559c9b9a347ea921b1e2986ae6bf9d6bf3f5d01a83d22fe5823f252d4afc191",
+        "stdout_sha256": "8f29314be8c47f74bb49f601b09dc12bfc203e3b48189442c7a363b7194c29af",
         "timed_out": false
       },
       {
@@ -123,8 +123,8 @@
         "key": "indexed_scan",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 475,
-        "stdout_sha256": "8217ab2855f3c75b2874fadcea796d8e08b08b5fc9103af51fb584102aaec817",
+        "stdout_bytes": 474,
+        "stdout_sha256": "26ab3cd786811c4dd5312c0dfebf8cdd30ae54f77319dfcba5b21803876f8ced",
         "timed_out": false
       },
       {
@@ -135,7 +135,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 240,
-        "stdout_sha256": "16ca3b56fb4feac6fc40d94093f9d87c70f4c40f0fef9e6e2af7b476b83ab820",
+        "stdout_sha256": "59a9c9d6d8f6e611db03b3615931a51136e7f8aee290f7fd02ba0dd0c0b0ecd3",
         "timed_out": false
       },
       {
@@ -146,7 +146,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 946,
-        "stdout_sha256": "e4c9417502a78063f3eee370763f18405a8bece44ee2982a4624f50e80c18ed3",
+        "stdout_sha256": "02e1717c4e6514cf8dd8745bcdb191b728e5cdb2430f930b47cb35d838c2155c",
         "timed_out": false
       },
       {
@@ -156,8 +156,8 @@
         "key": "remove",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 620,
-        "stdout_sha256": "b061951c961ed5b196eadea911fc6a449706db860c39b2c39d1b89c46c23a74a",
+        "stdout_bytes": 619,
+        "stdout_sha256": "3ed569592297463083f2bc7faf821eea5537312a635f306e21d49a977e23d80f",
         "timed_out": false
       },
       {
@@ -168,7 +168,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 531,
-        "stdout_sha256": "d86dbb951af27e35036b879d853972f3771c650eecb887b3ed79fc50ae212016",
+        "stdout_sha256": "9d58bca6558a2fa8204781fefd5824655150c0e007f3f0ecf5f19d20aa8c803e",
         "timed_out": false
       }
     ],
@@ -176,8 +176,8 @@
     "skipped_reasons": {},
     "test_ids_sha256": "4bf6b5bc709fa2e5b023705356448151099eb040a54c8de6515c5f50768413d6"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

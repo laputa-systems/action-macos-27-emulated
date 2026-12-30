@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.scripts.spec.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.scripts.spec.v1.json",
-  "manifest_sha256": "8c0a1e6afbae935d2c94bbfa080d4538bca11d813f14c0cbb6127e51530d2046",
+  "manifest_sha256": "ac27bac3c2b734c1996714ca782ded6919c45f58b40b07facf49910b6859c050",
   "oracle_argv_sha256": "6e99e7d4de6aaca313237febd3a6b03c523f68b0a62702f65623d02bc4b19371",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "scripts",
     "manifest": "qualification/xsh/manifests/xsh.suite.scripts.spec.v1.json",
-    "manifest_sha256": "8c0a1e6afbae935d2c94bbfa080d4538bca11d813f14c0cbb6127e51530d2046",
+    "manifest_sha256": "ac27bac3c2b734c1996714ca782ded6919c45f58b40b07facf49910b6859c050",
     "manifest_test_id_count": 79,
     "missing_ids": [],
     "per_test": {
@@ -116,7 +116,7 @@
         "argv": [
           "test",
           "--events-jsonl",
-          "/Users/josh/xsh-ot/xsht-events-hx6drgl1/events.jsonl",
+          "/Users/josh/xsh-ot/xsht-events-st0_le1r/events.jsonl",
           "tests/xsh/spec/durations.xsh",
           "<5 files>"
         ],
@@ -131,20 +131,20 @@
             "skipped": 0,
             "timed_out": 0
           },
-          "duration_ns": 861755125,
+          "duration_ns": 83738042,
           "event": "run_finished",
           "reason": null,
-          "run_id": "19206-1798361830331853000",
+          "run_id": "46375-1798592274532785000",
           "schema": 1,
           "selected": 79
         },
-        "executable_sha256": "9b70bd516124b7fb0fef5ab9a69a67d6594de8b41028f073819551320a19eda2",
+        "executable_sha256": "29c8100eb777d818f8e4ee7725121ff26fbc1ecb4c885cc157ba63166600552b",
         "exit_code": 0,
         "key": "scripts",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 5706,
-        "stdout_sha256": "16d69e6317f58514f0e0a5f376a83140dbfcba89f150a3c3a53d53fcd4a2aee8",
+        "stdout_bytes": 5654,
+        "stdout_sha256": "97acaa26c02c3efa0eaa8ac096b3771b3eb373ced07488fdffa3c6ce6bad413c",
         "timed_out": false
       }
     ],
@@ -152,8 +152,8 @@
     "skipped_reasons": {},
     "test_ids_sha256": "5f845d87a0d45eaa78312b31134043d7d4a401f1dfdf036f7e933735ae66786f"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "xsh",
   "runner": "xsh_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"

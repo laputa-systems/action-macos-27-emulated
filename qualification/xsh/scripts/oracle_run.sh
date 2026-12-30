@@ -32,7 +32,13 @@ if [ ! -f "$src/Cargo.toml" ]; then
     mkdir -p "$src"
     tar -xzf "$archive" -C "$src"
 fi
+# The in-tree scratch must live in a group the user belongs to: macOS strips
+# S_ISGID on chmod of a directory whose group is not in the user's groups, and
+# an upstream xsht test creates an S_ISGID directory under the checkout's
+# .work/tmp (same property as the TMPDIR requirement below).
 mkdir -p "$src/.work/tmp"
+chgrp "$(id -gn)" "$src/.work/tmp" 2>/dev/null || true
+chmod g+s "$src/.work/tmp" 2>/dev/null || true
 if [ ! -d "$src/.git" ]; then mkdir -p "$src/.git"; fi
 toolchain=$(awk -F '"' '/channel/ { print $2; exit }' "$src/rust-toolchain.toml")
 if command -v rustup >/dev/null 2>&1; then

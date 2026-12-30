@@ -2,17 +2,17 @@
   "case_id": "xsh.release.native_hardware.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.release.native_hardware.v1.json",
-  "manifest_sha256": "bae24b8a217b6e50332203f1846bbd01ab0492806a03f80a44e806eec83f21ed",
-  "oracle_argv_sha256": "259cc3a85a87ee2700bc2ee9e15c7e2eae88b498278d7c6e94a6570ef17af141",
+  "manifest_sha256": "dfd60f3a5d4ad7a2dea7c7849e8445097ab67a1f971e5008f6fb717647652066",
+  "oracle_argv_sha256": "8cda594ada3299ce1f733d68545b67fbb0a402b470cadf75622eda86639dd632",
   "oracle_entry": {
-    "artifact_sha256": "cb7e6f9a9b8808f0e72a3e4aacc2bd7efd2d3c3d478707ad2c08d9df40d94376",
-    "artifact_size": 23679296,
+    "artifact_sha256": "a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5",
+    "artifact_size": 24125232,
     "case_id": "xsh.release.native_hardware.v1",
     "error": null,
     "kind": "release_suite",
     "native": {
-      "artifact_sha256": "cb7e6f9a9b8808f0e72a3e4aacc2bd7efd2d3c3d478707ad2c08d9df40d94376",
-      "artifact_size": 23679296,
+      "artifact_sha256": "a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5",
+      "artifact_size": 24125232,
       "startup": {
         "argv": [
           "./xsh",
@@ -56,8 +56,8 @@
     "status": "pass_release",
     "target": "oracle"
   },
-  "oracle_epoch": "darwin27.3-26C62",
-  "oracle_identity_sha256": "1db53173a5d7fcff34419faa44adbad2d2ba4c980af6015cf5ac7fb23d7cd9b2",
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "profile": "release",
   "runner": "release_suite",
   "schema": "action-macos-27.suite-oracle-receipt.v1"
