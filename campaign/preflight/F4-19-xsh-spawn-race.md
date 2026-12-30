@@ -284,6 +284,12 @@ of a hung run (`d31`, stack file `stack3.d31.txt` in the container):
 
 ### 6.3 Fix (compat)
 
+**Superseded by F4-22**: the owner rejected the two-second lock-stealing fallback added here
+(`b6b5394`, merged at main `22a79da`); `runtime/compat/src/pagesize.c` now uses the
+ownership-safe fork protocol in `campaign/preflight/F4-22-pagesize-lock-protocol.md` (no
+waiter ever steals a held lock). The F4-19 analysis below records the original root cause
+and the intermediate fix.
+
 `runtime/compat/src/pagesize.c`, rebuilt `runtime/compat/bin/libdarwin27compat.dylib` by
 `sh runtime/compat/build.sh`: sha256
 `522cffab37d8d0f214431ff70def4ee759e302d769989a7e18644cb82fa58ac5` (was `238326fc`; only
