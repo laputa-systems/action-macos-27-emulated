@@ -506,3 +506,59 @@ Both-runner gate requested from the captain on this artifact: `f4-qualify` both 
 `oxish-client` `descriptors::connections_that_fail_or_close_release_their_descriptors` and the
 three xsh `macos_*_spawn_closes_unlisted_descriptors` IDs deterministic, guest fd namespace dense
 without internal descriptors, and no regression in the baseline sweeps.
+
+## 8. Gate regression: anonymous mmap fd argument treated as a descriptor
+
+The first both-runner gate on v6 (`676924676345`, build 52691996622): `oxish-client` is
+deterministic pass (124/0, the descriptors flake is gone), the three xsh
+`macos_*_spawn_closes_unlisted_descriptors` IDs pass, the `fd_isolation` probe is 81 PASS /
+0 FAIL, but `xsh.suite.rust.integration.v1` fails
+`integration::libc_hygiene::no_migratable_libc_calls` and `usr.suite.hook_notices.v1` fails on
+both runners: guest `rustc -vV` dies with SIGSEGV.
+
+### 8.1 Root cause
+
+A guest `rustc -vV` reproduces the crash in the container (rc=139; baseline 1d11e306 rc=0). A
+traced run under v6 (`strace -f` of the loader) showed that the allocation libdyld makes for
+librustc_driver's TLV block fails:
+
+```
+mmap(0x526000000, 81920, PROT_NONE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_FIXED_NOREPLACE, -1, 0) = 0x526000000
+munmap(0x526010000, 16384) = 0
+munmap(0x526000000, 65536) = 0     ; where the baseline has mmap(..., 65536, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_FIXED|MAP_ANONYMOUS|MAP_NORESERVE, 1694498816, 0)
+```
+
+On the baseline the next call is a **read-write mmap of the same 64 KiB region with an fd
+argument of 1694498816 = 0x65000000** — libsystem_malloc's VM tag passed in the fd argument of
+an anonymous mapping. The fd isolation check added to `sys_mmap` in `4be89a63a292` ran before
+any `MAP_ANON` handling:
+
+```c
+	if (darling_fd_is_internal(fd))
+		return (void*)(long)-EBADF;
+```
+
+`0x65000000 >= 10240` so every `MAP_ANON` mapping that carries a VM tag (libsystem_malloc's
+mvm/xzm allocations; `MAP_ANON` ignores the descriptor on Darwin, XNU reads the argument as
+`VM_FLAGS_*`) was rejected with EBADF. `malloc` returned NULL, `_tlv_allocate_and_initialize_for_key`
+called `_memcpy(NULL, ...)` and the process took SIGSEGV (diag fault PC in
+`libsystem_platform.__platform_memmove`, caller `libdyld._tlv_allocate_and_initialize_for_key+0x188`).
+`cargo -V` (no large TLV block) still worked. Bisect by swapping single files of a baseline
+runtime for v6's: only `libsystem_kernel.dylib` reproduces the crash (v6's `dyld` or `mldr` on
+the baseline does not).
+
+XNU's `mmap` (`bsd/kern/kern_mman.c`) accepts `fd == -1` for `MAP_ANON`, else requires
+`fd & ~(VM_FLAGS_ALIAS_MASK | VM_FLAGS_SUPERPAGE_MASK | VM_FLAGS_PURGABLE | VM_FLAGS_4GB_CHUNK) == 0`
+and returns EINVAL otherwise (observed natively on macOS 27: `fd = 0x65000000` and `-1` map
+successfully, `fd = 16383` is EINVAL, a file-backed mapping of an internal number is EBADF).
+
+### 8.2 Fix
+
+`darling-xnu` branch `fix/f4-16-fd-isolation-v5` = `accc18a5b5b74d6b793d80959d9568b13a17950e`
+(on `955646e0`, F4-16 set + poll): `sys_mmap` now applies XNU's `MAP_ANON` rule to the fd
+argument (reads it as Mach VM flags, EINVAL outside them) and checks
+`darling_fd_is_internal(fd)` only for file-backed mappings. `darling` branch
+`fix/f4-16-isolation-v7` = `bfa7cf04eb24b46e9a603fe009f35db06f95da0b` (parent `676924676345`)
+pins it. The probe `qualification/repro/fd_isolation.c` gained a `mmap` section (anonymous
+mapping with VM tag fd and -1 succeeds, non-VM-flag fd EINVAL, file mmap of guessed internal
+numbers EBADF, program fd maps; verified natively on macOS 27).
