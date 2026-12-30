@@ -7,8 +7,8 @@
 #include <unistd.h>
 
 #define DARWIN27_RELEASE "27.3.0"
-#define DARWIN27_OSPRODUCT "27.3"
-#define DARWIN27_OSVERSION "26C62"
+#define DARWIN27_OSPRODUCT "27.3.1"
+#define DARWIN27_OSVERSION "26C91"
 #define DARWIN27_PAGE_SIZE 16384
 
 typedef int (*uname_fn)(struct utsname *);
