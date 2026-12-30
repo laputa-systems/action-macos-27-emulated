@@ -24,6 +24,7 @@
 #define COMPAT_RENAME_SWAP 0x00000002
 #define COMPAT_RENAME_EXCL 0x00000004
 #define COMPAT_PATH_MAX 1024
+#define COMPAT_VOL_PATH_MAX 4096
 
 typedef int (*renameatx_np_fn)(int, const char *, int, const char *, unsigned int);
 typedef ssize_t (*fgetxattr_fn)(int, const char *, void *, size_t, uint32_t, int);
@@ -110,6 +111,8 @@ static int compat_volume_id(int fd, char *id, size_t size) {
     return 0;
 }
 
+extern const char *compat_vol_wrap(const char *path, char *scratch, size_t capacity, int *resolved);
+
 int renameatx_np(int fromfd, const char *from, int tofd, const char *to, unsigned int flags) {
     if (compat_exfat_resolve() != 0) {
         errno = ENOSYS;
@@ -128,7 +131,18 @@ int renameatx_np(int fromfd, const char *from, int tofd, const char *to, unsigne
         errno = ENOTSUP;
         return -1;
     }
-    return real_renameatx_np(fromfd, from, tofd, to, flags);
+    char from_scratch[COMPAT_VOL_PATH_MAX];
+    char to_scratch[COMPAT_VOL_PATH_MAX];
+    int from_resolved = 0;
+    int to_resolved = 0;
+    const char *from_target = compat_vol_wrap(from, from_scratch, sizeof from_scratch,
+                                              &from_resolved);
+    if (from_target == NULL)
+        return -1;
+    const char *to_target = compat_vol_wrap(to, to_scratch, sizeof to_scratch, &to_resolved);
+    if (to_target == NULL)
+        return -1;
+    return real_renameatx_np(fromfd, from_target, tofd, to_target, flags);
 }
 
 static uint64_t compat_parse_size(const char *text) {

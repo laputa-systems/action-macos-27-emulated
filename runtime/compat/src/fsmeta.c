@@ -313,19 +313,27 @@ int futimens(int fildes, const struct timespec times[2]) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     int result = real_futimens(fildes, times);
     if (result != 0 && errno == EBADF) {
         char path[COMPAT_PATH_MAX];
         if (compat_fd_path(fildes, path, sizeof path) == 0)
             result = real_utimensat(AT_FDCWD, path, times, AT_SYMLINK_NOFOLLOW);
     }
-    if (result != 0 || times == NULL)
+    if (result != 0 || times == NULL) {
+        if (result == 0)
+            errno = saved_errno;
         return result;
-    if (times[1].tv_nsec == UTIME_OMIT || times[1].tv_nsec == UTIME_NOW)
+    }
+    if (times[1].tv_nsec == UTIME_OMIT || times[1].tv_nsec == UTIME_NOW) {
+        errno = saved_errno;
         return result;
+    }
     struct stat status;
-    if (real_fstat(fildes, &status) == 0 && S_ISLNK(status.st_mode))
+    if (real_fstat(fildes, &status) == 0 && S_ISLNK(status.st_mode)) {
+        errno = saved_errno;
         return result;
+    }
     int known = 0;
     struct timespec current = compat_birthtime_current_fd(fildes, &known);
     int earlier = !known || times[1].tv_sec < current.tv_sec ||
@@ -337,6 +345,7 @@ int futimens(int fildes, const struct timespec times[2]) {
                 (void)compat_birthtime_set_path(path, &times[1], 1);
         }
     }
+    errno = saved_errno;
     return result;
 }
 
@@ -346,6 +355,7 @@ int fsetattrlist(int fildes, void *attrlist, void *attributebuf, size_t attrsize
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     struct attrlist *list = (struct attrlist *)attrlist;
     int sets_birth = list != NULL && (list->commonattr & ATTR_CMN_CRTIME) != 0 &&
                      (list->commonattr & COMPAT_ALLOWED_LOWER_CRTIME) == 0 &&
@@ -354,18 +364,26 @@ int fsetattrlist(int fildes, void *attrlist, void *attributebuf, size_t attrsize
     if (sets_birth)
         memcpy(&birth, attributebuf, sizeof birth);
     int result = real_fsetattrlist(fildes, attrlist, attributebuf, attrsize, options);
-    if (!sets_birth)
+    int call_errno = result != 0 ? errno : 0;
+    if (!sets_birth) {
+        if (result == 0)
+            errno = saved_errno;
         return result;
+    }
     struct stat status;
-    if (real_fstat(fildes, &status) == 0 && S_ISLNK(status.st_mode))
+    if (real_fstat(fildes, &status) == 0 && S_ISLNK(status.st_mode)) {
+        if (result == 0)
+            errno = saved_errno;
         return result;
+    }
     if (compat_birthtime_set_fd(fildes, &birth) != 0) {
         char path[COMPAT_PATH_MAX];
         if (compat_fd_path(fildes, path, sizeof path) == 0)
             (void)compat_birthtime_set_path(path, &birth, 1);
     }
-    if (result != 0 && errno == EBADF)
+    if (result != 0 && call_errno == EBADF)
         result = 0;
+    errno = result != 0 ? call_errno : saved_errno;
     return result;
 }
 
@@ -378,6 +396,7 @@ int stat(const char *path, struct stat *buffer) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     char vol_scratch[1024];
     int vol_resolved = 0;
     const char *target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
@@ -388,6 +407,9 @@ int stat(const char *path, struct stat *buffer) {
         compat_birthtime_apply_path(target, 0, buffer);
         if (!vol_resolved)
             compat_vol_note(path, (uint64_t)buffer->st_dev, (uint64_t)buffer->st_ino);
+        // The birthtime and symlink-flags probes read private xattrs whose
+        // ENOATTR would otherwise leak out of a successful stat.
+        errno = saved_errno;
     }
     return result;
 }
@@ -397,6 +419,7 @@ int lstat(const char *path, struct stat *buffer) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     char vol_scratch[1024];
     int vol_resolved = 0;
     const char *target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
@@ -407,6 +430,7 @@ int lstat(const char *path, struct stat *buffer) {
         compat_birthtime_apply_path(target, 1, buffer);
         if (!vol_resolved)
             compat_vol_note(path, (uint64_t)buffer->st_dev, (uint64_t)buffer->st_ino);
+        errno = saved_errno;
     }
     return result;
 }
@@ -416,9 +440,12 @@ int fstat(int fildes, struct stat *buffer) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     int result = real_fstat(fildes, buffer);
-    if (result == 0)
+    if (result == 0) {
         compat_birthtime_apply_fd(fildes, buffer);
+        errno = saved_errno;
+    }
     return result;
 }
 
@@ -427,6 +454,7 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     char vol_scratch[1024];
     int vol_resolved = 0;
     const char *vol_target = path;
@@ -457,6 +485,7 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
             if (rc == 0) {
                 compat_birthtime_apply_fd(opened, buffer);
                 close(opened);
+                errno = saved_errno;
                 return 0;
             }
             close(opened);
@@ -472,6 +501,7 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
             strcpy(full, path);
             compat_birthtime_apply_path(full, (flags & AT_SYMLINK_NOFOLLOW) != 0, buffer);
         }
+        errno = saved_errno;
         return result;
     }
     char base[COMPAT_PATH_MAX];
@@ -488,6 +518,7 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
     } else if (S_ISLNK(buffer->st_mode)) {
         buffer->st_flags = 0;
     }
+    errno = saved_errno;
     return result;
 }
 
@@ -496,10 +527,16 @@ int fchflags(int fildes, unsigned int flags) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     struct stat status;
+    int result;
     if (real_fstat != NULL && real_fstat(fildes, &status) == 0 && S_ISLNK(status.st_mode))
-        return compat_symflags_fd_set(fildes, (uint32_t)flags);
-    return real_fchflags(fildes, flags);
+        result = compat_symflags_fd_set(fildes, (uint32_t)flags);
+    else
+        result = real_fchflags(fildes, flags);
+    if (result == 0)
+        errno = saved_errno;
+    return result;
 }
 
 int lchflags(const char *path, unsigned int flags) {
@@ -507,10 +544,16 @@ int lchflags(const char *path, unsigned int flags) {
         errno = ENOSYS;
         return -1;
     }
+    int saved_errno = errno;
     struct stat status;
+    int result;
     if (real_lstat(path, &status) == 0 && S_ISLNK(status.st_mode))
-        return compat_symflags_path_set(path, (uint32_t)flags);
-    return real_lchflags(path, flags);
+        result = compat_symflags_path_set(path, (uint32_t)flags);
+    else
+        result = real_lchflags(path, flags);
+    if (result == 0)
+        errno = saved_errno;
+    return result;
 }
 
 /* Darwin 27 provides getumask; reading the Linux process status reports the
