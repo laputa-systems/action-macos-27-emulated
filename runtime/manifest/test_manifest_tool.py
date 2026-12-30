@@ -24,7 +24,7 @@ RECEIPT_2604 = os.path.join(REPO_ROOT, "probes", "host", "receipts", "ubuntu-26.
 RECEIPT_2404 = os.path.join(REPO_ROOT, "probes", "host", "receipts", "ubuntu-24.04-arm-51985285898.json")
 ORACLE_IDENTITY = os.path.join(REPO_ROOT, "probes", "oracle", "identity.json")
 REFERENCES_TSV = os.path.join(REPO_ROOT, "campaign", "references.tsv")
-PINNED_DARLING = "1d11e30663db9759d31e03bb5a6778a13a9ba4df"
+PINNED_DARLING = "bfa7cf04eb24b46e9a603fe009f35db06f95da0b"
 ACTION_SHA = "75247360b29105e74877642ceb8eb1087881ba92"
 
 
@@ -334,7 +334,7 @@ class ManifestValidationTests(unittest.TestCase):
             self.assertIsInstance(art["size_bytes"], int)
             self.assertEqual(len(art["sha256"]), 64)
             self.assertEqual(art["retrieval"]["status"], "immutable")
-            self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-1d11e306/"))
+            self.assertTrue(art["retrieval"]["coordinate"].startswith("https://github.com/laputa-systems/darling/releases/download/runtime-dev-bfa7cf04/"))
         trial = doc["runtime"]["trial_reference"]
         self.assertEqual(trial["status"], "trial_only_not_pinned")
         self.assertNotEqual(trial["commit"], PINNED_DARLING)
