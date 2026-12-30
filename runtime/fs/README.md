@@ -76,25 +76,29 @@ No case in the current corpus exercises that path.
 
 ## Fork safety and lock recovery
 
-The probe forks to observe faults, so the range table must survive `fork`. This runtime runs
-the `pthread_atfork` prepare and parent handlers but never the child handler (diagnosed in
-`dev-evidence.md`), and a fork path can fail or skip the parent handler while another thread
-holds the table lock.
+The range table must survive `fork`. This runtime does not run the `pthread_atfork` child
+handler on every fork path (diagnosed in `dev-evidence.md`), and Darling's fork child can
+have a different `pthread_self` than the parent's holder, so an inherited lock cannot be
+recognised or released by token.
 
-The lock word is a token: `(pthread_self() << 1) | 1`. `tracked_fork_prepare` locks the
-table, records the owner pid and flips the fork epoch to odd; `tracked_fork_parent` (and the
-child handler where the runtime calls it) clears the odd epoch and releases only its own
-token. `tracked_lock`:
+`tracked_fork_prepare` locks the table (held across the fork snapshot so the child's
+copy-on-write copy cannot catch a table update in progress) and `tracked_fork_parent`
+releases it. The child recovers the lock by process id instead of by token:
+`tracked_process_pid` records the process that owns the lock state; the first tracked call
+in a forked child (its `getpid()` differs) atomically takes over `tracked_process_pid` and
+the inherited lock word with its own token, holding the lock. The child is single-threaded
+at fork, so its copied table is already a consistent snapshot and taking the lock there is
+safe. `tracked_fork_child` (where the runtime calls it) resets the pid and the lock word the
+same way. Since Darling's fork child can have a different thread token than the parent
+holder, token-based release cannot drop an inherited lock; pid takeover can.
+
+The lock word is otherwise a token: `(pthread_self() << 1) | 1`. `tracked_lock`:
 - takes the lock when free;
-- returns immediately when the lock already holds its own token (fork child inheriting the
-  parent thread's token, or the same thread);
-- in a fork child (odd epoch and `getpid()` differs from the owner pid), adopts the
-  inherited lock;
-- when another thread holds the lock with an odd epoch and the same pid (a fork is in
-  progress), spins while the epoch stays odd, and after a bounded spin (4M yields) treats the
-  lock as stale (fork failed or skipped its parent handler), clears the epoch and steals the
-  lock. The original holder's release is a compare-and-swap on its own token, so it cannot
-  clear a stolen lock.
+- returns immediately when the lock already holds its own token (the same thread);
+- when another thread holds the lock, spins; after a bounded spin (4M yields) it may steal
+  the lock word (covers a fork path that failed or skipped its parent handler). Waiters
+  never mutate any fork-progress marker, so they cannot make the lock look adoptable to a
+  fork child in an inconsistent state.
 
 `sigbus_probe.c` verifies fault delivery and disposition round-trips; `lock_stress_probe.c`
 runs concurrent `mmap`/`mprotect`/`fork` threads and a `fork()` failed with `EAGAIN` (via
