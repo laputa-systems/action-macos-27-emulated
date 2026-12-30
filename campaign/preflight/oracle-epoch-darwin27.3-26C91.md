@@ -117,6 +117,37 @@ The 5 `cli.xsh.*` receipts are identical on both epochs (their fixture `campaign
 
 The **28 XSH revision receipts** (`xsh.suite.*` ×24, `xsh.release.*` ×3, `build.xsh_release.v1`) changed both epoch and revision at once (the XSH pin moved to the post-PR-#1815 `origin/master` in the same lane); their old-epoch/old-revision vs new-epoch/new-revision comparison is recorded in `campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md` and summarised here:
 
-<!-- XSH-SUMMARY -->
+### XSH revision receipts (old revision cbfcff17 @ 26C62 → new revision df05e890 @ 26C91)
+
+The 28 receipts that changed both epoch and revision (old values from
+`campaign/cases/oracle/archive/cbfcff17/`, old epoch; new values from the live receipts on
+`darwin27.3.1-26C91` with `workload-xsh` = `df05e890cc1d518343944e3108c311a11b852ac7`):
+
+| case | old (cbfcff17, 26C62) | new (df05e890, 26C91) | notes |
+|---|---|---|---|
+| `xsh.suite.crate.xsh.v1` | 3738 passed, 15 skipped | 3778 passed, 17 skipped | +47/−5 IDs; 0 outcome changes on shared IDs |
+| `xsh.suite.crate.xsh-archive.v1` | 107 passed | 118 passed | +11 IDs (all passed) |
+| `xsh.suite.crate.xsh-net.v1` | 73 passed | 78 passed | +5 IDs (all passed) |
+| `xsh.suite.crate.xsht.v1` | 641 passed, 3 skipped | 653 passed, 3 skipped | +12 IDs (all passed; one new test needed the in-tree `.work/tmp` group procedure fix, see `xsh-revision-cbfcff17-to-df05e890.md` and `qualification/xsh/dev-evidence.md`) |
+| `xsh.suite.crate.xsh-fuzz.v1` | 36 passed, 1 failed | 36 passed, 1 failed | same `signed_zero_…` macOS-pinned-source failure, same ID |
+| `xsh.suite.rust.integration.v1` | 342 passed, 2 skipped | 358 passed, 2 skipped | +16 IDs (all passed) |
+| `xsh.suite.rust.core_compat_extra.v1` | 40 passed, 2 skipped | 42 passed, 2 skipped | +2 IDs (the PR #1814 `read_secret` pty tests) |
+| `xsh.suite.rust.xshi_parity.v1` | 376 passed, 1 failed | 377 passed | the one failure (`native_fs_ctrl_z_…`) is load-induced → now passes |
+| `xsh.suite.scripts.top.v1` | 5218 passed, 58 skipped, 2 timed_out | 5233 passed, 58 skipped | +13 IDs; the two `tooling-test.xsh::test_runner_cov_*` timeouts now pass (quiet host) |
+| `xsh.suite.scripts.stdlib.v1` | 1381 passed, 214 skipped, 1 failed | 1428 passed, 231 skipped | +63 IDs; `unix_process_group_can_be_signaled_without_killing_its_parent` now passes |
+| `xsh.suite.scripts.spec.v1` | 79 passed | 79 passed | unchanged ID set |
+| the other 13 `xsh.suite.*` cases | identical counts | identical counts | unchanged ID sets, 0 outcome changes |
+| `xsh.release.pipeline.v1` | pass_release, tag `release-cbfcff17…` | pass_release, tag `release-df05e890…` | policy invariants all true; allowlists unchanged (14/23/0) |
+| `xsh.release.native_hardware.v1` | pass_release, artifact `cb7e6f9a…` (23,679,296 B) | pass_release, artifact `a29bebb5…` (24,125,232 B) | new strict-release `xsh` executed natively; workload stdout sha256 still `6a39b667…` |
+| `xsh.release.parity.v1` | pass_release, artifact `cb7e6f9a…` | pass_release, artifact `a29bebb5…` | reference stdout `6a39b667…`; policies unchanged |
+| `build.xsh_release.v1` | exit 0, stdout `6a39b667…` | exit 0, stdout `6a39b667…` | identical workload output; source manifest `162b6752…` |
+
+Manifest ID-set deltas are listed per case (with every added/removed ID) in
+`campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md`: total test IDs 13,106 → 13,270
+(+164), 8 of 24 cases changed their ID set. Outcomes on shared IDs changed only as above
+(all improvements; no oracle-passing ID regressed). The XSH revision changed test-ID sets and
+outcomes together with the epoch, so the per-revision attribution is the comparison doc; the
+non-XSH epoch-only comparison is the table above.
+
 
 `cli.identity.uname_sysctl.v1.json` (excluded case, not indexed) is preserved unedited as the old-epoch receipt referenced by `campaign/cases/exclusions.tsv`.
