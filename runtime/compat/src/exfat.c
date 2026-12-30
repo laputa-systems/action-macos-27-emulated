@@ -131,6 +131,8 @@ int renameatx_np(int fromfd, const char *from, int tofd, const char *to, unsigne
         errno = ENOTSUP;
         return -1;
     }
+    if (from == NULL || to == NULL)
+        return real_renameatx_np(fromfd, from, tofd, to, flags);
     char from_scratch[COMPAT_VOL_PATH_MAX];
     char to_scratch[COMPAT_VOL_PATH_MAX];
     int from_resolved = 0;
