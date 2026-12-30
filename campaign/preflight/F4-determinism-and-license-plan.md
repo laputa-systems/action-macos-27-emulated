@@ -555,3 +555,37 @@ inputs — the `./` composite action installed the default release runtime): bot
 - Remaining F4 non-pass gaps: `cli.process.fork_exec_spawn_fd.v1`, `swift.foundation.v1`,
   `usr.suite.hook_release.v1`, `crate.xsh`, `xshi_parity`, `scripts.stdlib`, `scripts.top`
   (plus `usr.suite.sync_fresh_home.v1` in the host-provisioning alongside list).
+
+## F4-19/F4-20/F4-22 fixes and fifth promotion (`runtime-dev-a09399c0`)
+
+Fork `a09399c003c276e4cef3319720072fe39f7d7622` (xnu `ac2f55c4ced24e7a73819d01ab1fff5fc7a3d724` on `accc18a5`: the
+`sys_posix_spawn` `POSIX_SPAWN_CLOEXEC_DEFAULT` sweep compares descriptors only for the action types that define one,
+so a `PSFA_CHDIR` action cannot skip `FD_CLOEXEC` for unrelated descriptors — the F4-19 spawn-descriptor race; on top
+of `bfa7cf04`) promoted together with the campaign compat library `e38c15a21021712e7c6992349d6097168486e278a41cfe817add19e277c04d51`
+(F4-20 fixes: `fsmeta` errno preservation, `exfat` `renameatx_np` `/.vol` translation, `fileio` zero-length write
+EPIPE/SIGPIPE; F4-22 page-table fork-lock protocol rework: ownership-safe, no time-based lock stealing).
+
+- Full clean build run **52812675666** on ubuntu-26.04-arm (artifact `darling-runtime-arm64-a09399c003c276e4cef3319720072fe39f7d7622`,
+  177,484,268 B; same toolchain identity as `bfa7cf04`). Release `runtime-dev-a09399c0` (tag at `a09399c003`):
+  `darling-macho.tar.xz` 171,373,076 B sha256 `3f2e0a7e9b262797b990d4646f3a5919a7f35239b0062c743f6c0e9b509974a6`;
+  `darling-host-arm64.tar.xz` 5,345,176 B sha256 `0a89cb77b270176555e2f11c81cd8d00993f163de3064e1b72fad3d5ba2e0d9f`;
+  `darling-license-notices-a09399c0.tar.xz` 69,496 B sha256 `ce6282b7485a383e68c44b76599bfb82d297553afe729863876ea635560022ef`
+  (PROVENANCE license approved + owner decision; xnu `ac2f55c4`; 75 files; uploaded digests re-verified);
+  `darling-source-a09399c0.tar.gz` 24,322,060 B sha256 `6fba2c3691653fbfe89165302d34dcf02307ba527083e03732463d7fac07c73a`;
+  plus `artifacts.sha256`, manifests and sidecars.
+- Qualification: both-runner gate `f4-qualify` run **52821820751** at main `533f2a6` (with compat `e38c15a2`) +
+  `f4-repro` run **52821842098** (`spawn_cloexec_chdir`, `fd_isolation`: 92 PASS / 0 FAIL both runners) on the clean-build
+  artifact: aggregate gate fail expected, **passed 92/100 (26.04) and 91/100 (24.04)** vs 90/100 each for
+  `runtime-dev-bfa7cf04`. FIXED both runners: `cli.process.fork_exec_spawn_fd.v1` pass_native (F4-20 compat);
+  `xsh.suite.scripts.stdlib.v1` 16 failed (was 20; four `unix_listen`/`unix_process` compat IDs); the spawn-descriptor
+  race ID `native_xsh_net_runtime_descriptors_do_not_survive_exec` no longer occurs (24.04 integration 357/1, 26.04
+  358/0); 26.04 `xsh.suite.crate.xsh.v1` 3776/2/17 (pre-existing 16 KiB page-table fork-lock hang fixed by F4-22);
+  26.04 `xsh.suite.crate.xsht.v1` 653/0/3. Remaining: standing gaps (`hook_release`, `crate.xsh` 2, `xshi_parity` 5,
+  `stdlib` 16, `scripts.top`, `swift.foundation`, `sync_fresh_home`) + F4-14 load/timing flakes (24.04 `integration`
+  `sigterm_cancels_live_spawned_process_handles`; PTY screen-timeout `xshi_parity` IDs). No candidate regression
+  attributable to `a09399c003`.
+- Manifest pin moved to `a09399c003c276e4cef3319720072fe39f7d7622` (artifacts, toolchain run 52812675666, `sdk_sysroot`
+  digest `sha256:3f2e0a7e…`; `runtime_digest` `sha256:f5376327022c898a5bcddf5f0f6d57dd58931938b8e0922e9a643e52359a862d`,
+  `manifest_digest` `sha256:d533d73c513afafcb3dcc8e9d8075ab59667a82cfeff06f132db5fef3f2d0954`), `action.yml`,
+  `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs; `runtime-dev-bfa7cf04` superseded.
+  Default-action end-to-end matrix follows.
