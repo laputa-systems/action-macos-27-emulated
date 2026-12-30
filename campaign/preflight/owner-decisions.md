@@ -351,3 +351,41 @@ field identical (kernel 27.3.0, Xcode 27.2/27B52, SDK 27.2, clang 21.0.0, Swift 
    preflight`, `make manifest`).
 The runtime pin, fork pins and the both-runner qualification gate are not changed by this
 decision (the captain runs the both-runner gate separately).
+
+## F4-24 owner steering: retain Darling; donor review and concurrency/lifecycle coverage (2026-12-30, Chief of Staff relay `0ce1cc27-1621-4430-9c14-85c5688cf19f`)
+
+Owner verdict (recorded verbatim): **retain Darling as the primary backend — no architectural
+pivot (do not switch to ikernel); keep the frozen qualification corpus.** Darling (Darwin ABI
+compatibility; also Carryseed/iDroid ikernel as semantic donors), CPU emulation (x86Sim ARM→x86
+translation; Tabphone/WASM), and GPU virtualization (reims-vgpu; wgpu/naga) are separable
+technologies that must not be conflated.
+
+Recorded deliverables (docs-only; no code transfer, runtime change, freeze mutation or new
+authority):
+
+- **A (P0)** — pinned and reviewed Carryseed (`everettjf/carryseed` `8e52a222`, not the unrelated
+  `dekavit/CarrySeeds`), iDroid (`tiann/iDroid` `1a7bada`, pin unchanged), Tabphone
+  (`youcci/Tabphone` `a90286e`), x86sim (`x86sim/x86sim` `1820bd7`), with unkernel
+  (`pithings/unkernel` `9cf4f18`) as context; donor review table, licensing review step and
+  tickets F4-26..F4-29 gated on **F4-25** (owner/legal licensing decision before any code
+  transfer; Tabphone has no top-level LICENSE and is reference-only; copyleft/APSL and Apple
+  restrictions recorded).
+- **B (P0)** — expanded concurrency and lifecycle regression coverage: F4-30 page-size interposer
+  SMP/fork stress + 500 fork/spawn cycles (`runtime/compat/src/pagesize.c` F4-22 protocol),
+  F4-31 signal/fork/posix_spawn TOCTOU adversarial reproducers (`darling-xnu`
+  `libsystem_kernel`), F4-32 500-cycle restore/fork/spawn lifecycle soak with structured
+  correctness receipt, F4-33 native-Mac-vs-Darling differential parity (admissible invariants)
+  and exact-ID frozen-baseline path for future epoch IDs, F4-34 host capability/feature-fallback
+  matrix. Specified to keep frozen IDs/fixtures/oracles/baselines untouched; new gated cases only
+  in a future owner-approved epoch; promotion gates compare frozen baselines by exact IDs.
+- **C (P2, bounded note)** — x86-64 translation (x86Sim `ARCHITECTURE.md`/`CI.md`) evaluated as an
+  optional local qualification backend on the x86-64 threadripper host: **not adopted now**
+  (translated execution cannot be `pass_native`, requires a separate oracle/epoch and a second
+  contaminated Darling fork, adds correctness/performance burden, and x86Sim's path downloads
+  Apple's proprietary simulator runtime); native ARM64 remains the qualification priority. No
+  tickets.
+
+Full record: `campaign/preflight/F4-24-donor-concurrency-plan.md`. Queue rows F4-25..F4-34 are
+added `blocked` (owner licensing decision / plan approval pending); `campaign/approved.tsv`,
+`campaign/references.tsv`, frozen cases/manifests/oracles, `tools/eval` and `runtime/` are
+unchanged.
