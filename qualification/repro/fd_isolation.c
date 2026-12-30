@@ -19,6 +19,10 @@
  *                   does not take the probe down with it
  *   dupfd         - F_DUPFD / F_DUPFD_CLOEXEC with low minima and at or above
  *                   the program's OPEN_MAX (10240)
+ *   mmap          - an anonymous mapping reads its fd argument as Mach VM
+ *                   flags (libsystem_malloc passes its VM tag, 0x65000000)
+ *                   while a file-backed mapping of an internal number is
+ *                   EBADF
  *   spawn         - POSIX_SPAWN_CLOEXEC_DEFAULT: the child's /dev/fd is the
  *                   program's own descriptors only; the xsh pattern (a
  *                   non-close-on-exec socket must not be visible in the
@@ -47,6 +51,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
+#include <sys/mman.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -455,6 +460,47 @@ static void probe_dupfd(void) {
     close(sock);
 }
 
+static void probe_mmap(void) {
+    /* Darwin ignores fd for MAP_ANON; libsystem_malloc passes 0x65000000 (its
+     * VM tag) there, so rejecting an internal-range number in an anonymous
+     * mapping breaks allocation. */
+    errno = 0;
+    void *anon = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, 0x65000000, 0);
+    check(anon != MAP_FAILED && anon != NULL, "mmap anon fd=0x65000000 -> %p errno=%d", anon, errno);
+    if (anon != MAP_FAILED) munmap(anon, 4096);
+
+    errno = 0;
+    void *anon_tag = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, 16383, 0);
+    check(anon_tag == MAP_FAILED && errno == EINVAL,
+          "mmap anon fd=16383 -> %p errno=%d (want EINVAL: not a VM flag)", anon_tag, errno);
+    if (anon_tag != MAP_FAILED) munmap(anon_tag, 4096);
+
+    errno = 0;
+    void *anon_neg = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+    check(anon_neg != MAP_FAILED && anon_neg != NULL, "mmap anon fd=-1 -> %p errno=%d", anon_neg, errno);
+    if (anon_neg != MAP_FAILED) munmap(anon_neg, 4096);
+
+    int guesses[] = {INTERNAL_BASE, 12288, 16382, 16383, 32767};
+    for (size_t i = 0; i < sizeof guesses / sizeof guesses[0]; i++) {
+        errno = 0;
+        void *m = mmap(NULL, 4096, PROT_READ, MAP_PRIVATE, guesses[i], 0);
+        check(m == MAP_FAILED && errno == EBADF,
+              "mmap file fd=%d -> %p errno=%d (want EBADF)", guesses[i], m, errno);
+        if (m != MAP_FAILED) munmap(m, 4096);
+    }
+
+    int file = open("/etc/hosts", O_RDONLY);
+    if (file >= 0) {
+        errno = 0;
+        void *m = mmap(NULL, 4096, PROT_READ, MAP_PRIVATE, file, 0);
+        check(m != MAP_FAILED, "mmap file fd=%d (program) -> %p errno=%d", file, m, errno);
+        if (m != MAP_FAILED) munmap(m, 4096);
+        close(file);
+    } else {
+        printf("SKIP: mmap file mmap: /etc/hosts open errno=%d\n", errno);
+    }
+}
+
 static void probe_spawn(const char *self) {
     char *self_arg = (char *)self;
     if (self == NULL) {
@@ -746,6 +792,7 @@ int main(int argc, char **argv) {
     probe_close_guesses_in_child();
     probe_poll_internal();
     probe_dupfd();
+    probe_mmap();
 
     /* Listing still dense after the allocation probes (they close what they
      * opened). */
