@@ -797,6 +797,7 @@ proc all_specs() -> List[ProbeSpec] {
     cprobe_spec("fd_inherit_probe", "fd_inherit_probe.c", 2, 60, []),
     cprobe_spec("fd_helper_probe", "fd_inherit_probe.c", 1, 90, ["helper", guest_path(fp"{PRODUCTS}/xsh")]),
     cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
+    cprobe_spec("pending_probe", "pending_probe.c", 3, 60, []),
     cprobe_spec("rusage_probe", "rusage_probe.c", 1, 90, []),
     cprobe_spec("seek_walk_probe", "seek_walk_probe.c", 1, 60, []),
     cprobe_spec("rlimit_data_probe", "rlimit_data_probe.c", 1, 60, []),
