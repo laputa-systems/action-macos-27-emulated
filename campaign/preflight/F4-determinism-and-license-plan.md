@@ -757,6 +757,45 @@ passed 94/100** (53027869654 was 95/100; 52894104119 was 94/100).
   stack size, F4-38 waitid `si_status`, F4-35 pending-signal thread ownership) are not in this
   default runtime; the next promotion (`runtime-dev-3d0876c7`) carries them.
 
+## Seventh development pin (runtime-dev-3d0876c7)
+
+[Clean ARM64 build 53041312259](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53041312259)
+used workflow `ec46802ca25b8d9430fabd33e40b9924343521fb` and Darling
+`3d0876c7d39b21c4dddc606da53d2497766c4e0b` (parent `149a3746` = F4-36 `mldr` LC_MAIN stack size,
+parent `af248d07`). It pins `darling-xnu` `promote/f4-r7` `aebe92702a0a848144a3d9f3bf800490f640b5ae`
+(merges F4-35 `21e8c25c` pending-signal thread ownership, F4-37 `38e8937b` long AF_UNIX sockaddr
+`O_PATH` fallback and F4-38 `50b47be2` full `waitid` exit status on `c03b1cb1`) and
+`darlingserver` `8a81d779f164d0c577eeadf609bdb08d25e07231` (`fix/f4-38-waitid-si-status`).
+Darling fork master was fast-forwarded `af248d07` → `3d0876c7`. Both runners passed all 170 checks
+in [reproducer run 53049091232](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53049091232)
+(`spawn_cloexec_chdir`, `fd_isolation`, `waitid_status`).
+
+The [candidate matrix](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53049080230)
+dispatched on main `ec46802` with `fork_runtime_run_id=53041312259`,
+`fork_runtime_sha=3d0876c7…` (launcher receipts: `runtime_provenance.installed_commit = 3d0876c7`,
+zero fallbacks) failed both aggregate gates at **95/100** (the previous default 53041136614 was
+94/100 on `ec46802`, 53027869654 95/100 on `72b1c448`). Delta vs 53041136614 on both runners:
+FIXED `xsh.suite.scripts.stdlib.v1` 16/8 → 4 failed (1425/4/230; the four `unix_listen.xsh` IDs pass),
+`xsh.suite.scripts.top.v1` → 5237/1/53 (`small-eval-stack` passes; only `run.xsh` exec-kind fails),
+`xsh.suite.crate.xsh.v1` 3776/2/17 both (`pending_signal_relay_skips_shared_signals_and_re_raises_thread_private_ones`
+passes), `xsh.suite.rust.xshi_parity.v1` 373/4 on 26.04 (`exit_code_wraps_modulo_256` passes; 24.04
+372/5 with the `editor::repeated_stop_resume_preserves_command_boundaries` PTY flake), and
+`xsh.suite.rust.integration.v1` pass both (358/0/2). Unchanged: `usr.suite.hook_release.v1` (58/59
+policy), `swift.foundation.v1` (outside the closing set), the remaining `stdlib` 4 IDs
+(`fs_durability` guest cc SDK, `fs_prims` clone/hdiutil, `process_command_env` execenv `DYLD_*`, and
+`unix_process.xsh::test_unix_exec_inherits_unsearchable_working_directory`, diagnosed in F4-36 §5.3 as
+a compat `fsmeta` `stat`/`lstat` → `compat_vol_note` → `getcwd` → `lstat` recursion in a chmod-000
+cwd), `crate.xsh` 2 stable IDs, and the F4-14 flakes.
+
+The [development release](https://github.com/laputa-systems/darling/releases/tag/runtime-dev-3d0876c7)
+pairs both binaries with the source snapshot (`darling-source-3d0876c7.tar.gz`, sha256 `849d5efc…`)
+and notices bundle (`darling-license-notices-3d0876c7.tar.xz`, sha256 `be104400…`). Manifest pin
+moved to `3d0876c7` (artifacts `sha256:87bcef81…` / `857f9202…`, toolchain run 53041312259;
+`runtime_digest` `sha256:cfcb77f58b65ed682f81a2188f3b5e40e1285f4db31dc0b6e9c8fcf33952f481`,
+`manifest_digest` `sha256:59d5c7d402a04798bf35f0b4f3120cc8ef24d132390ee810acec8fff895df6fe`),
+`action.yml`, `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs.
+`runtime-dev-af248d07` superseded. Default-action end-to-end matrix follows.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
