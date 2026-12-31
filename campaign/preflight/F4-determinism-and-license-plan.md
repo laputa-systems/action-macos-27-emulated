@@ -700,3 +700,36 @@ with the workflow's `tools/eval/run.py merge` command reproduced each hosted
 file byte for byte. The result SHA-256 digests were
 `429106861ac99a3198a8f4019b2fc787d2ec847e16bdc2e79499f30d01041f64` (24.04)
 and `0d5287486fd0e2a83186d4edd542ed05bb8faa462706aa42225544d5439ac8ea` (26.04).
+
+## usr workflow coverage on 2026-12-31
+
+The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
+have six Darwin jobs across five files. The [inventory](../inventory/classifications.tsv)
+classifies them as headless. That describes what the jobs need. It does
+not establish that the action passes them. The [frozen usr suite](../../qualification/usr/README.md)
+still uses `99ad59773c5ddd86c25909697e6512c576168c53`.
+
+| Workflow | Darwin behavior to compare on the same commit | Current coverage |
+| --- | --- | --- |
+| `pk.yml` | Run `sh -n dotfiles/base/.local/bin/pk` and `sh dotfiles/xsh-test.sh pk` in the guest. Check that the bootstrap selects the locked Darwin executable. | No F4 pk case. ShellCheck runs only on Linux. |
+| `usr-hook-release.yml` | Check notices, run the locked release tests, build the Darwin binary and run its version check. | F4 tests an earlier hook. It separates host cross-builds from guest execution. Packaging and publication stay outside the comparison. |
+| `pi-code-mode.yml` | Run `sh tools/code-mode/ci-pi.sh host` with the locked Darwin Node and Pi runtime. | The hook tests do not run this probe. |
+| `pi-offline-verify.yml` | Exercise fresh-home setup, the runtime driver and isolated Python environment, then both `sh sync check` shards. | Neither shard is a frozen F4 case. |
+| `ci.yml` | Exercise Homebrew cleanup, pnpm metadata resolution, fresh-home sync and the grep and find wrapper comparisons. | The separate HP gate covers the pinned sync case. It cannot qualify this entire job. |
+
+[Run 52894104119](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52894104119)
+reported 58 of 59 hook tests passing on Ubuntu 24.04 ARM. The shard's
+`runner_detail.guest_ps` shows per-user launchd, shellspawn, the shell
+and transient ps. The [process comparison](F4-15-environment-gaps.md)
+needs six stable, readable records. Preserve the per-user access boundary
+and the test threshold. A pass at the frozen revision would still leave
+the current hook's resource reporting, session changes and new bootstrap
+inputs to compare.
+
+After F4, the smallest independent comparison here is the pk job. Run both
+commands unchanged and capture the selected executable digest, test exits
+and process outcomes. Confirm a failure reaches the job result and reject
+host fallback. Keep this outside the frozen denominator. The [migration
+gate](../../ROADMAP.md) requires twenty comparable successful runs per
+workload, failure-path proof and owner approval before switching required
+contexts. No routing changes are part of this assessment.
