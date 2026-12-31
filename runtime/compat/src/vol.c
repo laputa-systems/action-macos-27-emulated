@@ -46,6 +46,7 @@ typedef int (*compat_unlink_fn)(const char *);
 typedef int (*compat_unlinkat_fn)(int, const char *, int);
 typedef int (*compat_bind_fn)(int, const struct sockaddr *, socklen_t);
 typedef int (*compat_connect_fn)(int, const struct sockaddr *, socklen_t);
+typedef int (*compat_lstat_fn)(const char *, struct stat *);
 typedef int (*compat_open_fn)(const char *, int, ...);
 typedef int (*compat_access_fn)(const char *, int);
 
@@ -417,6 +418,40 @@ static int compat_socket_address(const struct sockaddr *address, socklen_t lengt
     return 1;
 }
 
+/* Darwin bind(2) reports EADDRINUSE for an existing path; Linux follows a
+   final dangling symbolic link and creates the socket at its target. Linux
+   bind has no no-follow mode, so an entry created between this check and the
+   bind can still be followed. */
+static int compat_bind_path_exists(const struct sockaddr *address, socklen_t length) {
+    if (address == NULL || (size_t)length < offsetof(struct sockaddr_un, sun_path) + 1)
+        return 0;
+    if (address->sa_family != AF_UNIX)
+        return 0;
+    const struct sockaddr_un *original = (const struct sockaddr_un *)address;
+    size_t path_capacity = (size_t)length - offsetof(struct sockaddr_un, sun_path);
+    if (path_capacity > sizeof original->sun_path)
+        path_capacity = sizeof original->sun_path;
+    char path[sizeof original->sun_path + 1];
+    memcpy(path, original->sun_path, path_capacity);
+    path[path_capacity] = '\0';
+    if (path[0] == '\0')
+        return 0;
+    char resolved[COMPAT_VOL_PATH_MAX];
+    const char *target = path;
+    if (strncmp(path, COMPAT_VOL_PREFIX, 6) == 0) {
+        if (compat_vol_resolve(path, resolved, sizeof resolved) < 0)
+            return 0;
+        target = resolved;
+    }
+    static compat_lstat_fn compat_lstat;
+    if (compat_lstat == NULL)
+        compat_lstat = (compat_lstat_fn)dlsym(RTLD_NEXT, "lstat");
+    if (compat_lstat == NULL)
+        return 0;
+    struct stat status;
+    return compat_lstat(target, &status) == 0;
+}
+
 int bind(int fd, const struct sockaddr *address, socklen_t length) {
     static compat_bind_fn fn;
     if (fn == NULL) {
@@ -432,9 +467,17 @@ int bind(int fd, const struct sockaddr *address, socklen_t length) {
     int state = compat_socket_address(address, length, 1, &translated, &translated_length, &held);
     if (state < 0)
         return -1;
+    int saved = errno;
+    if (compat_bind_path_exists(address, length)) {
+        if (held >= 0)
+            close(held);
+        errno = EADDRINUSE;
+        return -1;
+    }
+    errno = saved;
     int result = state > 0 ? fn(fd, (const struct sockaddr *)&translated, translated_length)
                            : fn(fd, address, length);
-    int saved = errno;
+    saved = errno;
     if (held >= 0)
         close(held);
     errno = saved;
