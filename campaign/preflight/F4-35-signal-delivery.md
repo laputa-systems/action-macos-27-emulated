@@ -142,8 +142,8 @@ is already thread-directed through darlingserver.
   default flags and UBSan, and the runner is `shellcheck --shell=sh
   --enable=check-extra-masked-returns` clean under dash.
 
-Design history (three standards-gate review rounds plus one behavioural
-rework): the first commit (`d8fec711`) kept Linux's process-directed `kill`
+Design history (standards-gate review rounds after each push plus one
+behavioural rework, final review clean on `21e8c25c`): the first commit (`d8fec711`) kept Linux's process-directed `kill`
 whenever some thread was willing and used `tgkill` only when every thread
 blocked the signal. On the incremental artifact built for fork head
 `d47525f8` (run 53034646037), `pending_probe` returned 0 and
