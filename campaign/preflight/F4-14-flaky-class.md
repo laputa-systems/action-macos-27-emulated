@@ -358,3 +358,25 @@ gap independently of libtest scheduling. Public XNU selects a target in
 [get_signalthread](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/kern_sig.c#L1818-L1861).
 Preserve the thread-directed control and check the actual receiving thread
 when qualifying a fix. A successful workflow alone is insufficient.
+
+**Outcome (F4-35, 2026-12-31).** Root cause and fix are recorded in
+`campaign/preflight/F4-35-signal-delivery.md`: Darling's `sys_kill` left a
+process-directed signal in Linux's shared pending set, so the first thread to
+unblock took it, while XNU's
+[get_signalthread](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/kern_sig.c#L1818-L1861)
+attaches it to one thread at send time (first unblocked or sigwaiting thread,
+else the first active thread). The fix (fork `laputa-systems/darling-xnu`
+`fix/f4-35-thread-pending-delivery` `21e8c25c`, pinned in `laputa-systems/darling`
+`e3a7beec`) scans `/proc/<pid>/task/*/status` and sends `tgkill` to that chosen
+thread for `kill(pid > 0, ...)`; process-wide signals and the signals
+darlingserver routes by siginfo code keep Linux's process kill. Verified in
+container `f435` on the incremental artifact (run 53038392981): `pending_probe`
+3/3 rc 0 (`kill delivered while main blocked=0`), `lib_pending_signal` 10/10
+passed, full `crate.xsh` lib binary 3776 passed / 2 known failures
+(`an_atomic_write…`, `child_close…`) / 17 ignored with
+`pending_signal_relay_skips_shared_signals_and_re_raises_thread_private_ones`
+passing, `lib_live_handles` and `lib_integration_term` passing,
+`lib_integration_storm` 3/3 passing, and `fd_isolation` 90 PASS / 0 FAIL,
+`spawn_cloexec_chdir` `failures=0`. Both F4-14 §8 failure IDs
+(`lib_pending_signal` and the cancellation ID) need a fresh frozen-matrix
+confirmation in the F4-35 re-gate before they are closed.

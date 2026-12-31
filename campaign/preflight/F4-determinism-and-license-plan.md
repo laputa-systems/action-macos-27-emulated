@@ -701,6 +701,38 @@ file byte for byte. The result SHA-256 digests were
 `429106861ac99a3198a8f4019b2fc787d2ec847e16bdc2e79499f30d01041f64` (24.04)
 and `0d5287486fd0e2a83186d4edd542ed05bb8faa462706aa42225544d5439ac8ea` (26.04).
 
+## Default matrix on main `72b1c448` (2026-12-31, run 53027869654)
+
+[Run 53027869654](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53027869654)
+at `72b1c44830f232e21f332fbfc0d58adb187c77f6` (profile `cli`, no `fork_runtime_*` inputs — the
+default `runtime-dev-af248d07`; compat `e38c15a2…`), 2026-12-31T19:46Z → 20:57Z: both runners,
+13 shards, baseline sweeps pass both runners. 104 cases per runner: 55 native, 22 suite, 14 host,
+3 cross, 3 release passes; 7 incorrect (`swift.foundation.v1` and `usr.suite.sync_fresh_home.v1`
+outside the closing set). **Both aggregate gates: passed 95/100** (the previous default matrix
+52894104119 was 94/100 on both).
+
+- Launcher receipts (release shards): `backend_sha` `af248d074a2530bc9780edc629a79494b89b616f`,
+  `runtime_digest` `sha256:94ef3e83a52d7fe7a708232024199cfd32c71502e318276056a67ae024a0061b`,
+  `receipt_status` `built_runtime`, zero fallbacks.
+- Delta vs 52894104119 (both runners, same runtime): **FIXED** `xsh.suite.rust.integration.v1`
+  → pass_suite 358/0/2 both runners (the 24.04 signal_storm and 26.04 sigterm flakes did not
+  occur); `xsh.suite.scripts.stdlib.v1` 16 → **8** failed (1421/8/230 both; the eight `git.xsh`
+  IDs pass with the pinned Darwin git staged by PR #90/#92). Remaining stdlib IDs:
+  `fs_durability` (guest cc SDK), `fs_prims` clone/hdiutil, `process_command_env` execenv
+  `DYLD_*`, the four `unix_listen` long-path IDs (fixed on main by PR #94 / F4-37, merged after
+  this run) and `unix_process::test_unix_exec_inherits_unsearchable_working_directory` (compat
+  recursion diagnosed in F4-36 §5.3).
+- Flakes observed this run (keep open, no new class): 24.04 `xsh.suite.crate.xsh.v1` 3775/3/17
+  (the two stable IDs + `pending_signal_relay_skips_shared_signals_and_re_raises_thread_private_ones`;
+  26.04 3776/2/17 — F4-35 in flight); 26.04 `xsh.suite.rust.xshi_parity.v1` 371/6 (+
+  `catchup::sigterm_and_sighup_restore_the_terminal_and_exit_with_the_signal_status`; 24.04 372/5 —
+  the five stable IDs unchanged). Unchanged: `xsh.suite.scripts.top.v1` 5236/2/53 both
+  (`run.xsh` exec-kind; `small-eval-stack` fixed on main by PR #95 / F4-36, merged after this run),
+  `usr.suite.hook_release.v1` (58/59 policy item), `swift.foundation.v1` (outside closing set).
+- Next: the matrix after #94/#95 (main ≥ `297d1a4`, compat `0119e420…`) should recover the four
+  `unix_listen` IDs and `small-eval-stack`; F4-35/F4-38 are the remaining fix lanes before the
+  next promotion.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
