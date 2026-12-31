@@ -184,7 +184,6 @@ GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
 # (process-failure-ownership). Only these cases get the full tool set.
 GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1")
-GUEST_GIT_CASES = ("xsh.suite.rust.xshi_parity.v1", "xsh.suite.scripts.stdlib.v1")
 PRODUCTS = ["xsh", "xsht", "xsh-test-helper"]
 
 
@@ -222,7 +221,7 @@ def suite_environment(case_id, args):
         bin_dir = os.path.join(tools, "bin")
         if not os.path.isdir(bin_dir):
             raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
-    elif case_id in GUEST_GIT_CASES:
+    elif case_id == "xsh.suite.scripts.stdlib.v1":
         bin_dir = stage_guest_git(tools)
     else:
         return env
