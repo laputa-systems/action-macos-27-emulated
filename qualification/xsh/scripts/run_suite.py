@@ -182,7 +182,7 @@ GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 # Cases whose guest run needs the staged Darwin tools (run_suite.py --stage-guest-tools):
 # integration runs `cargo metadata` (libc_hygiene) and `python3` (signal_storm);
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
-# (process-failure-ownership). No other case gets the extra PATH entries.
+# (process-failure-ownership). Only these cases get the full tool set.
 GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1")
 PRODUCTS = ["xsh", "xsht", "xsh-test-helper"]
 
@@ -211,13 +211,22 @@ def guest_visible(path):
     return GUEST_VISIBLE_HOST_ROOT + os.path.abspath(path)
 
 
-def guest_tools_path(guest_tools):
-    """Guest PATH value for a case that needs the staged tools, or raise."""
-    tools = os.path.abspath(guest_tools or GUEST_TOOLS_ROOT)
-    bin_dir = os.path.join(tools, "bin")
-    if not os.path.isdir(bin_dir):
-        raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
-    return guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH
+def suite_environment(case_id, args):
+    env = list(UPSTREAM_TEST_ENV.items())
+    if args.mode != "guest":
+        return env
+    env.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
+    tools = os.path.abspath(args.guest_tools)
+    if case_id in GUEST_TOOLS_CASES:
+        bin_dir = os.path.join(tools, "bin")
+        if not os.path.isdir(bin_dir):
+            raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
+    elif case_id == "xsh.suite.scripts.stdlib.v1":
+        bin_dir = stage_guest_git(tools)
+    else:
+        return env
+    env.append(("PATH", guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH))
+    return env
 
 
 def macho_arm64(path):
@@ -333,6 +342,7 @@ GUEST_TOOLS_PYTHON_SHA = "1afacadb4e010e824a78cbe6fa289f84ec0ffdffef228d5234a170
 GUEST_TOOLS_GIT_URL = ("https://github.com/laputa-systems/git-build/releases/download/"
                        "release-ce37e7876c0f365862c09b57805363e41acd6560/git-2.56.0-aarch64-apple-darwin.tar.xz")
 GUEST_TOOLS_GIT_SHA = "05f072a83d87bc36f92b874c7c0c715ce3f60c9f9a6f52e9f74ffb2e8762c20c"
+GUEST_GIT_BINARY_SHA = "c60d3e4a86a74468066a9d1f89459a44e65912d5c6ba12bd19cb1797fb8f9072"
 GUEST_TOOLS_PGREP = """#!/bin/sh
 # Minimal pgrep for the XSH guest environment: -P <ppid> lists the children of
 # that process via the guest's ps (Darwin's pgrep is not in the runtime image).
@@ -384,6 +394,17 @@ def _write_wrapper(path, text):
     os.chmod(path, 0o755)
 
 
+def stage_guest_git(tools):
+    _fetch_guest_tree(tools, "git", GUEST_TOOLS_GIT_URL, GUEST_TOOLS_GIT_SHA, 0)
+    bin_dir = os.path.join(tools, "git", "bin")
+    git = os.path.join(bin_dir, "git")
+    if not os.path.isfile(git) or not os.access(git, os.X_OK):
+        raise SystemExit("guest tools: git tree has no bin/git")
+    if sha256_file(git) != GUEST_GIT_BINARY_SHA:
+        raise SystemExit("guest tools: staged bin/git sha256 mismatch")
+    return bin_dir
+
+
 def stage_guest_tools(tools_root, repo):
     """Stage cargo/rustc, python3, git and pgrep for the XSH guest suite in
     <tools_root>/tools (F4-15). Nothing is installed into the product runtime.
@@ -402,9 +423,7 @@ def stage_guest_tools(tools_root, repo):
     _fetch_guest_tree(tools, "python", GUEST_TOOLS_PYTHON_URL, GUEST_TOOLS_PYTHON_SHA, 1)
     if not os.access(os.path.join(tools, "python", "bin", "python3.15"), os.X_OK):
         raise SystemExit("guest tools: python tree has no bin/python3.15")
-    _fetch_guest_tree(tools, "git", GUEST_TOOLS_GIT_URL, GUEST_TOOLS_GIT_SHA, 0)
-    if not os.access(os.path.join(tools, "git", "bin", "git"), os.X_OK):
-        raise SystemExit("guest tools: git tree has no bin/git")
+    stage_guest_git(tools)
     guest = GUEST_VISIBLE_HOST_ROOT + tools_root
     cargo_home = os.path.abspath(os.environ.get("CARGO_HOME") or os.path.join(os.path.expanduser("~"), ".cargo"))
     rustup_home = os.path.abspath(os.environ.get("RUSTUP_HOME") or os.path.join(os.path.expanduser("~"), ".rustup"))
@@ -552,11 +571,8 @@ def run_rust_case(case, args, manifest, manifest_sha, artifacts, out_dir):
     skipped_reasons = {}
     error = ""
     case_dir = None
-    env_extra = list(UPSTREAM_TEST_ENV.items())
+    env_extra = suite_environment(case_id, args)
     if args.mode == "guest":
-        env_extra.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
-        if case_id in GUEST_TOOLS_CASES:
-            env_extra.append(("PATH", guest_tools_path(args.guest_tools)))
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
     environment = dict(env_extra)
     for target_kind, target_name in case["targets"]:
@@ -617,12 +633,8 @@ def run_script_case(case, args, manifest, manifest_sha, out_dir):
     runs = []
     error = ""
     case_dir = None
-    env_extra = list(UPSTREAM_TEST_ENV.items())
-    if args.mode == "guest":
-        env_extra.append(("SSL_CERT_FILE", GUEST_TRUST_BUNDLE))
-        if case_id in GUEST_TOOLS_CASES:
-            env_extra.append(("PATH", guest_tools_path(args.guest_tools)))
-    environment = dict(UPSTREAM_TEST_ENV)
+    env_extra = suite_environment(case_id, args)
+    environment = dict(env_extra)
     if args.mode == "guest":
         case_dir = prepare_case_dir(args.case_dir_root, case["short"])
         stage_binary(case_dir, "xsht", args.xsht)
