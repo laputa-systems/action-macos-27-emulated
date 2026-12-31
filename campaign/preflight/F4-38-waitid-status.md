@@ -86,7 +86,7 @@ continue `0x137f`, killed `0xf`, exit `0x700`).
 
 `laputa-systems/darling` `fix/f4-38-waitid-si-status` =
 `c4d2165b8d38602e06ce539beca932198fc6b085` (parent `af248d07`): pins `src/external/xnu` to
-`50b47be2` and `src/external/darlingserver` to `14db60e0`; no other change.
+`50b47be2` and `src/external/darlingserver` to `8a81d779`; no other change.
 
 ## 3. Build
 
