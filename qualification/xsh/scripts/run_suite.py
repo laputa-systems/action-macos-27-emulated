@@ -474,6 +474,11 @@ cargo metadata --locked --format-version=1 --manifest-path /Volumes/SystemRoot/t
 head -c 400 "$PWD/.home/meta.err"; echo; wc -c "$PWD/.home/meta.json"
 echo '== ulimit'
 /bin/sh -c 'ulimit -S -s 256; echo ulimit_rc=$?; ulimit -S -s'
+for probe in default_stack explicit_stack; do
+    "{case_dir}/bin/$probe"; echo "$probe unrestricted rc=$?"
+    /bin/sh -c 'ulimit -S -s 256 || exit 99; exec "$@"' small-stack "{case_dir}/bin/$probe"
+    echo "$probe limited rc=$?"
+done
 XSH=/Volumes/SystemRoot/tmp/f4-01/xsh-src/target/aarch64-apple-darwin/verification/xsh
 if [ -x "$XSH" ]; then
 "$XSH" --version 2>&1; echo xsh_version_rc=$?
@@ -527,6 +532,9 @@ def guest_tools_smoke(runtime_root, tools_root, repo, zig=None):
 
     zig_cc("-o", os.path.join(case_dir, "bin", "guest_shell"), os.path.join(repo, "qualification", "usr", "guest_shell.c"))
     os.chmod(os.path.join(case_dir, "bin", "guest_shell"), 0o755)
+    stack_probe = os.path.join(os.path.dirname(__file__), "stack_probe.c")
+    zig_cc("-o", os.path.join(case_dir, "bin", "default_stack"), stack_probe)
+    zig_cc("-o", os.path.join(case_dir, "bin", "explicit_stack"), stack_probe, "-Wl,-stack_size,0x1000000")
     with open(os.path.join(case_dir, "probe_lib.c"), "w") as handle:
         handle.write("int probe_answer(void) { return 42; }\n")
     with open(os.path.join(case_dir, "probe_main.c"), "w") as handle:
