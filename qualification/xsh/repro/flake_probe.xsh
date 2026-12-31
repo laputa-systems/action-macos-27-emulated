@@ -751,6 +751,12 @@ proc all_specs() -> List[ProbeSpec] {
   [
     libtest_spec("lib_unlisted", "xsh", "lib", "xsh", ["spawn_closes_unlisted_descriptors"], 15, 120),
     libtest_spec("lib_process", "xsh", "lib", "xsh", ["runtime::process::tests::"], 2, 240),
+    libtest_spec("lib_pending_signal", "xsh", "lib", "xsh", [
+      "--exact", "runtime::process::tests::pending_signal_relay_skips_shared_signals_and_re_raises_thread_private_ones",
+    ], 3, 120),
+    libtest_spec("lib_live_handles", "xsh", "test", "integration", [
+      "--exact", "runtime::process::sigterm_cancels_live_spawned_process_handles",
+    ], 3, 120),
     libtest_spec("lib_integration_storm", "xsh", "test", "integration", [
       "signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order",
     ], 3, 240),
@@ -791,6 +797,7 @@ proc all_specs() -> List[ProbeSpec] {
     cprobe_spec("fd_inherit_probe", "fd_inherit_probe.c", 2, 60, []),
     cprobe_spec("fd_helper_probe", "fd_inherit_probe.c", 1, 90, ["helper", guest_path(fp"{PRODUCTS}/xsh")]),
     cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
+    cprobe_spec("pending_probe", "pending_probe.c", 3, 60, []),
     cprobe_spec("rusage_probe", "rusage_probe.c", 1, 90, []),
     cprobe_spec("seek_walk_probe", "seek_walk_probe.c", 1, 60, []),
     cprobe_spec("rlimit_data_probe", "rlimit_data_probe.c", 1, 60, []),

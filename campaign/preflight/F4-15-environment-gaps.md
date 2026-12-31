@@ -260,9 +260,36 @@ the guest and `xsh --version` and a trivial script run under it (rc 0). Smoke ru
 `ulimit -S -s 256`: **`Segmentation fault: 11 (core dumped)`, rc 139** — the guest stack overflow
 is the failure (`out.status.ok` false with empty stderr because the shell reports the signal on
 stderr but the xsh run captures it). On the macOS oracle the same script prepares inside the
-256 KB stack limit. This is a Darling main-thread stack (growth up to `RLIMIT_STACK`, or xsh's
-small-stack preparation) behaviour under a small stack limit, not an environment gap; **open
-item for a fork/xnu fix** (reproducer: the smoke probe `ulimit_nested_rc=139`).
+256 KiB inherited limit.
+
+[Run 52907304182](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52907304182)
+at `7ddd312` isolated this on Ubuntu 26.04 ARM with `af248d07`.
+The verification XSH SHA-256 was
+`571fee998ba59586baea43932c87ea2b78fe205683ec6a84ce79b5abd203ff0b`.
+Its Mach-O header at 0x800 contains a 24-byte `LC_MAIN` with stack size
+0x1000000. The same nested script still exited 139. The header dump is
+preserved in the run log. To replay the behavioral control, use
+
+```sh
+gh workflow run f4-xsh-debug.yml --ref main \
+  -f cases=xsh.suite.scripts.top.v1 -f extra_args=diag:stack
+```
+
+Both versions of `stack_probe.c` touched 128 offsets in a 512 KiB frame
+under the normal 16 MiB soft limit. With the inherited soft limit set to
+262144, both exited 139, including the copy linked with
+`-Wl,-stack_size,0x1000000`. This reproduces the fault without XSH.
+
+Darling's `src/startup/mldr/loader.c` calls `setup_space` before reading
+the requested stack size. The later assignment to `lr->stack_size` does
+not resize the mapping. In public XNU,
+[mach_loader.c](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/mach_loader.c#L2621-L2635)
+records the explicit size and
+[kern_exec.c](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/kern_exec.c#L6733-L6744)
+uses the inherited limit for the default stack. When diagnosing a loader
+fix, check that the default limit and guard page remain effective and
+the explicit probe touches all 128 offsets. The qualification case remains
+the frozen nested script on both runners. Still open.
 
 
 ## 5. Both-runner acceptance matrices (main `20f77ded`, PR #48)

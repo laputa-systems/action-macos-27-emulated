@@ -311,3 +311,50 @@ the caller, spawned thread unblocks it: Linux delivers to the unblocking thread)
 relay on shared-pending kernels. This closes the `scripts.top` / `scripts.stdlib` load-stall
 class on the Darling runners with the pinned corpus still unchanged (the frozen matrix runs on
 `cbfcff17` and keeps rotating until XSH pins the fix).
+
+## 8. Pending delivery and live handles (2026-12-31)
+
+With runtime `af248d07` and frozen XSH `df05e890c`, the two full matrices
+in [52894104119](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52894104119)
+both failed the pending-signal assertion. The 26.04 integration shard
+also failed live-handle cancellation. A replay of that shard passed.
+The two failures require separate reproducers.
+
+[52906271859](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52906271859)
+ran the following selectors at `650e0b4` with one test per invocation.
+Count test outcomes in each attempt's stdout, since the probe workflow
+can complete successfully after recording a failing test.
+
+```sh
+gh workflow run f4-flake-probe.yml --ref main \
+  -f probes=lib_pending_signal,lib_live_handles -f repeat=10
+```
+
+| Exact selector | Ubuntu 24.04 ARM | Ubuntu 26.04 ARM |
+| --- | --- | --- |
+| lib_pending_signal | 8 passed, 2 failed | 6 passed, 4 failed |
+| lib_live_handles | 10 passed | 10 passed |
+
+All six failures stopped at `src/runtime/process.rs:7254` with
+“XNU pending signals belong to one thread”. The failure precedes
+installation of the test's own counting handler. XSH's initialization
+probe observes which thread runs the handler when a worker unblocks
+SIGURG. In Darling XNU `c03b1cb`, `sys_kill` sends a process-directed
+Linux signal. Filtering the set returned by `sigpending` on non-main
+threads does not control which thread receives that signal. Keep the
+XSH-740 load checks above when changing delivery. Both failure IDs
+remain open, including the cancellation failure that did not recur
+in isolation.
+
+[Run 52908587320](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52908587320)
+at `d56a03f` ran `-f probes=pending_probe -f repeat=5` through the same
+workflow. The sender blocks SIGURG before creating a worker and verifies
+that it is pending before allowing the worker to unblock it. Only after
+joining the worker does the sender unblock SIGURG. With `pthread_kill`
+targeting the sender the handler always waited. With `kill(getpid(), ...)`
+it always ran while the sender was still blocked. All five attempts on
+each ARM runner returned 7 without a timeout. This reproduces the delivery
+gap independently of libtest scheduling. Public XNU selects a target in
+[get_signalthread](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/kern_sig.c#L1818-L1861).
+Preserve the thread-directed control and check the actual receiving thread
+when qualifying a fix. A successful workflow alone is insufficient.
