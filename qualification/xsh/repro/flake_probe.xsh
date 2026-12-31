@@ -751,6 +751,12 @@ proc all_specs() -> List[ProbeSpec] {
   [
     libtest_spec("lib_unlisted", "xsh", "lib", "xsh", ["spawn_closes_unlisted_descriptors"], 15, 120),
     libtest_spec("lib_process", "xsh", "lib", "xsh", ["runtime::process::tests::"], 2, 240),
+    libtest_spec("lib_pending_signal", "xsh", "lib", "xsh", [
+      "--exact", "runtime::process::tests::pending_signal_relay_skips_shared_signals_and_re_raises_thread_private_ones",
+    ], 3, 120),
+    libtest_spec("lib_live_handles", "xsh", "test", "integration", [
+      "--exact", "runtime::process::sigterm_cancels_live_spawned_process_handles",
+    ], 3, 120),
     libtest_spec("lib_integration_storm", "xsh", "test", "integration", [
       "signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order",
     ], 3, 240),
