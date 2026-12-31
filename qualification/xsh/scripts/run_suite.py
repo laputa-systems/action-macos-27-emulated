@@ -562,16 +562,6 @@ def guest_tools_smoke(runtime_root, tools_root, repo, zig=None):
     nested = "".join("1 + (" for _ in range(40))
     with open(os.path.join(case_dir, "nested.xsh"), "w") as handle:
         handle.write("let value = " + nested + "1 + 1" + ")" * 40 + "\nprint ${value}\n")
-    product = os.path.join(tools_root, "xsh-src", "target", "aarch64-apple-darwin", "verification", "xsh")
-    if os.path.isfile(product):
-        print("verification xsh sha256={}".format(sha256_file(product)), flush=True)
-        inspect = (["llvm-objdump", "--macho", "--private-headers"] if shutil.which("llvm-objdump")
-                   else ["od", "-Ax", "-tx4", "-N", "8192"])
-        try:
-            header = subprocess.run([*inspect, product], timeout=15, check=False)
-            print("verification header rc={}".format(header.returncode), flush=True)
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            print("verification header unavailable: {}".format(exc), file=sys.stderr)
     script = GUEST_SMOKE_SCRIPT.format(tools=GUEST_VISIBLE_HOST_ROOT + tools_root + "/tools",
                                        case_dir=GUEST_VISIBLE_HOST_ROOT + tools_root + "/smoke")
     result = subprocess.run([sys.executable, os.path.join(repo, "runtime", "loader", "loader.py"),

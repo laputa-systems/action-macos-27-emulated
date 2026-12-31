@@ -345,3 +345,16 @@ threads does not control which thread receives that signal. Keep the
 XSH-740 load checks above when changing delivery. Both failure IDs
 remain open, including the cancellation failure that did not recur
 in isolation.
+
+[Run 52908587320](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52908587320)
+at `d56a03f` ran `-f probes=pending_probe -f repeat=5` through the same
+workflow. The sender blocks SIGURG before creating a worker and verifies
+that it is pending before allowing the worker to unblock it. Only after
+joining the worker does the sender unblock SIGURG. With `pthread_kill`
+targeting the sender the handler always waited. With `kill(getpid(), ...)`
+it always ran while the sender was still blocked. All five attempts on
+each ARM runner returned 7 without a timeout. This reproduces the delivery
+gap independently of libtest scheduling. Public XNU selects a target in
+[get_signalthread](https://github.com/apple-oss-distributions/xnu/blob/f6217f891ac0bb64f3d375211650a4c1ff8ca1ea/bsd/kern/kern_sig.c#L1818-L1861).
+Preserve the thread-directed control and check the actual receiving thread
+when qualifying a fix. A successful workflow alone is insufficient.
