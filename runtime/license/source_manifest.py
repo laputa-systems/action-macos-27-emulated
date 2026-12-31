@@ -168,7 +168,7 @@ def main():
         rows.append((path, repo_url, sha, "submodule"))
     with open(os.path.join(out, "SOURCE-MANIFEST.tsv"), "w", encoding="utf-8") as handle:
         handle.write("path\trepository\tcommit\tkind\n")
-        handle.write(".\t%s %s%s\n" % ("laputa-systems/darling", commit, "\tsuperproject"))
+        handle.write(".\tlaputa-systems/darling\t%s\tsuperproject\n" % commit)
         for row in rows:
             handle.write("%s\t%s\t%s\t%s\n" % row)
         handle.write("\n# Superproject source: laputa-systems/darling @ %s (upstream base 20a5aba22f89967c98f9ef36e20176e068d9ad5e).\n" % commit)
