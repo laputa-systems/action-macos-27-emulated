@@ -419,7 +419,9 @@ static int compat_socket_address(const struct sockaddr *address, socklen_t lengt
 }
 
 /* Darwin bind(2) reports EADDRINUSE for an existing path; Linux follows a
-   final dangling symbolic link and creates the socket at its target. */
+   final dangling symbolic link and creates the socket at its target. Linux
+   bind has no no-follow mode, so an entry created between this check and the
+   bind can still be followed. */
 static int compat_bind_path_exists(const struct sockaddr *address, socklen_t length) {
     if (address == NULL || (size_t)length < offsetof(struct sockaddr_un, sun_path) + 1)
         return 0;

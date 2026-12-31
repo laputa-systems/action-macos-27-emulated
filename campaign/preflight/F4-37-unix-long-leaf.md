@@ -169,6 +169,16 @@ difference. Rebuilt with `sh runtime/compat/build.sh`:
 `runtime/compat/README.md` and `campaign/preflight/compat-convergence.md` are
 updated.
 
+Symlink policy and limits of the compat check: `bind` acts on the final
+path entry itself (`lstat`, no following) and refuses any existing entry with
+`EADDRINUSE`; a missing entry proceeds to Linux `bind`. Because Linux `bind`
+has no no-follow mode, the check is a check-then-act: an entry created by
+another process between the `lstat` and the `bind` can still be followed.
+The frozen test and the single-process callers create the path themselves, so
+the race is not exercised; a kernel-level no-follow bind would be needed to
+close it completely. Supported target is Linux arm64 (the compat build's
+target `arm64-apple-macos27.0`, host Linux aarch64).
+
 ## 4. Verification
 
 All runs in container `f437` (ubuntu 26.04 arm64, loader `--mode nonroot`,
