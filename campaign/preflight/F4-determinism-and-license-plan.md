@@ -664,3 +664,39 @@ pairs both binaries with the source snapshot and notices. The manifest records
 the actual `.gitmodules` blob from this commit. The source index now gives the
 superproject the same four TSV fields as each of its 187 submodules.
 The owner's existing license decision is unchanged.
+
+## Sixth default matrix
+
+[Default run 52872719411](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52872719411)
+used action `2819e8ffc0351e43cddffe73ce8fbf129bafc372`. All 28 jobs with a
+fork override step skipped it. The 26 suite receipts recorded Darling
+`af248d074a2530bc9780edc629a79494b89b616f`, zero fallbacks and runtime digest
+`sha256:94ef3e83a52d7fe7a708232024199cfd32c71502e318276056a67ae024a0061b`.
+
+| Ubuntu ARM | Native passes | Suite passes | Host passes | Cross passes | Incorrect | F4 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 24.04 | 55 | 24 | 14 | 3 | 8 | 91/100 |
+| 26.04 | 55 | 25 | 14 | 3 | 7 | 92/100 |
+
+Both gates rejected the default. All 104 case IDs, corpus and evaluator
+digests matched [candidate run 52859368427](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859368427)
+on each runner. Neither gate reported missing cases. The host provisioning
+check for `usr.suite.sync_fresh_home.v1` remains separate. Three XSH release
+cases still report `pass_suite` where F4 requires `pass_release`.
+
+Only `xsh.suite.rust.integration.v1` on 26.04 changed case status. It passed
+358 tests and skipped two. On 24.04 the same SIGTERM ID above still failed
+with 357 passes and two skips. The error, contract, test IDs, compatibility
+and oracle receipt hashes match the 24.04 candidate. Both parity suites
+still failed five IDs. Relative to the candidate, the 24.04 failure list
+lost `xshi_parity::catchup::sigterm_and_sighup_end_a_foreground_child_that_ignores_hangup`
+and the 26.04 list lost `xshi_parity::editor::repeated_stop_resume_preserves_command_boundaries`.
+No new failing test IDs appeared. Keep intermittent failures open.
+
+To replay, download the `f4-results-*` artifacts from the default run. Run
+`make gate PHASE=F4 RESULTS=path/to/results.json CANDIDATE_SHA=2819e8ffc0351e43cddffe73ce8fbf129bafc372`
+on each. Merging the 13 suite shards and three baseline files per runner
+with the workflow's `tools/eval/run.py merge` command reproduced each hosted
+file byte for byte. The result SHA-256 digests were
+`429106861ac99a3198a8f4019b2fc787d2ec847e16bdc2e79499f30d01041f64` (24.04)
+and `0d5287486fd0e2a83186d4edd542ed05bb8faa462706aa42225544d5439ac8ea` (26.04).
