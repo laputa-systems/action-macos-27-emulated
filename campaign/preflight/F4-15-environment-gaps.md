@@ -12,7 +12,7 @@ the default-action matrix run **52506803414** at main `792eb44645b4` (default ru
 | guest `pgrep` | `xsh.suite.scripts.top.v1::tests/xsh/process-failure-ownership.xsh::test_{early_consumer_exit,partial_input_and_output,repeated_failed_spawns}_leave_no_children_or_descriptors` | suite runner environment (fixable) |
 | guest `git` | `xsh.suite.scripts.top.v1::tests/xsh/checker-modules.xsh::test_imported_process_body_facts_reach_compact_lowering` | suite runner environment (fixable) |
 | exec-format error | `xsh.suite.scripts.top.v1::tests/xsh/run.xsh::test_run_targets_that_cannot_execute_fail_with_distinct_kinds` | upstream Darling `execve` extension (policy) |
-| small main stack | `xsh.suite.scripts.top.v1::tests/xsh/small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit` | Darling small-stack segfault (diagnosed; open fork item) |
+| small main stack | `xsh.suite.scripts.top.v1::tests/xsh/small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit` | fork fix F4-36 (`c02c1536`, build 53029180679); awaiting both-runner matrix |
 | per-user process population | `usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process` | image/session policy |
 | host provisioning | `usr.suite.sync_fresh_home.v1` (5 failed tasks) | owner/policy (F4-08) |
 
@@ -289,7 +289,20 @@ records the explicit size and
 uses the inherited limit for the default stack. When diagnosing a loader
 fix, check that the default limit and guard page remain effective and
 the explicit probe touches all 128 offsets. The qualification case remains
-the frozen nested script on both runners. Still open.
+the frozen nested script on both runners.
+
+**Fixed in F4-36** (`F4-36-mldr-stack-size.md`): `laputa-systems/darling` branch
+`fix/f4-36-mldr-stack-size` `c02c15360cc61908db8b8146690294d6aa12135b` (parent `af248d07`) reads
+the `LC_MAIN` stack size from the image before `setup_space()`, maps the explicit size (rounded
+up to the host page) with one `PROT_NONE` guard page below it, and keeps the inherited
+`RLIMIT_STACK` default mapping when no explicit size is present. Incremental artifact build run
+**53029180679** (`darling-runtime-arm64-c02c15360cc61908db8b8146690294d6aa12135b`, baseline
+`af248d07`/`52849102149`, target `src/startup/mldr/all`) verified in container `f436`: the
+explicit-stack probe touches all 128 offsets and exits 0 under a 256 KiB soft limit (was 139),
+the default probe still exits 139 under 256 KiB and 128 offsets / rc 0 under 16 MiB, the nested
+script prints 42 rc 0 under 256 KiB, and the focused `xsht`
+`tests/xsh/small-eval-stack.xsh::test_a_script_is_prepared_under_a_small_main_stack_limit`
+passes (`ok 109ms`; baseline `FAILED`). Both-runner gate pending.
 
 
 ## 5. Both-runner acceptance matrices (main `20f77ded`, PR #48)
