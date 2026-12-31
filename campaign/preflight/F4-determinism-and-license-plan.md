@@ -729,9 +729,33 @@ outside the closing set). **Both aggregate gates: passed 95/100** (the previous 
   the five stable IDs unchanged). Unchanged: `xsh.suite.scripts.top.v1` 5236/2/53 both
   (`run.xsh` exec-kind; `small-eval-stack` fixed on main by PR #95 / F4-36, merged after this run),
   `usr.suite.hook_release.v1` (58/59 policy item), `swift.foundation.v1` (outside closing set).
-- Next: the matrix after #94/#95 (main ≥ `297d1a4`, compat `0119e420…`) should recover the four
-  `unix_listen` IDs and `small-eval-stack`; F4-35/F4-38 are the remaining fix lanes before the
-  next promotion.
+- Correction: the F4-35/36/37/38 fixes live on fork branches only; campaign main carries the
+  compat change (`0119e420`) and docs, so the default runtime (`af248d07`, xnu `c03b1cb1`) does not
+  include them. They arrive with `runtime-dev-3d0876c7` (below); see run 53041136614 for the
+  default matrix on main `ec46802` with compat `0119e420`.
+
+## Default matrix on main `ec46802` (2026-12-31, run 53041136614)
+
+[Run 53041136614](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53041136614)
+at `ec46802ca25b8d9430fabd33e40b9924343521fb` (profile `cli`, default `runtime-dev-af248d07`,
+compat `0119e420…` — the F4-37 `vol.c` bind lstat change), 2026-12-31T21:28Z → 22:20Z: both
+runners, 13 shards, baseline sweeps pass both runners. 104 cases per runner: 55 native, 21 suite,
+14 host, 3 cross, 3 release passes; 8 incorrect (6 in the closing set). **Both aggregate gates:
+passed 94/100** (53027869654 was 95/100; 52894104119 was 94/100).
+
+- Receipts: `backend_sha` `af248d074a25…`, `runtime_digest`
+  `sha256:94ef3e83a52d7fe7a708232024199cfd32c71502e318276056a67ae024a0061b`, `built_runtime`;
+  results `compat_sha256` `0119e42087ea…`.
+- Delta vs 53027869654 (same runtime, compat `e38c15a2` → `0119e420`): only
+  `xsh.suite.rust.integration.v1` changed — it failed on both runners on the F4-14 signal_storm
+  load flakes (24.04 `signal_storm_handled_signal_leaves_cleanup_and_hook_waits_running`; 26.04
+  `signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`). All other statuses are
+  identical: `scripts.stdlib` 1421/8/230 with the same eight IDs, `crate.xsh` 3775/3/17 (24.04) /
+  3776/2/17 (26.04), `xshi_parity` 372/5 both, `scripts.top` 5236/2/53 both, `hook_release`,
+  `swift.foundation`. No compat regression from `0119e420`.
+- The fork-branch fixes merged as docs in #94/#95/#97/#98 (F4-37 long AF_UNIX paths, F4-36 mldr
+  stack size, F4-38 waitid `si_status`, F4-35 pending-signal thread ownership) are not in this
+  default runtime; the next promotion (`runtime-dev-3d0876c7`) carries them.
 
 ## usr workflow coverage on 2026-12-31
 
