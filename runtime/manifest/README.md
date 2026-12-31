@@ -9,8 +9,8 @@ Owner constraints applied here (from `campaign/preflight/owner-decisions.md`):
 - No Apple proprietary content (firmware/IPSW, Xcode, SDK/sysroot, system libraries, shared caches) and
   no owngoal code/assets are ingested, cached or depended on. The Apple/iDroid path stays blocked.
 - Darling is the default redistributable candidate. The pinned backend is the owner fork
-  `laputa-systems/darling@a09399c003c276e4cef3319720072fe39f7d7622` (upstream base
-  `20a5aba22f89`; release `runtime-dev-a09399c0`); `darlinghq/darling` remains an approved backend
+  `laputa-systems/darling@af248d074a2530bc9780edc629a79494b89b616f` (upstream base
+  `20a5aba22f89`; release `runtime-dev-af248d07`); `darlinghq/darling` remains an approved backend
   repository (the F0 donor pin was `darlinghq/darling@bc9200ec6d2d8fe9c729de9b9ce23bf02da032b0`).
   License is GPL-3.0; runtime releases ship the corresponding-source/notice bundle (`LICENSE`,
   `THIRD-PARTY-NOTICES.md`, `SOURCE-MANIFEST.tsv`, `SOURCE-OFFER.md`, `PROVENANCE.json`, the
@@ -98,12 +98,12 @@ Digest rules (canonical JSON: UTF-8, sorted keys, separators `,` and `:`, `ensur
   `oracle_epoch`, `arch`, `page_size`, `os_product_version`, `os_build_version` must match
   `target.oracle_identity.must_match`.
 
-Built state (the pinned fork build `runtime-dev-a09399c0`, commit
-`a09399c003c276e4cef3319720072fe39f7d7622`):
+Built state (the pinned fork build `runtime-dev-af248d07`, commit
+`af248d074a2530bc9780edc629a79494b89b616f`):
 
 - `runtime.artifacts`: `darling-macos-side-image`, `darling-host-arm64` and
   `darling-license-notices` are `status: "built"` with real `size_bytes`+`sha256` and immutable
-  coordinates under `https://github.com/laputa-systems/darling/releases/download/runtime-dev-a09399c0/`.
+  coordinates under `https://github.com/laputa-systems/darling/releases/download/runtime-dev-af248d07/`.
   `runtime.build_status` is `built`.
 - `runtime.toolchain` and `runtime.sdk_sysroot` are `built` with their recorded identity and
   digest (`sdk_sysroot.kind: "darling-macos-side-image"`, `apple_sdk: false`).
@@ -251,7 +251,7 @@ No `macos27` launcher CLI (`run`, `shell`), no Mach-O loader/dylib/TLS/signal ha
 build or pinned artifact production, no runtime download/verified acquisition/cache, no
 namespace/sandbox/workspace/env implementation, no composite `action.yml`, no evaluator/baseline/case
 ledger changes, no profile qualification claims, no Apple/owngoal content. The artifact/toolchain/SDK identities
-are built for `runtime-dev-a09399c0` (see above); `runtime.execution_modes.selected` remains
+are built for `runtime-dev-af248d07` (see above); `runtime.execution_modes.selected` remains
 pending until the launcher selects a mode.
 
 ## Design deviation note: Python 3 stdlib only

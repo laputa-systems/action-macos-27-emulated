@@ -633,3 +633,34 @@ default matrix 52744536723: 90 on 24.04, 91 on 26.04).
   `xsh.suite.scripts.top.v1` (plus `usr.suite.sync_fresh_home.v1` in the host-provisioning
   alongside list), and this run's F4-21 crash class (`crate.xsht` 24.04, `crate.xshi` 24.04,
   `scripts.spec` 26.04) + `rust.integration` 26.04 flake.
+
+## Sixth development pin (runtime-dev-af248d07)
+
+[Clean ARM64 build 52849102149](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52849102149)
+used workflow `908247d0735383b5ed0c1589d0fead27b2910a86` and Darling
+`af248d074a2530bc9780edc629a79494b89b616f`. Only the XNU gitlink changed since
+`a09399c0`. XNU `c03b1cb150eba276fbf1efba0b5d0025e511dbee` captures the handler
+once during exception dispatch. Both runners passed all 92 checks in
+[52859381968](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859381968).
+
+The [candidate matrix](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859368427)
+failed both aggregate gates at 91/100. The previous default scored 90/100 on
+both runners in 52835551820. The 24.04 runner recovered `crate.xshi` and
+`crate.xsht`. The 26.04 runner recovered `scripts.spec`. The only newly
+failing suite relative to that run was `rust.integration` on 24.04.
+
+Compare the Ubuntu 24.04 ARM `f4-results-*` artifacts from 52821820751
+(previous clean build) and 52859368427 by `case_id`. Both report 357 passed,
+one failed, two skipped and no missing IDs for `xsh.suite.rust.integration.v1`.
+The sole failed ID on both is
+`integration::runtime::process::sigterm_cancels_live_spawned_process_handles`.
+The error text and the corpus, evaluator, contract, compatibility, test ID and
+oracle receipt hashes match. This failure predates the handler change.
+Keep it in the closing set and rerun the matrix without fork overrides after
+the default switch.
+
+The [development release](https://github.com/laputa-systems/darling/releases/tag/runtime-dev-af248d07)
+pairs both binaries with the source snapshot and notices. The manifest records
+the actual `.gitmodules` blob from this commit. The source index now gives the
+superproject the same four TSV fields as each of its 187 submodules.
+The owner's existing license decision is unchanged.

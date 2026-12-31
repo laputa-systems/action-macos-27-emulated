@@ -20,7 +20,7 @@ F4-19 spawn-descriptor race, F4-20 triage, F4-22 page-size lock protocol and fif
 
 Owner steering on the page-size interposer (2026-12-30, Chief of Staff relay `a5acbd5d`): the 2 s lock-steal fallback of PR #79 is rejected — the 16 KiB page-table lock must use an ownership-safe fork protocol (F4-22 rework on `lane/f4-22-pagesize-lock-protocol`); the 5th promotion (`runtime-dev-a09399c0`) is paused before release/pin until the reworked compat is merged and re-qualified; the long-term convergence of the 16 KiB page-size machinery into Darling's native VM implementation is recorded as ticket F4-23 (`campaign/preflight/compat-convergence.md`).
 
-**F4-21 qualification, 2026-12-31.** The default remains `runtime-dev-a09399c0`. The sixth candidate (`af248d07`, XNU `c03b1cb`, clean build [52849102149](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52849102149)) reached **91/100** on both ARM runners in [52859368427](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859368427). Both aggregate gates failed. Both [reproducer jobs](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859381968) passed. No release or default change.
+**F4-21 qualification, 2026-12-31.** The sixth development pin replaces `runtime-dev-a09399c0`. The candidate (`af248d07`, XNU `c03b1cb`, clean build [52849102149](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52849102149)) reached **91/100** on both ARM runners in [52859368427](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859368427). Both aggregate gates failed. Both [reproducer jobs](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859381968) passed.
 
 Compared with [52835551820](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52835551820) (90/100 each), the evaluator digest, corpus digest and case IDs match. The following are all status changes under `xsh.suite.`.
 
@@ -29,7 +29,7 @@ Compared with [52835551820](https://github.com/laputa-systems/action-macos-27-em
 | Ubuntu 24.04 ARM | `crate.xshi.v1`, `crate.xsht.v1` | `rust.integration.v1` |
 | Ubuntu 26.04 ARM | `scripts.spec.v1` | None |
 
-Both candidate runners failed `integration::runtime::process::sigterm_cancels_live_spawned_process_handles`. The 26.04 baseline failed the same test. This is a [known intermittent failure](campaign/preflight/F4-determinism-and-license-plan.md), but the 24.04 result warrants a controlled comparison before promotion. Keep the original failure and the full closing set.
+Both candidate runners failed `integration::runtime::process::sigterm_cancels_live_spawned_process_handles`. The 26.04 baseline failed the same test. The [previous clean build qualification](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52821820751) also failed that exact ID on 24.04, with matching corpus, evaluator, oracle receipt, test IDs, contract and compatibility digests. See the [sixth pin](campaign/preflight/F4-determinism-and-license-plan.md#sixth-development-pin-runtime-dev-af248d07) for the comparison. The default-action matrix still needs a fresh run.
 
 To reproduce, download the `f4-results-*` artifacts from both runs and compare `results` by `case_id` and `status` per runner. For each candidate JSON run `make gate PHASE=F4 RESULTS=path/to/results.json CANDIDATE_SHA=908247d0735383b5ed0c1589d0fead27b2910a86`. See [the handoff](campaign/preflight/F4-winddown-2026-12-30.md) for staging inputs. F4-25 through F4-34 remain blocked.
 
