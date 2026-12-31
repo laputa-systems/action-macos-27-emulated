@@ -733,3 +733,40 @@ host fallback. Keep this outside the frozen denominator. The [migration
 gate](../../ROADMAP.md) requires twenty comparable successful runs per
 workload, failure-path proof and owner approval before switching required
 contexts. No routing changes are part of this assessment.
+
+## Release evidence and regressions on 2026-12-31
+
+[Run 52894104119](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52894104119)
+tested evaluator `eb4a6d23747f416b14a1780ac46b3b78b22c8e8e` against
+`runtime-dev-af248d07`. Both Ubuntu ARM runners scored **94/100**. Each
+reported 55 native, 14 host, 3 cross, 21 suite and 3 release passes across
+104 results. All 26 launcher receipts recorded zero fallbacks. The ratchet
+passed and the F4 gate rejected both matrices.
+
+The three release cases now retain their validated `pass_release` results.
+Guest parity and native hardware evidence refer to the same 24,125,232-byte
+Linux-built XSH with SHA-256
+`a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5`.
+The pipeline checked five fresh artifacts and strict closure for XSH and
+XSHT. The rebuilt XSH digests start with `e9274e4f` on 24.04 and
+`459f4848` on 26.04. Neither rebuild has a native execution receipt.
+
+Relative to [the sixth default matrix](#sixth-default-matrix), 26.04 lost
+the integration pass on `sigterm_cancels_live_spawned_process_handles`,
+also seen on [the same runtime before this change](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52859368427).
+On 24.04 integration failed on the signal storm instead of cancellation.
+Both runners failed the XSH crate's pending-signal test, previously failing
+only on 24.04. In [three diagnostic repetitions on main](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/52899707434)
+the pending-signal test failed once on 26.04 and the storm passed all six
+attempts. Retain all failures. The remaining four failing F4 groups are
+terminal parity, standard library scripts, top-level scripts and hook
+release. Swift Foundation and fresh-home sync are outside this closing set.
+
+Download both `f4-results-*` artifacts. At the evaluator revision above,
+run `make gate PHASE=F4 RESULTS=path/to/results.json CANDIDATE_SHA=$(git rev-parse HEAD)`
+for each runner. Independently merging the baseline and suite shards
+reproduced the hosted JSON byte for byte. SHA-256 digests were
+`3d46f3e0af6d55592b9a0b840b2db711c46d98f7f1ae47fd2a492c0c6987570c`
+on 24.04 and
+`bfc73704fd305efc239810b8f5fee81ec773c8819b05b6ecadbbc0675f466654`
+on 26.04.
