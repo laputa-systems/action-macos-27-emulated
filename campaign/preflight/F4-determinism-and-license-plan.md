@@ -860,6 +860,35 @@ baseline sweeps pass both runners. Aggregate gate: fail expected (remaining gaps
   (2 stable IDs), `xsh.suite.scripts.top.v1` 5237/1/53 (`run.xsh` exec-kind — fixed by the
   eighth runtime, below), host-provisioning alongside `usr.suite.sync_fresh_home.v1`.
 
+### Default-action end-to-end matrix on the switched default (`runtime-dev-aa590ee8`, run 53090032560)
+
+`f4-qualify.yml` run **53090032560** at main `cfffa52eb3f3e98cfd1f1178d22327fd2e455157`
+(profile `cli`, no `fork_runtime_*` inputs — the `./` composite action installed the default
+release runtime; 2027-01-01T04:43Z → 05:41Z): both runners, 13 shards, baseline sweeps pass both
+runners. 104 cases per runner: 24.04 = 3 pass_cross, 55 pass_native, 14 pass_host, 23 pass_suite,
+6 incorrect, 3 pass_release; 26.04 = 3 / 54 / 14 / 24 / 6 / 3. Aggregate gate: fail expected
+(remaining gaps); **passed 96 of 100 on both runners**.
+
+- Launcher receipts (release shards): `backend_sha` `aa590ee8bc43003623862b86b672af9fdaf064e7`,
+  `runtime_digest` = `runtime_definition_digest`
+  `sha256:909ed2bd1c34e31033ae91c5e08fd88ffd7c44e8fcb94fcb3f7c958616780203`, `receipt_status`
+  `built_runtime`, `action_sha` `cfffa52eb3f3…`, `fallback_count` 0, `host_qualified` true,
+  archives `https://github.com/laputa-systems/darling/releases/download/runtime-dev-aa590ee8/darling-macho.tar.xz`
+  (sha256 `88444e3b…`) and `…/darling-host-arm64.tar.xz` (sha256 `e7bf4ddd…`) — the default switch
+  works end to end. Gate computed with the evaluator at `cfffa52` (compat digest `9a96a756…`).
+- Non-pass cases (both runners unless noted): `usr.suite.hook_release.v1` (58/59, policy),
+  `xsh.suite.crate.xsh.v1` 3776/2/17 — the two stable IDs
+  `an_atomic_write_reaches_a_name_whose_cut_would_split_a_character` (F4-47 B: known host-fs name
+  length divergence) and `child_close_preserves_redirection_order_and_parent_stdio` (F4-46: guest
+  `/usr/bin/python3`; fixed by PR #111 on main `0cadd38`), `xsh.suite.scripts.top.v1`
+  5238/0/53 — the five invalid-UTF-8 IDs the macOS oracle skips (F4-47: fixed by PR #112 on main
+  `bd7cea8`). F4-14 flakes: 24.04 `xsh.suite.rust.xshi_parity.v1` 376/1
+  (`catchup::sigterm_and_sighup_end_a_blocked_foreground_child_and_exit_promptly`);
+  26.04 `cli.net.https_badcert.v1` (stdout hash). `xshi_parity` passed 377/0 on 26.04; `stdlib`
+  and `xshi_parity` passed on 24.04 otherwise. Host-provisioning alongside:
+  `usr.suite.sync_fresh_home.v1`.
+- The next matrix on main `bd7cea8` (F4-46 + F4-47 merged) is recorded below when it lands.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
