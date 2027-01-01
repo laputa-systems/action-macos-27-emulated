@@ -452,3 +452,137 @@ Artifacts: run A `f4-flake-probe-ubuntu-{24.04,26.04}-arm-53101519039`, run B
 matrix failure blocks from `f4-shard-ubuntu-26.04-arm-{rust-integration,scripts-stdlib}-{53096012659,53072126202,53084759735}-1`.
 `flake_probe.xsh` changes auto-merge cleanly with `origin/lane/f4-49-unix-poll`
 (checked with `git merge-tree` today).
+
+## 6. Fix A implemented and verified (approved 2027-01-01)
+
+Coordinator GO-AHEAD after PR #119 merged (main `a6e0a5c`).
+
+### 6.1 Fork change
+
+- `laputa-systems/darling-xnu` branch `fix/f4-50-sigpending`:
+  `1e8ecd0271eb956d6e61243faf2f254c11414c2d` off
+  `e297c1d5b3ba6e773d403749ded1bc3f5bb544f8`.
+  - `darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl/signal/sigpending.c`:
+    `sys_sigpending` drops the `tid != pid` guard and the `getpid` call, so
+    `thread_pending_only` (Linux `rt_sigpending` answer intersected with the
+    thread's `/proc/thread-self/status` `SigPnd`) applies to every thread,
+    main included; comment updated accordingly.
+  - `darling/tests/sigpending-host.c` + `darling/tests/run-sigpending-host.sh`:
+    host fixture compiling the production handler against scripted Linux syscalls
+    and a scripted `proc_task_read_self_status`. Pins: main hides shared-pending
+    SIGCHLD (lone and with a thread-private SIGURG present), main reports its
+    own `SigPnd` SIGTERM/SIGURG, intersection with Linux's answer, non-main
+    filter unchanged, unreadable/gone status or missing `SigPnd`/missing tid
+    keeping Linux's answer, `rt_sigpending` error conversion, `NULL` set making
+    no syscall. Baseline `e297c1d5`: 4 failures (main returns the shared SIGCHLD
+    bit); fixed: PASS on the macOS 27.3.1 host and in Ubuntu 26.04 with gcc
+    (default flags and `-fsanitize=undefined`); shellcheck `--shell=sh
+    --enable=check-extra-masked-returns` and dash clean.
+- `laputa-systems/darling` branch `fix/f4-50-sigpending`:
+  `c6606824b4a9e3a71f634e32f1a4edae47c3e7c2` off
+  `aa590ee8bc43003623862b86b672af9fdaf064e7`; only the `src/external/xnu`
+  gitlink moves to `1e8ecd02…`.
+- Incremental fork build: `fork-runtime-build.yml` run **53107178521**
+  (ubuntu-26.04-arm; `build_targets=src/external/xnu/darling/src/libsystem_kernel/all`;
+  baseline bb `aa590ee8` / run 53072841987); artifact
+  `darling-runtime-arm64-c6606824b4a9e3a71f634e32f1a4edae47c3e7c2`
+  (id 18389181629, 177,603,032 B), `sha256sum -c artifacts.sha256` OK:
+  - `darling-macho.tar.xz` 171,470,004 B sha256
+    `c5ee16c22fcab9b9bc9f06e1d1275be4e57b9dfea80ad06ae32757b4510d445a`
+  - `darling-host-arm64.tar.xz` 5,366,600 B sha256
+    `a2ee1f6eab549467fcee45a1dee352a147e54f478579925cb0bc9e40ef1aa484`
+  - `incremental.json`: 21 changed files — `libexec/darling/usr/lib/system/libsystem_kernel.dylib`
+    plus the 20 `libexec/darling/usr/lib/darling/xtrace-mig/*.dylib` helpers the
+    `.../libsystem_kernel/all` target regenerates; installed
+    `libsystem_kernel.dylib` sha256 `d4657d85…` (baseline) → `0ac2a1e1…` (fixed).
+
+### 6.2 Container verification (sentry `ctrs`, `ubuntu:26.04` arm64, container `f450`, removed after use)
+
+Baseline `/opt/base-rt` = `runtime-dev-aa590ee8` release archives (`88444e3b…` /
+`e7bf4ddd…`); fixed `/opt/fix-rt` = the artifact above; loader
+`runtime/loader/loader.py --mode nonroot`, compat dylib `3c9938e3…` (main
+`a6e0a5c`); one guest process at a time; separate fresh prefixes.
+
+| probe (Darwin Mach-O via loader) | baseline `aa590ee8` | fixed `c6606824` |
+|---|---|---|
+| `sigpend_steal` (main blocks all, worker forks/reaps with SIGCHLD blocked, main `sigpending` then blocking `sigwait`) | **3/3 hang**: `main saw SIGCHLD pending` / `main calling sigwait (saw=1)` / `loader: error=timeout detail=guest timed out after 10.0s` (rc 124) | **3/3 rc 0** `done saw=0 (no relay sigwait)` (same as native macOS 27.3.1 host) |
+| `sigpend_self` (sole thread, handler on SIGURG, all blocked, `kill(getpid(), SIGURG)`, main `sigpending`) | rc 0 `sigpend_self: main reports SIGURG=1 handled=0` | rc 0 `sigpend_self: main reports SIGURG=1 handled=0` — F4-35 thread-chosen delivery still reaches main's `sigpending()` |
+| `sigpend_worker` (main blocks all, worker unblocked with handler, `kill(getpid(), SIGURG)`) | rc 0 `sigpend_worker: main_sees_SIGURG=0 worker_handled=1` | rc 0 `sigpend_worker: main_sees_SIGURG=0 worker_handled=1` — non-main/worker path unchanged |
+| stack probe `pthread_get_stacksize_np(pthread_self())` | rc 0 `main_np=1 stacksize=8372224` | rc 0 `main_np=1 stacksize=8372224` |
+
+### 6.3 Hosted verification (f4-flake-probe.yml on main, fork_runtime_run_id=53107178521, fork_runtime_sha=c6606824…, both runners)
+
+Before counts are the baseline runs already cited (runtime-dev-aa590ee8 pinned
+or candidate); after counts are the fixed artifact.
+
+| probe (attempts) | baseline `aa590ee8` | fixed `c6606824` |
+|---|---|---|
+| `lib_integration_storm` (96 seeds/attempt) | run 53101519039 ×10: 24.04 **8/10** (2 relay stalls: seed 18 LiveStream, seed 32 ClosedStdout); 26.04 10/10. Control run 53111791701 **×30: 24.04 29/30** (attempt 19 seed 15 HandlesAndPipeline stall); **26.04 27/30** (attempts 2, 13, 25: seeds 77, 68, 62 ClosedStdout stalls, `first: None`) — **4/60 attempts fail**, all `did not exit: no progress for 10.0s ... markers: 4, processes: [xsh]` | run 53107962542, **×30: 30/30 on both runners** (0 failures, 68–74 s per attempt; 2,880 seeds per runner) |
+| `lib_integration_full` (integration binary, 7 probe-skipped IDs) | run 53101527262, ×10: 24.04 6/10 clean, `live_handles` 3/10, storm 1/10 (seed 15 stall); 26.04 2/10 clean, `live_handles` 8/10, storm 2/10 (seed 15 cleanup-order attempt 6; seed 63 stall attempt 8), `pipeline_job` hang 1/10 (attempt 4, 900 s timeout) | run 53107964828, ×10: 24.04 **9/10** clean, `live_handles` 0/10, storm 1/10 (attempt 1: seed 15 cleanup-order + `scope_outcome`); 26.04 **4/10** clean, `live_handles` 6/10, storm 1/10 (attempt 7 seed 15 cleanup-order), `pipeline_job` hang 0/10 |
+| `lib_live_handles`, `lib_net_job`, `lib_pipeline_resume`, `lib_integration_term` (10 each) | run 53101519039 ×10: 10/10 each both runners | run 53107966944 ×10: **10/10 each both runners** |
+| `pending_probe` (10) | F4-35 verified 3/3 on e3a7beec | run 53107966944 ×10: **10/10 both runners** |
+| `top_scalar_load`, `top_rotating_load` (XSH-740, 10 each) | not rerun in this lane | run 53107966944 ×10: **10/10 each both runners** |
+| `lib_pending_signal` (10) | control run 53111159313: 24.04 10/10; 26.04 9/10 (attempt 1 failed at `process.rs:7302`, HANDLED=1 before relay) | run 53107966944: 24.04 10/10; 26.04 8/10 (attempts 4, 6 failed at `process.rs:7304`, HANDLED=2 after drain) |
+
+The `lib_pending_signal` failure is a pre-existing 26.04 load flake of the xsh
+unit test: it fails on the unmodified runtime (1/10) as well as on the fixed one
+(2/10), at different assertions of the same shared-handler-count checks, and
+never on 24.04 (0/40 both). Not attributable to Fix A.
+
+The relay stall class (no-progress 10 s, `sigwait` hang) is gone: 0 in 60
+isolated storm attempts (2,880 seeds each on 24.04 and 26.04) and 0 in 20
+full-binary attempts, where baseline had 4/60 isolated stalls (run 53111791701,
+seeds 15, 77, 68, 62) and 2 full-binary stall attempts (seeds 15, 63). The full
+integration binary still shows a residual storm flake on the fixed artifact, at
+the same ~1/10 attempt rate as baseline and not the stall signature:
+
+- 24.04 attempt 1: `signal_storm_scope_outcome_is_decided_once_before_cleanup`
+  `TERM before cleanup` exited 0 with markers `["outer"]`, stdout `body\n`,
+  stderr empty, `signaled_at: None` (self-kill `process.kill(current_pid,
+  "TERM")` recorded no signal before exit), plus seed 15 HandlesAndPipeline
+  `cleanup order ["outer"] is not a prefix of ["outer-err", "outer"]`, exit 3,
+  `signaled_at 1.038 s`, elapsed 1.155 s, `signal TERM escalated cleanup after
+  TERM`.
+- 26.04 attempt 7: seed 15 HandlesAndPipeline `cleanup order ["outer"] …`,
+  exit 3, `signaled_at 1.197 s`, elapsed 1.617 s, escalation message — the
+  exact matrix 53096012659 outcome (also baseline 26.04 attempt 6).
+
+Characterization: in seed 15 both TERMs were sent while `main`'s pipeline
+`run sleep 0.6 | run cat | run cat` was running, the pipeline ran to natural
+completion, and both signals were only recorded after `main` returned (main
+returned Ok so `errdefer` was skipped; the top-level post-main checkpoint saw
+escalation and set status 3). The signals therefore reached the eval worker
+roughly 0.3 s late (the pipeline wait polls cancellation every 10 ms). One
+explanation consistent with the timings and with F4-35: the kill scanned the
+threads while the worker was momentarily in a `ksyn_block_signals` window,
+attached the signal to main (first active thread), and xsh's 1 ms relay loop on
+main did not forward it before the pipeline ended (main can be starved under the
+4-thread integration binary). This was not directly observed (no `/proc` sample
+of a failing attempt); the scope failure is a similar shape with the self-kill
+recorded only after exit. Both exist on baseline too (baseline 26.04 attempt 6
+and the matrix); Fix A removes the `sigwait` hang but a relay forwarding delay
+for signals the kernel attached to main is an xsh-side residual (Fix B
+territory). `live_handles leaked` (3/10 → 0/10 on 24.04, 8/10 → 6/10 on 26.04)
+and the `pipeline_job` `wait4(-pgid)` hang (1/10 → 0/10) likewise remain
+separate load/timing classes.
+
+### 6.4 Disposition
+
+- **Fix A is effective for its target**: it removes the main-thread
+  `sigpending()` shared-pending leak that hung xsh's relay in a blocking
+  `sigwait()` — proven by the deterministic container reproducer (baseline 3/3
+  hang, fixed 3/3 pass), the new host fixture (baseline fails, fixed passes),
+  and the isolated storm probe (baseline 4/60 attempts fail with the stall
+  signature in run 53111791701 ×30 plus 2/10 in run 53101519039; fixed **0/60**
+  in run 53107962542 ×30 on both runners). F4-35 semantics preserved
+  (`sigpend_self`, `sigpend_worker` match native XNU), non-main filter
+  unchanged.
+- **Not fixed by Fix A**: the full-binary residual storm cleanup-order/scope
+  misses (xsh relay forwarding delay for signals routed to main under load; pre-
+  existing on baseline) and the `live_handles leaked` / `pipeline_job` hang
+  classes. These belong to the F4-14 ledger as known load/timing flakes, or a
+  follow-up xsh change (Fix B) / sampled full-binary diagnosis.
+- Fork heads for promotion: `darling-xnu` `fix/f4-50-sigpending`
+  `1e8ecd0271eb956d6e61243faf2f254c11414c2d`, `darling` `fix/f4-50-sigpending`
+  `c6606824b4a9e3a71f634e32f1a4edae47c3e7c2` (incremental artifact run 53107178521;
+  a clean full build is still required at promotion).
