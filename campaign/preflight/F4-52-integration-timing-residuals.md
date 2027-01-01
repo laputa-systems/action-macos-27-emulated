@@ -144,7 +144,9 @@ across `exec`/`spawn`; close the pre-replay window inside that mechanism:
   send time.
 - Restore the caller's mask (and errno) if the real exec/spawn returns.
 - `posix_spawn` with an explicit mask is left unguarded (the caller's attr is
-  not rewritten); its ignored signals keep the old replay behavior.
+  not rewritten); its ignored signals keep the old replay behavior. The guard
+  assumes the new image is a Darling Mach-O that runs the compat constructor;
+  a guest exec of a pass-through Linux ELF would inherit the blocked bits.
 
 Rebuilt `libdarwin27compat.dylib` (`sh runtime/compat/build.sh`, host clang
 `arm64-apple-macos27.0`, no warnings): sha256
@@ -170,7 +172,7 @@ Container `f452`, final compat (`5f79ca4d…`):
   `active_networking_does_not_block_process_spawn_boundaries` (container
   spawn-speed timeout, §1); `live_handles`, `sigterm_drains` and both storm
   tests passed in both.
-- Earlier 2 attempts with the first build of the fix (20270101115030-1,
+- Earlier 2 attempts with the fix builds (20270101115030-1,
   20270101115219-2): `live_handles` and `sigterm_drains` passed both; failures
   limited to `active_networking` (container-only) and one
   `signal_storm_scope_outcome_is_decided_once_before_cleanup` run
@@ -178,10 +180,31 @@ Container `f452`, final compat (`5f79ca4d…`):
   see §5).
 
 Hosted verification (`f4-flake-probe` on branch ref at commit `f27309d`,
-runtime-dev-c6606824, compat `5f79ca4d…`): dispatched runs **53135089815**
-(`lib_integration_full` repeat=10) and **53135092020**
-(`lib_live_handles,lib_integration_storm,lib_integration_term,lib_net_job,lib_pipeline_resume`
-repeat=10); results appended here once complete.
+runtime-dev-c6606824, compat `5f79ca4d…`):
+
+- Run **53135092020** (`lib_live_handles,lib_integration_storm,lib_integration_term,lib_net_job,lib_pipeline_resume`
+  repeat=10): all 5 probes **10/10 clean on both runners** (50/50 probe
+  attempts; artifacts `f4-flake-probe-ubuntu-{24.04,26.04}-arm-53135092020`).
+- Run **53135089815** (`lib_integration_full` repeat=10; artifacts
+  `f4-flake-probe-ubuntu-{24.04,26.04}-arm-53135089815`):
+  - **24.04: 5/10 clean** (attempts 1,2,4,7,8); failures are all the storm
+    residual (§5): seed 15 cleanup-order 4/10 (attempts 0,3,6,9;
+    `exit 3`, markers `["outer"]`, escalation stderr, elapsed 1.558–2.108 s)
+    and `signal_storm_scope_outcome…` `INT before cleanup` 1/10 (attempt 5,
+    exit 0, markers `["outer"]`, elapsed 249.9 ms).
+  - **26.04: 6/10 clean** (attempts 0,1,3,4,5,6); failures are the same storm
+    residual: seed 15 cleanup-order 2/10 (attempts 7,9; elapsed 2.043–2.266 s)
+    and `scope_outcome…` `INT before cleanup` 1/10 (attempt 8, exit 0, markers
+    `["outer"]`, 243.1 ms), plus
+    `signal_storm_handled_signal_leaves_cleanup_and_hook_waits_running` 1/10
+    (attempt 2: `INT in cancellation cleanup: left ["after"], right
+    ["outer-err", "after"]`).
+  - **`live_handles` and `sigterm_drains` leaked 0/20 attempts** on both
+    runners (baseline was `live_handles` 7/20; container pre-fix 5/5); every
+    other non-storm integration test passed in all 20 attempts (including
+    `active_networking` 20/20). The full repeat is therefore not 10/10 clean
+    only because of the pre-existing storm residual, which remains the matrix
+    flip risk (mostly 24.04).
 
 ## 5. Storm residual (`signal_storm_scope_outcome…` / seed 15 / `os_hook…`)
 
@@ -211,9 +234,9 @@ Sample times are the runner's monotonic ms in `attempt-8-proc-samples.txt`:
 
 From `outcome` (`elapsed 1.50377275 s`, `signaled_at 1.186593667 s`) and the
 last/first xsh samples, the spawn time `t0` is bounded to 2114004–2114270 ms,
-so the first injection was sent at 2115191–2115457 ms: at/after the pipeline's
-natural completion, while the eval worker was blocked in the darlingserver
-signal-handling RPC. The second TERM (53.6 ms later) was routed by F4-35's
+so the first injection was sent at 2115191–2115457 ms: at the pipeline's
+natural completion window, while the eval worker was blocked in the
+darlingserver signal-handling RPC. The second TERM (53.6 ms later) was routed by F4-35's
 `signal_thread_pending_target()` to the main thread because the worker had all
 signals blocked inside `sigexc_handler` (`sigexc_interrupt_enter` /
 `dserver_rpc_sigprocess` over the RPC socket; `SigBlk` of the worker is the
@@ -222,14 +245,16 @@ target the worker while it stays in that window either, so the signal waits on
 main (`SigPnd 0x4000` observed) until the worker returns; by then main has
 returned `Ok` and run `defer { mark "outer" }`, so the post-main checkpoint
 only records escalation: status 3, `signal TERM escalated cleanup after TERM`,
-markers `["outer"]` (no `errdefer`).
+markers `["outer"]` (no `errdefer`). Main `SigPnd 0x4000` alone is not fatal:
+passing 26.04 attempt 6 shows it at `t=1723583` and cleared by the next
+sample; the failure needs the handler RPC window to outlast the pipeline.
 
 ### Seed 15 (26.04 attempt 4, xsh 42235)
 
 Pipeline children 42241/42242/42243 are alive at `t=1389815` and gone at
 `t=1390079`; spawn bounds from `elapsed 2.137851583 s` are 1388746–1389010 ms
 and `signaled_at 1.422788917 s` puts the first injection at 1390169–1390433
-ms — again **after** the pipeline completed naturally. The worker is in
+ms — **after** the pipeline completed naturally. The worker is in
 `__skb_wait_for_more_packets` at 1390605/1390883 ms while xsh lingers in its
 Darling exit path; both late TERMs are serviced post-main, giving the same
 outer-only outcome.
@@ -269,6 +294,18 @@ after natural completion). Failing layer is xsh's ordering on completion
 RPC-per-signal-handler latency; `lib_integration_storm` isolated remains clean
 (30/30 both runners, F4-50 §6.3).
 
+Proposed upstream xsh change (not applied; pin `df05e890` is frozen): in
+`wait_children` (`src/runtime/process.rs:4876-4882`), evaluate
+`check_cancellation(group, children, &mut cancellation, policy)` once before
+breaking on `remaining == 0` (or before `Ok(cancellation)`) so a signal
+recorded while the last stage finished is not lost;
+`run_pipeline_inherit_with_policy` then returns `Err(canceled)` and the outer
+`errdefer` runs. Companion Darling change: keep ordinary guest signals from
+paying a blocking darlingserver RPC in `sigexc_handler` (or make that path
+non-blocking) so the handler runs promptly under load; that is a
+`libsystem_kernel` fork change, not compat, and was not dispatched in this
+lane.
+
 ### `signal_storm_scope_outcome_is_decided_once_before_cleanup`
 
 Observed once in container full-binary attempt 20270101115030-1 (with the
@@ -300,7 +337,33 @@ handler at startup, no exec'd child is involved, and compat only guards
 inherited ignored signals). Next diagnostic: full-binary repeat with the
 fixed sampler until it recurs and check the self-kill target thread/SigPnd.
 
-### Other baseline residual
+### Post-fix recurrence
+
+The post-fix `lib_integration_full` run 53135089815 reproduces the same storm
+family in 9/20 full-binary attempts (24.04: seed 15 4/10, `scope_outcome` INT
+1/10; 26.04: seed 15 2/10, `scope_outcome` INT 1/10,
+`signal_storm_handled_signal_leaves_cleanup_and_hook_waits_running` 1/10),
+compared with 4/20 seed-15 attempts and 0/20 scope attempts in the baseline
+run 53131826942 (F4-50's fixed-runtime run 53107964828 had 1/10 scope on
+24.04). The seed-15 outcome shape, elapsed/signaled ranges and the
+`outer`-only escalation are identical; the 20-attempt rates are small-sample
+load figures and the mechanism is unchanged (the compat change does not touch
+xsh's signal handler or `wait_children`). `scope_outcome` now failed with
+**INT** before cleanup twice (`elapsed 243–250 ms`, exit 0, markers
+`["outer"]`) in addition to the earlier TERM case; both are the same
+self-kill-not-recorded-before-outcome race. `os_hook…`/`handled_signal…` are
+the same storm hook-cleanup assertions under the same load/timing. This
+remains the open residual; `lib_live_handles`, `lib_integration_storm` and
+other isolated probes are 10/10 clean on both runners (run 53135092020).
+
+### Other residuals
+
+`runtime::os::os_hook_owned_wait_ignores_primary_signal_but_escalation_kills_it`
+failed once in container full-binary attempt 20270101115219-2 (fix build;
+0/20 on the hosted baseline, 0/5 on the pre-fix container attempts, absent in
+the final-build container attempts). No process samples survived that attempt
+(same early sampler `readlink` crash); it is recorded as another
+load/signal-timing rotation, not attributed further here.
 
 `runtime::unix::unix_pid1_event_lists_ready_descriptors_beside_wakeups_and_children`
 failed once in 10 on 26.04 baseline (attempt 5, `unix.wait_pid1_event(timeout:
@@ -375,8 +438,11 @@ sampler live in the lane's disposable container scratch.
 Native macOS 27.3.1 oracle check (exec preserves SIG_IGN):
 
 ```sh
+# run the trap shell in the background, take the subshell pid from the trap,
+# find its child (pgrep -P $sub; the exec'd sleep 5), kill -TERM the leaf:
 sh -c 'trap "" TERM; (sleep 5; printf leaked > "$1") & echo $! > "$2"; wait' sh ... &
-# SIGTERM to the exec'd sleep leaf -> survives (NATIVE_LEAF_SURVIVED_TERM)
+kill -TERM $(pgrep -P $(cat sleeppid) | head -1)   # leaf survives
+# NATIVE_LEAF_SURVIVED_TERM
 ```
 
 Artifacts: baseline artifacts `f4-flake-probe-ubuntu-{24.04,26.04}-arm-53131826942`
@@ -388,12 +454,22 @@ are recorded here.
 
 ## 7. Disposition
 
-- Fix: compat `runtime/compat/src/execenv.c` closes the exec→compat-replay
-  ignored-signal window; `lib_live_handles`/`sigterm_drains` leak markers no
-  longer reproduce in the container full-binary runs; rebuilt dylib and
-  digest committed. A proper upstream fix belongs in Darling exec
-  (preserve SIG_IGN across exec); compat guard is the workaround removable
-  once that lands.
-- Residual: storm `scope_outcome` / seed 15 class — see §5.
+- **Fixed** (compat `runtime/compat/src/execenv.c`, rebuilt dylib sha256
+  `5f79ca4d…`): the `live_handles`/`sigterm_drains` `leaked` class is the
+  exec→compat-replay ignored-signal startup window. Verified: container
+  pre-fix full-binary 5/5 failed those two tests vs 0/2 after the fix;
+  hosted baseline `live_handles` 7/20 full-binary attempts → post-fix
+  `live_handles` and `sigterm_drains` **0/20**; isolated `lib_live_handles`,
+  `lib_integration_storm`, `lib_integration_term`, `lib_net_job`,
+  `lib_pipeline_resume` all **10/10 both runners** post-fix. A proper
+  upstream fix belongs in Darling exec (preserve SIG_IGN across exec); the
+  compat guard is the workaround removable once that lands.
+- **Residual (not compat)**: storm seed-15 cleanup-order and
+  `scope_outcome`/`os_hook`/`handled_signal` signal-timing flakes — see §5;
+  they still make `lib_integration_full` repeat=10 not fully clean post-fix
+  (5/10 and 6/10 attempts clean on 24.04/26.04 due only to them) and remain
+  the 24.04 matrix flip risk. Proposed upstream xsh `wait_children`
+  cancellation check plus Darling's signal-handler RPC latency; no fork
+  change dispatched here.
 - No fork change, no pin/corpus/workflow edits; no change to
   `qualification/xsh/repro/flake_probe.xsh`.
