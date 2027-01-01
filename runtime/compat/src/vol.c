@@ -83,6 +83,25 @@ static size_t compat_vol_slot(uint64_t device, uint64_t inode) {
     return (size_t)((mixed ^ (mixed >> 29)) % COMPAT_VOL_CACHE);
 }
 
+/* libsystem_c's getcwd fallback for an unsearchable working directory stats
+   relative path components through the compat stat wrappers, whose
+   compat_vol_note calls getcwd again and re-enters the fallback until the
+   stack overflows. The thread-local guard keeps a compat getcwd from
+   re-entering itself: while one runs, relative paths are not recorded and a
+   nested getcwd fails like an unavailable path. */
+static __thread int compat_vol_getcwd_active;
+
+char *compat_vol_getcwd(char *buffer, size_t size) {
+    if (compat_vol_getcwd_active != 0) {
+        errno = ERANGE;
+        return NULL;
+    }
+    compat_vol_getcwd_active = 1;
+    char *result = getcwd(buffer, size);
+    compat_vol_getcwd_active = 0;
+    return result;
+}
+
 static void compat_vol_record(const char *path, uint64_t device, uint64_t inode) {
     if (path == NULL || path[0] == '\0' || strncmp(path, COMPAT_VOL_PREFIX, 6) == 0 ||
         compat_path_hidden(path))
@@ -94,7 +113,7 @@ static void compat_vol_record(const char *path, uint64_t device, uint64_t inode)
         strcpy(absolute, path);
     } else {
         char cwd[COMPAT_VOL_PATH_MAX];
-        if (getcwd(cwd, sizeof cwd) == NULL)
+        if (compat_vol_getcwd(cwd, sizeof cwd) == NULL)
             return;
         int written = snprintf(absolute, sizeof absolute, "%s/%s", cwd, path);
         if (written <= 0 || (size_t)written >= sizeof absolute)
