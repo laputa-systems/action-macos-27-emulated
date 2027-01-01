@@ -445,9 +445,23 @@ proc run_libtest(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Unit,
       guest_argv += [arg]
     }
     let cmd = loader_cmd(ctx, case_dir, timeout, guest_argv)
-    let res = invoke_loader(cmd, case_dir)?
+    let res = if ctx.load_sample {
+      let samples = fp"{probe_dir}/attempt-{index}-proc-samples.txt"
+      let sampler_argv: List[Str] = [
+        ctx.sampler.display(),
+        samples.display(),
+        "250",
+        f"{timeout + 10}",
+      ]
+      let handle = spawn run @sampler_argv ?
+      let got = invoke_loader(cmd, case_dir)?
+      let _ = handle.cancel(signal: "TERM", kill_after: 1s)
+      got
+    } else {
+      invoke_loader(cmd, case_dir)?
+    }
     let rows = parse_libtest(res.stdout, spec.target)
-    let failed = failed_rows(rows)
+    let failed = [row.id for row in rows if row.outcome == "failed"]
     write_attempt_files(probe_dir, f"attempt-{index}", res.stdout, res.stderr)?
     attempts += [Attempt(
       attempt: index,
@@ -761,8 +775,19 @@ proc all_specs() -> List[ProbeSpec] {
       "signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order",
     ], 3, 240),
     libtest_spec("lib_integration_term", "xsh", "test", "integration", [
-      "sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure",
+      "--exact", "runtime::process::sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure",
     ], 3, 240),
+    libtest_spec("lib_net_job", "xsh", "test", "integration", [
+      "--exact", "runtime::process::sigterm_drains_process_net_job_and_parallel_workers_with_trace_parentage",
+    ], 3, 240),
+    libtest_spec("lib_pipeline_resume", "xsh", "test", "integration", [
+      "--exact", "runtime::process::pipeline_job_stops_and_resumes_two_stages",
+    ], 3, 120),
+    libtest_spec("lib_integration_full", "xsh", "test", "integration", [
+      "--skip", "split::", "--skip", "runtime::coverage::",
+      "--skip", "libc_hygiene::",
+      "--skip", "signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup",
+    ], 1, 900),
     libtest_spec("lib_parity_catchup", "xsh", "test", "xshi_parity", [
       "--test-threads=4",
       "catchup::fatal_crash_signal_during_a_command_restores_the_outer_terminal",
@@ -798,6 +823,14 @@ proc all_specs() -> List[ProbeSpec] {
     xsht_spec("stdlib_module", [
       "tests/xsh/stdlib/module.xsh::test_module_contract_retained_schema_callback_crosses_programs",
     ], 3, 140, "120s", false),
+    xsht_spec("stdlib_unix_poll", [
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_ends_for_a_captured_signal_until_it_is_taken",
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_fds_signal_ends_an_indefinite_wait_with_the_shutdown_status",
+    ], 5, 700, "120s", false),
+    load_spec("stdlib_unix_poll_load", [
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_ends_for_a_captured_signal_until_it_is_taken",
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_fds_signal_ends_an_indefinite_wait_with_the_shutdown_status",
+    ], 3, 700, "120s", 4),
     cprobe_spec("fd_inherit_probe", "fd_inherit_probe.c", 2, 60, []),
     cprobe_spec("fd_helper_probe", "fd_inherit_probe.c", 1, 90, ["helper", guest_path(fp"{PRODUCTS}/xsh")]),
     cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
