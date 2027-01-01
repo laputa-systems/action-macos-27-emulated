@@ -13,6 +13,9 @@
 #include "linuxsys.h"
 
 extern void compat_pty_note_open(const char *path);
+extern int compat_devfs_check_open(const char *path, int flags, char *out, size_t out_size);
+
+#define COMPAT_DEV_PATH_MAX 128
 
 #define COMPAT_NAMEDFORK "/..namedfork/rsrc"
 #define COMPAT_RESOURCE_FORK "com.apple.ResourceFork"
@@ -151,12 +154,17 @@ int open(const char *path, int flags, ...) {
     if (compat_namedfork_split(path, sizeof COMPAT_NAMEDFORK - 1, rsrc_prefix,
                                sizeof rsrc_prefix))
         return compat_open_resource_fork(AT_FDCWD, rsrc_prefix);
-    compat_pty_note_open(path);
-    if (compat_is_dev_fd_directory(path))
+    char dev_path[COMPAT_DEV_PATH_MAX];
+    int dev = compat_devfs_check_open(path, flags, dev_path, sizeof dev_path);
+    if (dev < 0)
+        return -1;
+    const char *target = dev > 0 ? dev_path : path;
+    compat_pty_note_open(target);
+    if (compat_is_dev_fd_directory(target))
         flags &= ~O_NOFOLLOW;
     if (has_mode)
-        return real_open(path, flags, mode);
-    return real_open(path, flags);
+        return real_open(target, flags, mode);
+    return real_open(target, flags);
 }
 
 int openat(int dirfd, const char *path, int flags, ...) {
@@ -180,16 +188,21 @@ int openat(int dirfd, const char *path, int flags, ...) {
     if (compat_namedfork_split(path, sizeof COMPAT_NAMEDFORK - 1, rsrc_prefix,
                                sizeof rsrc_prefix))
         return compat_open_resource_fork(dirfd, rsrc_prefix);
-    compat_pty_note_open(path);
-    if (compat_is_dev_fd_directory(path))
+    char dev_path[COMPAT_DEV_PATH_MAX];
+    int dev = compat_devfs_check_open(path, flags, dev_path, sizeof dev_path);
+    if (dev < 0)
+        return -1;
+    const char *target = dev > 0 ? dev_path : path;
+    compat_pty_note_open(target);
+    if (compat_is_dev_fd_directory(target))
         flags &= ~O_NOFOLLOW;
-    int result = has_mode ? real_openat(dirfd, path, flags, mode)
-                          : real_openat(dirfd, path, flags);
-    if (result < 0 && dirfd >= 0 && path != NULL && path[0] != '/' &&
+    int result = has_mode ? real_openat(dirfd, target, flags, mode)
+                          : real_openat(dirfd, target, flags);
+    if (result < 0 && dirfd >= 0 && target != NULL && target[0] != '/' &&
         (errno == ENOENT || errno == ENAMETOOLONG)) {
         int saved = errno;
 #if defined(__aarch64__) || defined(__arm64__)
-        int fallback = compat_linux_openat(dirfd, path, flags, has_mode ? (int)mode : 0);
+        int fallback = compat_linux_openat(dirfd, target, flags, has_mode ? (int)mode : 0);
         if (fallback >= 0)
             return fallback;
 #endif

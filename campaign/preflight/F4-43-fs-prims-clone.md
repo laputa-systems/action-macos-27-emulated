@@ -87,7 +87,13 @@ clone target as in `clonefile(2)`); the supported target is the Linux arm64 gues
 - `runtime/compat/bin/libdarwin27compat.dylib` sha256
   `92c6aaced4c95deec56260c6cc3a524d263922e80b17dcdafc646b430bd21362` (was
   `0119e42087eabd8d3146976cd611ca576e7f6308df71a2258985514fa5638edd`), recorded in
-  `runtime/compat/binary.sha256`.
+  `runtime/compat/binary.sha256`. The verification runs below used the lane-only build
+  `92c6aaced4c95deec56260c6cc3a524d263922e80b17dcdafc646b430bd21362`; after merging `main`
+  (F4-39 `vol.c`/`fsmeta.c`, F4-40 `termios.c`/`tty.c`/`xsh.c`, F4-42 `run_suite.py`), the
+  combined `build.sh` rebuild is sha256
+  `ed9b0ccd014bc2a01bac1c7a62241c72fe8983d9afe0459609a17cae8e83530e` (source tree contains
+  this lane's `clone.c`/`exfat.c` plus the other lanes; the coordinator owns the final
+  rebuild after all compat lanes merge).
 
 ## 5. Verification
 
