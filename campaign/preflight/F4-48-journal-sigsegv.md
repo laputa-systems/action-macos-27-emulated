@@ -133,31 +133,41 @@ target `aarch64-apple-darwin`, profile `verification`; guest `f401_shim`
 compiled from `qualification/xsh/scripts/guest_shim.c`. Baseline compat =
 `699fdeb8…`, fixed = `3c9938e3…`, each loaded through `--compat-lib`.
 
-Probes built in `.work/tmp` (compiled `clang -target arm64-apple-macos27.0
--O2`, run through the shim + loader):
+`qualification/xsh/repro/journal_race_probe.c` (compiled `clang -target
+arm64-apple-macos27.0 -O2`, run through the shim + loader) reproduces both
+the isolated resolver races and the full journal loop. Earlier scratch
+variants of the same shapes measured the per-process rates:
 
-- `race_probe` (8 threads: `open` ×2, `fstatat`, `stat`, `renameatx_np`
-  `RENAME_SWAP`): baseline **15/40 rc=139**; fixed 0/40.
-- `race_fsmeta` (8 threads: `fstatat`/`stat`/`fstat` loop): baseline
-  **3/20 rc=139**.
-- `race_exfat` (8 threads: `renameatx_np` swap/excl loop): baseline
-  **2/20 rc=139**.
-- `race_multi2` (one guest process forks 100 children, each 8 threads on a
-  spin barrier; modes isolate the resolver): baseline
+- 8-thread single process (staggered threads: `open` ×2, `fstatat`, `stat`,
+  `renameatx_np` `RENAME_SWAP`): baseline **15/40 rc=139**.
+- 8-thread `fstatat`/`stat`/`fstat` loop: baseline **3/20 rc=139**.
+- 8-thread `renameatx_np` swap/excl loop: baseline **2/20 rc=139**.
+- `journal_race_probe race 100 MODE` (one guest process forks 100 children,
+  each 8 threads on a spin barrier; modes isolate the resolver): baseline
   - mode 0 (fsmeta only): **1/100** children died by `signal 11`,
   - mode 1 (exfat only, parent initialized fsmeta before fork): **12/100**
     children died by `signal 11`,
-  - mode 2 (combined, race_probe shape): **49/100** children died by
+  - mode 2 (combined, journal test shape): **49/100** children died by
     `signal 11`;
-  fixed: **0/100, 0/100, 0/100** children died by a signal.
+  fixed `3c9938e3…`: **0/100, 0/100, 0/100** children died by a signal.
 
 The `f401_shim`/loader runs used the same invocation as the flake probe
 (`--env XSH_CODEGEN=llvm --env XSH_DEV_LINKER=system --env
-SSL_CERT_FILE=/etc/ssl/cert.pem`).
+SSL_CERT_FILE=/etc/ssl/cert.pem`). A loader run is:
+
+```sh
+python3 runtime/loader/loader.py --runtime-root /opt/darling \
+  --compat-lib <compat>/bin/libdarwin27compat.dylib --case-dir <case> \
+  --timeout 600 --mode nonroot --env XSH_CODEGEN=llvm \
+  --env XSH_DEV_LINKER=system --env SSL_CERT_FILE=/etc/ssl/cert.pem \
+  -- ./bin/f401_shim /Volumes/SystemRoot<case>/bin/journal_race_probe \
+  loop /Volumes/SystemRoot<case>/bin/journal 200
+```
 
 ### 4.1 `journal` binary loops
 
-`journal_race_probe loop <journal-binary> 200` forks and execs the frozen
+`journal_race_probe loop <journal-binary> 200` (source in
+`qualification/xsh/repro/journal_race_probe.c`) forks and execs the frozen
 `journal` libtest binary once per run inside one guest (fresh process image
 and fresh compat lazy state per run, each `journal` run creates its own
 `tempfile::tempdir` in the loader-provided `TMPDIR`), recording the child's
