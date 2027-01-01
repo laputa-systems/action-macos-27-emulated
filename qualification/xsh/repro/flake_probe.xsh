@@ -794,6 +794,14 @@ proc all_specs() -> List[ProbeSpec] {
     xsht_spec("stdlib_module", [
       "tests/xsh/stdlib/module.xsh::test_module_contract_retained_schema_callback_crosses_programs",
     ], 3, 140, "120s", false),
+    xsht_spec("stdlib_unix_poll", [
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_ends_for_a_captured_signal_until_it_is_taken",
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_fds_signal_ends_an_indefinite_wait_with_the_shutdown_status",
+    ], 5, 700, "120s", false),
+    load_spec("stdlib_unix_poll_load", [
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_ends_for_a_captured_signal_until_it_is_taken",
+      "tests/xsh/stdlib/unix_poll.xsh::test_unix_poll_fds_signal_ends_an_indefinite_wait_with_the_shutdown_status",
+    ], 3, 700, "120s", 4),
     cprobe_spec("fd_inherit_probe", "fd_inherit_probe.c", 2, 60, []),
     cprobe_spec("fd_helper_probe", "fd_inherit_probe.c", 1, 90, ["helper", guest_path(fp"{PRODUCTS}/xsh")]),
     cprobe_spec("orphan_probe", "probe_session.c", 1, 60, []),
