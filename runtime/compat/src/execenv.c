@@ -16,6 +16,7 @@
 #define COMPAT_IGNORED_ENV "DARLING_COMPAT_IGNORED_SIGNALS"
 #define COMPAT_MASK_ENV "DARLING_COMPAT_SIGNAL_MASK"
 #define COMPAT_SYNC_ENV "DARLING_COMPAT_SYNC_FD"
+#define COMPAT_LIBRARY_NAME "libdarwin27compat.dylib"
 #define COMPAT_HELPER_PREFIX "XSH-SPAWN-HELPER:"
 #define COMPAT_ENV_CAPACITY 512
 #define COMPAT_ENV_ENTRIES 8
@@ -145,6 +146,27 @@ static void compat_replay_environment(void) {
     }
 }
 
+/* dyld reads DYLD_INSERT_LIBRARIES and DYLD_FORCE_FLAT_NAMESPACE before any
+   guest code runs; Darling has no loader-side preload hook, so the compat
+   layer is injected through them. They are emulator plumbing, not part of the
+   guest environment Darwin would hand the program, so remove the entries that
+   name only this library before main runs. Children get them back from the
+   exec/spawn wrappers below. */
+static void compat_hide_injection_variables(void) {
+    const char *inserted = getenv("DYLD_INSERT_LIBRARIES");
+    if (inserted == NULL || inserted[0] == '\0' || strchr(inserted, ':') != NULL)
+        return;
+    const char *base = strrchr(inserted, '/');
+    base = base != NULL ? base + 1 : inserted;
+    if (compat_library_path[0] == '\0' || (strcmp(inserted, compat_library_path) != 0 &&
+        strcmp(base, COMPAT_LIBRARY_NAME) != 0))
+        return;
+    unsetenv("DYLD_INSERT_LIBRARIES");
+    const char *flat = getenv("DYLD_FORCE_FLAT_NAMESPACE");
+    if (flat != NULL && strcmp(flat, "1") == 0)
+        unsetenv("DYLD_FORCE_FLAT_NAMESPACE");
+}
+
 __attribute__((constructor)) static void compat_execenv_initialize(void) {
     Dl_info info;
     if (dladdr((void *)&compat_execenv_initialize, &info) != 0 && info.dli_fname != NULL &&
@@ -155,6 +177,7 @@ __attribute__((constructor)) static void compat_execenv_initialize(void) {
         if (inserted != NULL && inserted[0] == '/' && strlen(inserted) < sizeof compat_library_path)
             strcpy(compat_library_path, inserted);
     }
+    compat_hide_injection_variables();
     int sync_fd = -1;
     const char *sync_text = getenv(COMPAT_SYNC_ENV);
     if (sync_text != NULL) {
