@@ -33,12 +33,17 @@ if [ ! -f "$src/Cargo.toml" ]; then
     tar -xzf "$archive" -C "$src"
 fi
 mkdir -p "$src/.work/tmp" "$src/.git"
-# Guest environment tools (cargo toolchain, python3, git, pgrep) for the cases
-# that need them; every other case keeps the plain guest environment. Staged
-# before the build so the cargo metadata prefetch shares the build's registry.
+# Guest environment tools for the cases that need them; every other case
+# keeps the plain guest environment. Integration/scripts.top stage the full
+# tool set (cargo, python3, git, pgrep) before the build so the cargo metadata
+# prefetch shares the build's registry; crate.xsh needs only the python tree
+# for the guest shim's /usr/bin/python3 wrapper.
 case "$case_id" in
     xsh.suite.rust.integration.v1|xsh.suite.scripts.top.v1)
         python3 "$repo/qualification/xsh/scripts/run_suite.py" --stage-guest-tools --source "$src" --repo-root "$repo"
+        ;;
+    xsh.suite.crate.xsh.v1)
+        python3 "$repo/qualification/xsh/scripts/run_suite.py" --stage-guest-python --source "$src" --repo-root "$repo"
         ;;
 esac
 # Diagnostic only (XSH_SUITE_EXTRA_ARGS=diag:..., never set by the evaluator).
