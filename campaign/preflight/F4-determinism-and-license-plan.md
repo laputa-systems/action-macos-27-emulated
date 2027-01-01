@@ -950,6 +950,34 @@ on both runners** (98 without the F4-14 integration flakes below).
   name-length divergence), `usr.suite.hook_release.v1` (58/59, owner policy). Host-provisioning
   alongside: `usr.suite.sync_fresh_home.v1`.
 
+### Default matrix on main `cfe142b` (2027-01-01, run 53138769285, compat `5f79ca4d`)
+
+`f4-qualify.yml` run **53138769285** at main `cfe142bc24e761cce99d3800d1c223d742244b5c` (profile
+`cli`, no overrides; 2027-01-01T12:31Z → 13:41Z): both runners, 13 shards, baseline sweeps pass
+both runners. 104 cases per runner: 24.04 = 3 pass_cross, 55 pass_native, 14 pass_host,
+24 pass_suite, 5 incorrect, 3 pass_release; 26.04 = 3 / 55 / 14 / **25 pass_suite** / 4 incorrect /
+3. Aggregate gate: fail expected (remaining gaps); **passed 97 of 100 on 24.04 and 98 of 100 on
+26.04 — the first default matrix at 98**. Gate computed with the evaluator at `cfe142b`
+(compat `5f79ca4d…`).
+
+- Receipts (release shards): `backend_sha` `c6606824…`, `runtime_digest`
+  `sha256:3d43a0811508dad0951da06613ef48431488cb17324215b6cf61da2116df44b3`, `action_sha`
+  `cfe142b…`, `fallback_count` 0, archives `runtime-dev-c6606824/darling-macho.tar.xz`
+  (`7bb72ec4…`) and `…/darling-host-arm64.tar.xz` (`60396cd9…`).
+- Effect of the F4-52 compat exec ignored-signal guard (PR #124, in this main): the `leaked` class
+  is gone — `integration::runtime::process::sigterm_cancels_live_spawned_process_handles` and
+  `sigterm_drains_process_net_job_and_parallel_workers_with_trace_parentage` pass on both runners
+  (26.04 `rust.integration` pass 358/0/2). The only remaining non-pass beyond the two known rows is
+  the diagnosed storm residual (F4-52 §5) on 24.04: `xsh.suite.rust.integration.v1` 357/1/2 —
+  `integration::runtime::signal_storm::signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`
+  (darlingserver synchronous signal-handler RPC latency plus xsh `wait_children` ordering under
+  full-binary load).
+- Pass on both runners: `xsh.suite.scripts.stdlib.v1` 1428/0/231, `xsh.suite.scripts.top.v1`
+  5233/0/58, `xsh.suite.rust.xshi_parity.v1` 377/0, `xsh.suite.crate.xsh.v1` 3777/1/17 (only
+  `an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`, F4-47 B known host
+  name-length divergence), `usr.suite.hook_release.v1` (58/59, owner policy). Host-provisioning
+  alongside: `usr.suite.sync_fresh_home.v1`.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
