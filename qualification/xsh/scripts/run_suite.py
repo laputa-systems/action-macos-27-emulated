@@ -184,6 +184,11 @@ GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
 # (process-failure-ownership). Only these cases get the full tool set.
 GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1")
+# Cases whose guest run needs the pinned Darwin Git distribution under
+# <tools>/git: scripts.stdlib runs it through the PATH wrapper below, and
+# xshi_parity reaches it through the guest /usr/bin/git the guest shim installs
+# (the PTY parity harness starts shells with PATH=/usr/bin:/bin:/usr/sbin:/sbin).
+GUEST_GIT_CASES = ("xsh.suite.rust.xshi_parity.v1", "xsh.suite.scripts.stdlib.v1")
 # stdlib's fs_durability.xsh compiles a Darwin interposer dylib with the guest
 # `cc`; the guest image ships only Darwin's xcrun shims (no CLT or compiler),
 # so the runner stages a cc wrapper over its pinned Zig cross-compiler.
@@ -273,8 +278,11 @@ def suite_environment(case_id, args):
         if not os.path.isdir(bin_dir):
             raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
         bin_dirs = [bin_dir]
-    elif case_id == "xsh.suite.scripts.stdlib.v1":
-        bin_dirs = [stage_guest_cc(tools, REPO_ROOT, getattr(args, "zig", "") or None), stage_guest_git(tools)]
+    elif case_id in GUEST_GIT_CASES:
+        git_dir = stage_guest_git(tools)
+        if case_id != "xsh.suite.scripts.stdlib.v1":
+            return env
+        bin_dirs = [stage_guest_cc(tools, REPO_ROOT, getattr(args, "zig", "") or None), git_dir]
     else:
         return env
     env.append(("PATH", ":".join(guest_visible(dist) for dist in bin_dirs) + ":" + GUEST_DEFAULT_PATH))
