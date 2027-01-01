@@ -796,6 +796,36 @@ moved to `3d0876c7` (artifacts `sha256:87bcef81…` / `857f9202…`, toolchain r
 `action.yml`, `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs.
 `runtime-dev-af248d07` superseded. Default-action end-to-end matrix follows.
 
+### Default-action end-to-end matrix on the switched default (`runtime-dev-3d0876c7`, run 53056824460)
+
+`f4-qualify.yml` run **53056824460** at main `6e0149c` (profile `cli`, no `fork_runtime_*`
+inputs — the `./` composite action installed the default release runtime; 2026-12-31T23:40Z →
+2027-01-01T00:41Z): both runners, 13 shards, baseline sweeps pass both runners. 104 cases per
+runner: both = 3 pass_cross, 55 pass_native, 14 pass_host, 3 pass_release; 24.04 22 pass_suite /
+7 incorrect, 26.04 21 / 8. Aggregate gate: fail expected (remaining gaps); **passed 95 of 100
+on 24.04 and 94 on 26.04** (the 26.04 difference is one F4-14 flake ID; the re-gate 53049080230
+on `ec46802` with the fork override passed 95 on both).
+
+- Launcher receipts (release shards): `backend_sha` `3d0876c7d39b21c4dddc606da53d2497766c4e0b`,
+  `runtime_digest` = `runtime_definition_digest`
+  `sha256:cfcb77f58b65ed682f81a2188f3b5e40e1285f4db31dc0b6e9c8fcf33952f481`, `receipt_status`
+  `built_runtime`, `action_sha` `6e0149c0cedb…`, `fallback_count` 0, `host_qualified` true,
+  archives `https://github.com/laputa-systems/darling/releases/download/runtime-dev-3d0876c7/darling-macho.tar.xz`
+  (sha256 `87bcef81…`) and `…/darling-host-arm64.tar.xz` (sha256 `857f9202…`) — the default switch
+  works end to end.
+- Delta vs the re-gate (53049080230, main `ec46802` + fork override, same runtime): identical
+  per-case status on every case except 26.04 `xsh.suite.rust.integration.v1` 357/1/2
+  `integration::runtime::process::sigterm_cancels_live_spawned_process_handles` — the documented
+  F4-14 load/timing flake (previously seen in 52802285367 26.04, 52821820751 24.04 and both
+  runners of the a09399c0/af248d07 matrices); 24.04 `rust.integration` passed 358/0/2. No
+  compatibility regression against `runtime-dev-3d0876c7`.
+- Non-pass cases (both runners unless noted): `usr.suite.hook_release.v1` (policy),
+  `xsh.suite.crate.xsh.v1` 3776/2/17 (2 stable IDs), `xsh.suite.rust.xshi_parity.v1` 372/5 on
+  24.04 / 373/4 on 26.04 (`editor::repeated_stop_resume_preserves_command_boundaries` PTY
+  screen-timeout flake on 24.04 only), `xsh.suite.scripts.stdlib.v1` 1425/4/230,
+  `xsh.suite.scripts.top.v1` 5237/1/53 (`run.xsh` exec-kind), 26.04 `rust.integration` flake as
+  above. Host-provisioning alongside: `usr.suite.sync_fresh_home.v1`.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
