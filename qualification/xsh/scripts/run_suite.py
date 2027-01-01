@@ -206,21 +206,31 @@ export HOME="$cache"
 export TMPDIR="$prefix/private/tmp"
 export ZIG_GLOBAL_CACHE_DIR="$cache"
 export ZIG_LOCAL_CACHE_DIR="$cache"
-count=$#
 i=0
-set --
-while [ "$i" -lt "$count" ]; do
-    arg=$1
-    shift
-    i=$((i + 1))
+mapped=
+newline='
+'
+for arg in "$@"; do
     case $arg in
         /Volumes/SystemRoot/*) arg=${arg#/Volumes/SystemRoot} ;;
         /tmp/*) arg="$prefix/private/tmp/${arg#/tmp/}" ;;
         /private/tmp/*) arg="$prefix/private/tmp/${arg#/private/tmp/}" ;;
         /*) arg="$prefix$arg" ;;
     esac
-    set -- "$@" "$arg"
+    if [ "$i" -eq 0 ]; then
+        mapped=$arg
+    else
+        mapped="$mapped$newline$arg"
+    fi
+    i=$((i + 1))
 done
+set -f
+old_ifs=$IFS
+IFS=$newline
+# The newline-joined arguments split back into $@ without glob expansion.
+# shellcheck disable=SC2086
+set -- $mapped
+IFS=$old_ifs
 exec "$zig" cc -target aarch64-macos.27.0 \\
     -F "$stubs/System/Library/Frameworks" -L "$stubs/usr/lib" \\
     -Wl,-undefined,dynamic_lookup "$@"
