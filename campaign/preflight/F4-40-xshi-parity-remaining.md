@@ -30,8 +30,16 @@ PTY on the oracle host):
 ### 2.1 Compat dylib `runtime/compat/bin/libdarwin27compat.dylib`
 
 `src/tty.c` (new) + `src/xsh.c` + `src/termios.c`; rebuilt with `sh runtime/compat/build.sh`
-on the macOS 27.3 host. Sha256 `c0f9709270fcaeb87c6bd9ff3ce5c8e15f7df43d1a9ee8657e631d6e37c2ff43`
+on the macOS 27.3 host. Lane dylib sha256 `c0f9709270fcaeb87c6bd9ff3ce5c8e15f7df43d1a9ee8657e631d6e37c2ff43`
 (was `0119e42087eabd8d3146976cd611ca576e7f6308df71a2258985514fa5638edd`).
+
+After merging main (`5b650bd`, which carries F4-39 `vol.c`/`fsmeta.c` and F4-42 `run_suite.py`
+guest-cc staging) the coordinator rebuilt the dylib from the combined sources:
+`runtime/compat/bin/libdarwin27compat.dylib` sha256
+`a2c7323807fe5e25efec2075a96a054a6b4a988986e9b88929c50ce98cf41894` (`runtime/compat/binary.sha256`),
+same source set (F4-40 + F4-39 changes), and combined `suite_environment` so `stdlib` keeps both
+the guest `cc` and the git PATH wrapper while `xshi_parity` gets the staged git tree for the shim
+with no PATH change.
 
 - `src/tty.c`: presents Darwin's `/dev` view over Darling's host Linux `/dev`.
   `ttyname`, `ttyname_r`, `ptsname`, `ptsname_r` rewrite a `/dev/pts/<n>` answer to
