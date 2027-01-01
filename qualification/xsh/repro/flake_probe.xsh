@@ -761,8 +761,19 @@ proc all_specs() -> List[ProbeSpec] {
       "signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order",
     ], 3, 240),
     libtest_spec("lib_integration_term", "xsh", "test", "integration", [
-      "sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure",
+      "--exact", "runtime::process::sigterm_after_stream_output_cancels_descendants_and_reports_cleanup_failure",
     ], 3, 240),
+    libtest_spec("lib_net_job", "xsh", "test", "integration", [
+      "--exact", "runtime::process::sigterm_drains_process_net_job_and_parallel_workers_with_trace_parentage",
+    ], 3, 240),
+    libtest_spec("lib_pipeline_resume", "xsh", "test", "integration", [
+      "--exact", "runtime::process::pipeline_job_stops_and_resumes_two_stages",
+    ], 3, 120),
+    libtest_spec("lib_integration_full", "xsh", "test", "integration", [
+      "--skip", "split::", "--skip", "runtime::coverage::",
+      "--skip", "libc_hygiene::",
+      "--skip", "signal_storm_oracle_rejects_a_descendant_that_escapes_cleanup",
+    ], 1, 900),
     libtest_spec("lib_parity_catchup", "xsh", "test", "xshi_parity", [
       "--test-threads=4",
       "catchup::fatal_crash_signal_during_a_command_restores_the_outer_terminal",
