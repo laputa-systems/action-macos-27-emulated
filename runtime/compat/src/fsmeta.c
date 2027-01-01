@@ -391,6 +391,7 @@ extern int compat_vol_hidden(const char *path);
 extern const char *compat_vol_wrap(const char *path, char *scratch, size_t capacity, int *resolved);
 extern void compat_vol_note(const char *path, uint64_t device, uint64_t inode);
 extern char *compat_vol_getcwd(char *buffer, size_t size);
+extern int compat_devfs_check_meta(const char *path, char *out, size_t out_size);
 
 int stat(const char *path, struct stat *buffer) {
     if (compat_meta_resolve() != 0) {
@@ -398,6 +399,12 @@ int stat(const char *path, struct stat *buffer) {
         return -1;
     }
     int saved_errno = errno;
+    char dev_scratch[256];
+    int dev = compat_devfs_check_meta(path, dev_scratch, sizeof dev_scratch);
+    if (dev < 0)
+        return -1;
+    if (dev > 0)
+        path = dev_scratch;
     char vol_scratch[1024];
     int vol_resolved = 0;
     const char *target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
@@ -421,6 +428,12 @@ int lstat(const char *path, struct stat *buffer) {
         return -1;
     }
     int saved_errno = errno;
+    char dev_scratch[256];
+    int dev = compat_devfs_check_meta(path, dev_scratch, sizeof dev_scratch);
+    if (dev < 0)
+        return -1;
+    if (dev > 0)
+        path = dev_scratch;
     char vol_scratch[1024];
     int vol_resolved = 0;
     const char *target = compat_vol_wrap(path, vol_scratch, sizeof vol_scratch, &vol_resolved);
@@ -456,6 +469,14 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
         return -1;
     }
     int saved_errno = errno;
+    char dev_scratch[256];
+    if (path != NULL) {
+        int dev = compat_devfs_check_meta(path, dev_scratch, sizeof dev_scratch);
+        if (dev < 0)
+            return -1;
+        if (dev > 0)
+            path = dev_scratch;
+    }
     char vol_scratch[1024];
     int vol_resolved = 0;
     const char *vol_target = path;

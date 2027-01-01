@@ -213,6 +213,13 @@ void compat_vol_note(const char *path, uint64_t device, uint64_t inode) {
 
 int access(const char *path, int mode) {
     static compat_access_fn fn;
+    extern int compat_devfs_check_meta(const char *path, char *out, size_t out_size);
+    char dev_scratch[256];
+    int dev = compat_devfs_check_meta(path, dev_scratch, sizeof dev_scratch);
+    if (dev < 0)
+        return -1;
+    if (dev > 0)
+        path = dev_scratch;
     if (compat_path_hidden(path)) {
         errno = ENOENT;
         return -1;

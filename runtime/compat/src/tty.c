@@ -113,6 +113,30 @@ int compat_devfs_check_open(const char *path, int flags, char *out, size_t out_s
     return 0;
 }
 
+/* Checks a metadata path (stat, lstat, fstatat, access) against the same
+   Darwin /dev view: the Linux-only nodes are absent (ENOENT) and
+   /dev/ttysNNN resolves to the devpts node like open() does. Returns 0 to
+   pass the path through, 1 with the translated path in `out`, and -1 with
+   errno set when devfs reports the node absent. */
+int compat_devfs_check_meta(const char *path, char *out, size_t out_size) {
+    static const char *const absent_nodes[] = {"full", "shm", "mqueue", "core"};
+    if (path == NULL || strncmp(path, "/dev/", 5) != 0)
+        return 0;
+    if (compat_pts_from_ttys(path, out, out_size))
+        return 1;
+    const char *name = path + 5;
+    const char *slash = strchr(name, '/');
+    size_t name_length = slash != NULL ? (size_t)(slash - name) : strlen(name);
+    for (size_t i = 0; i < sizeof absent_nodes / sizeof absent_nodes[0]; i++) {
+        const char *node = absent_nodes[i];
+        if (strlen(node) != name_length || memcmp(name, node, name_length) != 0)
+            continue;
+        errno = ENOENT;
+        return -1;
+    }
+    return 0;
+}
+
 /* Raw devpts name for the compat PTY tracking in termios.c, which keys open
    slaves by the Linux name regardless of the Darwin name presented above. */
 int compat_tty_raw_ptsname(int fildes, char *buffer, size_t size) {
