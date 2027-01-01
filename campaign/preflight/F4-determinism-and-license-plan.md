@@ -826,6 +826,40 @@ on `ec46802` with the fork override passed 95 on both).
   `xsh.suite.scripts.top.v1` 5237/1/53 (`run.xsh` exec-kind), 26.04 `rust.integration` flake as
   above. Host-provisioning alongside: `usr.suite.sync_fresh_home.v1`.
 
+### Default-action end-to-end matrix on the switched default (`runtime-dev-3d0876c7`, run 53072126202)
+
+`f4-qualify.yml` run **53072126202** at main `6f8bea10875d2688f35af0beec68cc6a82d0f3af`
+(profile `cli`, no `fork_runtime_*` inputs; 2027-01-01T02:05Z → 03:29Z): both runners, 13 shards,
+baseline sweeps pass both runners. Aggregate gate: fail expected (remaining gaps); **passed 96 of
+100 on 24.04 and 94 on 26.04** — the first matrix with the F4-39..F4-44 compat and runner fixes
+(PR #102–#108; compat dylib `53d1fe30…`).
+
+- Delta vs the previous default matrix (53056824460, 95/94 on 6e0149c): **FIXED both runners**
+  `xsh.suite.rust.xshi_parity.v1` → pass (377/0, the four F4-40 IDs `bg_is_not_a_builtin`,
+  `git_log_pages_on_a_converged_terminal`,
+  `single_command_sees_one_terminal_for_all_standard_streams`,
+  `native_fs_broken_stderr_cancels_bounded_work_and_keeps_the_prompt_usable`), and four
+  `xsh.suite.scripts.stdlib.v1` IDs (`fs_durability` F4-42 guest cc over Zig, `fs_prims` reflink
+  clone errno F4-43, `process_command_env` F4-44, `unix_process` unsearchable cwd F4-39). 24.04
+  `rust.integration.v1` pass_suite 358/0/2.
+- **NEW failing (regression from F4-40, fixed by F4-45)**: `xsh.suite.scripts.stdlib.v1` 1426/3/230
+  on both runners — `tests/xsh/stdlib/io.xsh::test_io_flush_stdout_reports_full_device` (oracle:
+  skipped, "/dev/full is unavailable"), `fs_prims.xsh::test_copy_file_streams_to_devices_without_truncating_or_claiming_holes`,
+  `fs_prims.xsh::test_copy_file_reflink_always_reports_the_kernel_errno_for_devices`. F4-40's
+  devfs masking covered only `open`/`openat`, so `stat("/dev/full")` still succeeded and the
+  tests' `exists()` guard entered the `/dev/full` branch. F4-45 (`runtime/compat/src/tty.c`
+  `compat_devfs_check_meta` called from `stat`/`lstat`/`fstatat`/`access`; PR #109, main
+  `161fa6d`) restores the oracle statuses; hosted `f4-xsh-debug` run 53082657368 on the lane
+  branch shows `fs_prims.xsh` + `io.xsh` 56 passed / 0 failed / 6 skipped with the three IDs
+  skipped/passed/passed.
+- 26.04 F4-14 load flakes on the long shard: `xsh.suite.crate.xshi.v1` 359/1
+  `xshi::xshi::interactive::pk::tests::native_tcp_ownership_ipv4_ipv6_wildcard_and_socket_closure`
+  and `xsh.suite.rust.integration.v1` 356/1/2 (`sigterm_drains_process_net_job_and_parallel_workers_with_trace_parentage`
+  failed, `pipeline_job_stops_and_resumes_two_stages` missing; the shard ran > 80 minutes).
+- Unchanged: `usr.suite.hook_release.v1` (58/59, policy), `xsh.suite.crate.xsh.v1` 3776/2/17
+  (2 stable IDs), `xsh.suite.scripts.top.v1` 5237/1/53 (`run.xsh` exec-kind — fixed by the
+  eighth runtime, below), host-provisioning alongside `usr.suite.sync_fresh_home.v1`.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
@@ -895,3 +929,47 @@ reproduced the hosted JSON byte for byte. SHA-256 digests were
 on 24.04 and
 `bfc73704fd305efc239810b8f5fee81ec773c8819b05b6ecadbbc0675f466654`
 on 26.04.
+
+## Eighth development pin (runtime-dev-aa590ee8)
+
+[Clean ARM64 build 53072841987](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53072841987)
+used workflow `cc7595a57ebcc4d4ea6450b5c36b782b4d36620c` and Darling
+`aa590ee8bc43003623862b86b672af9fdaf064e7` (parent `3d0876c7` seventh pin). It pins
+`darling-xnu` `promote/f4-r8` `e297c1d5b3ba6e773d403749ded1bc3f5bb544f8` (F4-41: `posix_spawn`
+returns `ENOEXEC` for a shebang-less text file while direct `execve` keeps Darling's script
+fallback) on `aebe9270`, and `darlingserver` `8a81d779f164d0c577eeadf609bdb08d25e07231`
+(unchanged). Darling fork master was fast-forwarded `3d0876c7` → `aa590ee8` (promote/f4-r8).
+Both runners passed the three reproducers (`spawn_cloexec_chdir`, `fd_isolation`, `waitid_status`)
+in [run 53084762517](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53084762517).
+
+The candidate matrix
+[run 53084759735](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53084759735)
+on main `161fa6d` with `fork_runtime_run_id=53072841987`, `fork_runtime_sha=aa590ee8…`
+(launcher receipts: `runtime_provenance.installed_commit = aa590ee8`, zero fallbacks):
+failed both aggregate gates at **97/100 on 24.04 and 96/100 on 26.04** (the previous default
+`runtime-dev-3d0876c7` scored 95/94 on main `6e0149c`; with the F4-39..F4-44 compat fixes on
+main `6f8bea1` it scored 96/94, and the three `/dev` metadata regressions that matrix exposed are
+fixed by F4-45 on main `161fa6d`). Delta vs 53072126202: **FIXED** both runners
+`xsh.suite.scripts.stdlib.v1` → pass_suite 1428/0/231 (the 3 `/dev/full` IDs back to the oracle's
+skipped/passed/passed and the 4 F4-39/42/43/44 IDs stay fixed); `xsh.suite.rust.xshi_parity.v1`
+pass 377/0 both; `xsh.suite.scripts.top.v1` 5238 passed / 0 failed / 53 skipped on 24.04 — the
+`run.xsh` exec-format ID passes (5 remaining oracle-skip divergences: non-UTF-8 filename /
+native-path-argument tests the macOS oracle skips, pre-existing). 26.04 F4-14 load flakes:
+`xsh.suite.rust.integration.v1` 357/1/2 `integration::runtime::process::sigterm_cancels_live_spawned_process_handles`
+and `xsh.suite.scripts.top.v1` 5237/0/53 with one timed-out ID
+(`tests/xsh/process-failure-ownership.xsh::test_children_inherit_only_descriptors_a_script_installs_deliberately`).
+Remaining F4 non-pass: `usr.suite.hook_release.v1` (policy), `xsh.suite.crate.xsh.v1` (2 stable
+IDs), `xsh.suite.scripts.top.v1` (the 5 oracle-skip divergences, plus the 26.04 flake), and the
+26.04 integration flake. No regression attributable to `aa590ee8`.
+
+The [development release](https://github.com/laputa-systems/darling/releases/tag/runtime-dev-aa590ee8)
+pairs both binaries (`darling-macho.tar.xz` 171,472,692 B sha256
+`88444e3b6a590f273c2a69903d4cbcbce52767a8fff758c0bbf8b22787a713e0`;
+`darling-host-arm64.tar.xz` 5,369,144 B sha256
+`e7bf4ddadcd9ff4de07d8f0167dc53b3757697a492b83b3b69055ca3dcff3fa3`) with the source snapshot
+(`darling-source-aa590ee8.tar.gz`, 24,323,814 B, sha256 `e6ac183b…`) and notices bundle
+(`darling-license-notices-aa590ee8.tar.xz`, 67,844 B, sha256 `685732b0…`). Manifest pin moved to
+`aa590ee8` (toolchain run 53072841987; `runtime_digest` `sha256:909ed2bd1c34e31033ae91c5e08fd88ffd7c44e8fcb94fcb3f7c958616780203`,
+`manifest_digest` `sha256:6e3d8ca725e1ecf72d0696afbff8379875b34e905838bb7bd1372b404efcf58e`),
+`action.yml`, `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs.
+`runtime-dev-3d0876c7` superseded. Default-action end-to-end matrix follows.
