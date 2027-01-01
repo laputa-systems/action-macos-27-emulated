@@ -91,13 +91,16 @@ or inherited), and each child's constructor hides them again. A caller's own
 - `runtime/compat/bin/libdarwin27compat.dylib`: built with `sh runtime/compat/build.sh`
   on the macOS 27.3 host (`clang`, `arm64-apple-macos27.0`) from `execenv.c` alone it was
   `7e8c949d70c163e0ec33ab2b5c0f2d0dae896d7cd981c7a9e2e15fc0754cbffd` (was
-  `0119e42087eabd8d3146976cd611ca576e7f6308df71a2258985514fa5638edd`). After merging main
-  (`b255519`, F4-39/F4-40 compat sources `fsmeta.c`/`vol.c`/`termios.c`/`tty.c`/`xsh.c`) the
-  dylib was rebuilt from all merged sources: sha256
-  `a894f340161347286741509707ce409366aa9c4f6637fadf5c8a7b0c077f57ea`. The container
-  verification below was rerun with the combined `a894f340…` dylib for the exact/nearby
-  tests and probe: same results (`env_clear_probe` matches the native oracle; exact +
-  `unix_exec_env` `2 passed; 0 failed`).
+  `0119e42087eabd8d3146976cd611ca576e7f6308df71a2258985514fa5638edd`). Main advanced with
+  F4-39/F4-40 (`b255519`: `fsmeta.c`/`vol.c`/`termios.c`/`tty.c`/`xsh.c`) and F4-43
+  (`ea7cf83`: `clone.c`/`exfat.c`); after merging both, the dylib was rebuilt from all
+  merged sources: sha256
+  `53d1fe30fd49ed3bf6a9b40708dc4fad54d5695ade58bfecab52013543cd7be7`. The container
+  verification below was rerun with the combined `a894f340…` dylib (same sources as
+  `53d1fe30…` except F4-43's `clone.c`/`exfat.c`) for the exact/nearby tests and probe:
+  same results (`env_clear_probe` matches the native oracle; exact + `unix_exec_env`
+  `2 passed; 0 failed`); the host probe with `53d1fe30…` prints `insert=0 flat=0` and
+  `spawn_env_empty out=[]`.
 - `runtime/compat/binary.sha256` updated.
 - `runtime/compat/README.md` and `campaign/preflight/compat-convergence.md` `src/execenv.c`
   rows are not in this lane's owned paths; the coordinator should add: the constructor
