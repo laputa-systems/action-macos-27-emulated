@@ -767,6 +767,10 @@ proc all_specs() -> List[ProbeSpec] {
       "--test-threads=4",
       "catchup::fatal_crash_signal_during_a_command_restores_the_outer_terminal",
     ], 5, 180),
+    libtest_spec("lib_parity_catchup_sigterm", "xsh", "test", "xshi_parity", [
+      "--test-threads=4",
+      "catchup::sigterm_and_sighup_end_a_blocked_foreground_child_and_exit_promptly",
+    ], 10, 180),
     libtest_spec("lib_parity_editor", "xsh", "test", "xshi_parity", [
       "--test-threads=4",
       "editor::repeated_stop_resume_preserves_command_boundaries",
