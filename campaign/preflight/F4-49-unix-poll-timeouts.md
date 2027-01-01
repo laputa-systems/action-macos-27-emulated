@@ -182,7 +182,9 @@ tables, `dserver_rpc_*` spawn/exec RPCs, the spawn file actions, mldr loading th
 `/bin/sh` = Darwin bash), the parent xsh has no timeout on this wait and cannot be
 unwound by a signal: its `SIGTERM`/`SIGINT` handler runs, `PRIMARY_SIGNAL` is recorded, and
 the `read()` returns `EINTR` and is immediately retried. `wait_for_exec_checkin` is bounded
-at 10 s, the status-pipe read is not.
+at 10 s, the status-pipe read is not. (The direct probe in §4.2 shows the launch is fast at
+the load this container reaches — max 31–44 ms — so this is a candidate only for the
+heavier 26.04 runner contention, not a demonstrated stall.)
 
 That state explains the matrix record without any signal/poll defect:
 - the child xsh is parked in `spawn run sh` (before `unix.poll_fds`), so neither the
@@ -240,7 +242,22 @@ through the loader:
 - 16 runs, 4 lanes pinned to CPUs 0–3 with 4 burners on 0–3: all rc 0; `spawn_returned`
   6–63 ms; TERM 283–473 ms; HUP 512–808 ms; wall 10.5–13.9 s (no stall, no hang).
 
-### 4.2 Thread model sample
+### 4.2 Spawn latency probe (`posix_spawn` of the guest `/bin/sh`)
+
+A guest C probe (`spawn_latency`, built with `toolchain/zigcc`) runs the fork's
+`sys_posix_spawn` directly from the guest and times `posix_spawn` and spawn+`waitpid` for
+the guest `/bin/sh` (Darwin bash): mode `fast` = `sh -c "exit 0"`, mode `signaller` =
+`sh -c "sleep 0.2; kill -TERM $1" sh 999999` (the tests' signaller shape). Result: quiet,
+20 `fast` spawns, max `posix_spawn` **32.1 ms** (max spawn+wait 372.8 ms); pinned to CPUs
+0–3 with 4 burners, 60 `fast` spawns, max `posix_spawn` **43.7 ms** (max spawn+wait
+1,063.7 ms, none over 100 ms / 1,000 ms, 0 failures); pinned to CPUs 0–3 with 4 burners,
+20 `signaller` spawns, max `posix_spawn` **31.0 ms** (max spawn+wait 1,031.4 ms, none over
+100 ms, 0 failures; bash's `kill: (999999) - No such process` on stderr as expected). So
+the signaller launch itself is fast at the load levels this container reaches; a >120 s
+stall in it would need the 26.04 runner's contention, which this container did not reach
+(5 full-case runs, 0 unix_poll failures).
+
+### 4.3 Thread model sample
 
 A `time.sleep(15s)` guest `xsh script.xsh` child sampled from the host `/proc`: 2 threads —
 pid 52301 `comm=main` `SigBlk 000000007ffbfeff` (`hrtimer_nanosleep`, the relay loop) and
