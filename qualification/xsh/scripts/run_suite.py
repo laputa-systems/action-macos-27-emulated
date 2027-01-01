@@ -184,6 +184,11 @@ GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
 # (process-failure-ownership). Only these cases get the full tool set.
 GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1")
+# Cases whose guest run needs the pinned Darwin Git distribution under
+# <tools>/git: scripts.stdlib runs it through the PATH wrapper below, and
+# xshi_parity reaches it through the guest /usr/bin/git the guest shim installs
+# (the PTY parity harness starts shells with PATH=/usr/bin:/bin:/usr/sbin:/sbin).
+GUEST_GIT_CASES = ("xsh.suite.rust.xshi_parity.v1", "xsh.suite.scripts.stdlib.v1")
 PRODUCTS = ["xsh", "xsht", "xsh-test-helper"]
 
 
@@ -221,8 +226,10 @@ def suite_environment(case_id, args):
         bin_dir = os.path.join(tools, "bin")
         if not os.path.isdir(bin_dir):
             raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
-    elif case_id == "xsh.suite.scripts.stdlib.v1":
+    elif case_id in GUEST_GIT_CASES:
         bin_dir = stage_guest_git(tools)
+        if case_id != "xsh.suite.scripts.stdlib.v1":
+            return env
     else:
         return env
     env.append(("PATH", guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH))
