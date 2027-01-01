@@ -218,6 +218,24 @@ and occurs identically on the baseline and fixed compat in this container
 is a pre-existing container/environment difference and not a regression from
 this change. Every other `fs_transfer` ID passes on both compat versions.
 
+### 5.3 Hosted `f4-flake-probe.yml` `lib_journal` on both runners
+
+Run [53102893225](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53102893225)
+on branch `lane/f4-48-journal-crash` at `469edbb` (`-f probes=lib_journal -f
+repeat=60`, fixed compat `3c9938e3…`): both jobs passed — `ubuntu-24.04-arm`
+in 9m33s, `ubuntu-26.04-arm` in 9m18s.
+
+Artifact `f4-flake-probe-<runner>-53102893225/lib_journal/results.json`:
+
+| runner | attempts | `rc` distribution | failed attempts | per-attempt result |
+|---|---|---|---|---|
+| `ubuntu-24.04-arm` | 60 | `{0: 60}` | none | `3 passed; 0 failed` ×60 |
+| `ubuntu-26.04-arm` | 60 | `{0: 60}` | none | `3 passed; 0 failed` ×60 |
+
+F4-14's baseline `lib_journal` probe (run 52519342465, 30 attempts per runner)
+had 1/30 `rc 139` on 24.04 and 0/30 on 26.04; the fixed branch has 0/120
+across both runners.
+
 ## 6. Files changed
 
 - `runtime/compat/src/compat_once.h` (new)
