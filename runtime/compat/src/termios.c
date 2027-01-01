@@ -10,7 +10,7 @@ typedef int (*tcgetattr_fn)(int, struct termios *);
 typedef int (*isatty_fn)(int);
 typedef int (*openpty_fn)(int *, int *, char *, const struct termios *, const struct winsize *);
 
-extern int ptsname_r(int, char *, size_t);
+extern int compat_tty_raw_ptsname(int, char *, size_t);
 
 #define COMPAT_TRACK_MAX 256
 #define COMPAT_NAME_MAX 64
@@ -97,7 +97,7 @@ static int compat_slave_opened(const char *name) {
 static int compat_is_pty_master(int fildes, char *name, size_t size) {
     char buffer[128];
     int saved = errno;
-    int rc = ptsname_r(fildes, buffer, sizeof(buffer));
+    int rc = compat_tty_raw_ptsname(fildes, buffer, sizeof(buffer));
     errno = saved;
     if (rc != 0)
         return 0;

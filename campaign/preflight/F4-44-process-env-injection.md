@@ -88,10 +88,16 @@ exec/spawn wrappers below still re-inject both variables into every child `envp`
 or inherited), and each child's constructor hides them again. A caller's own
 `DYLD_INSERT_LIBRARIES` list (different dylib, or a multi-entry list) is left untouched.
 
-- `runtime/compat/bin/libdarwin27compat.dylib` sha256
-  `7e8c949d70c163e0ec33ab2b5c0f2d0dae896d7cd981c7a9e2e15fc0754cbffd`
-  (was `0119e42087eabd8d3146976cd611ca576e7f6308df71a2258985514fa5638edd`), built with
-  `sh runtime/compat/build.sh` on the macOS 27.3 host (`clang`, `arm64-apple-macos27.0`).
+- `runtime/compat/bin/libdarwin27compat.dylib`: built with `sh runtime/compat/build.sh`
+  on the macOS 27.3 host (`clang`, `arm64-apple-macos27.0`) from `execenv.c` alone it was
+  `7e8c949d70c163e0ec33ab2b5c0f2d0dae896d7cd981c7a9e2e15fc0754cbffd` (was
+  `0119e42087eabd8d3146976cd611ca576e7f6308df71a2258985514fa5638edd`). After merging main
+  (`b255519`, F4-39/F4-40 compat sources `fsmeta.c`/`vol.c`/`termios.c`/`tty.c`/`xsh.c`) the
+  dylib was rebuilt from all merged sources: sha256
+  `a894f340161347286741509707ce409366aa9c4f6637fadf5c8a7b0c077f57ea`. The container
+  verification below was rerun with the combined `a894f340…` dylib for the exact/nearby
+  tests and probe: same results (`env_clear_probe` matches the native oracle; exact +
+  `unix_exec_env` `2 passed; 0 failed`).
 - `runtime/compat/binary.sha256` updated.
 - `runtime/compat/README.md` and `campaign/preflight/compat-convergence.md` `src/execenv.c`
   rows are not in this lane's owned paths; the coordinator should add: the constructor
@@ -133,8 +139,11 @@ leaf: insert=0 flat=0 ignored_marker=0 mask_marker=0 sync_marker=0
 
 The frozen 3-ID file's other two IDs (`test_command_argv_byte_environment_overlays_inherited_entries`,
 `test_command_argv_byte_environment_rejects_invalid_names_and_nul`) pass on both. The fixed
-probe output in the guest equals the native macOS oracle output. The container was
-removed after the runs (`docker --context ctrs rm -f f444`). Host-side native check:
+probe output in the guest equals the native macOS oracle output. A second `f444` container
+(removed after the run) reran the probe and the two exact IDs with the merged-source dylib
+`a894f340…`: probe output matches the native oracle, `env_clear` child `out=[]`, and
+`xsht test --exact-id` for the target and `unix_exec_env` = `2 passed; 0 failed; 0 skipped`.
+The container was removed after the runs (`docker --context ctrs rm -f f444`). Host-side native check:
 `xsht test --exact-id …process_command_env.xsh::test_command_argv_can_replace_or_empty_the_environment`
 = `1 passed`; host `/usr/bin/env` with `DYLD_INSERT_LIBRARIES=<new dylib> DYLD_FORCE_FLAT_NAMESPACE=1`
 prints no `DYLD_*` entries (the dylib hides them at load), while an unrelated inserted dylib
