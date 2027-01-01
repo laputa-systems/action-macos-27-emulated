@@ -114,7 +114,8 @@ static int compat_volume_id(int fd, char *id, size_t size) {
 }
 
 extern const char *compat_vol_wrap(const char *path, char *scratch, size_t capacity, int *resolved);
-extern int compat_fsname_check_target(const char *source, int source_dirfd, const char *target);
+extern int compat_fsname_check_target(const char *source, int source_dirfd, const char *target,
+                                      int source_lookup_flags);
 
 int renameatx_np(int fromfd, const char *from, int tofd, const char *to, unsigned int flags) {
     if (compat_exfat_resolve() != 0) {
@@ -147,7 +148,7 @@ int renameatx_np(int fromfd, const char *from, int tofd, const char *to, unsigne
     const char *to_target = compat_vol_wrap(to, to_scratch, sizeof to_scratch, &to_resolved);
     if (to_target == NULL)
         return -1;
-    if (compat_fsname_check_target(from_target, fromfd, to_target) != 0)
+    if (compat_fsname_check_target(from_target, fromfd, to_target, AT_SYMLINK_NOFOLLOW) != 0)
         return -1;
     return real_renameatx_np(fromfd, from_target, tofd, to_target, flags);
 }

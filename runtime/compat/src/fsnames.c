@@ -121,14 +121,19 @@ int compat_fsname_path_refused(const char *path, int strip_trailing_slash) {
 /* Darwin resolves the existing source before validating a new name: rename
    or link of a missing source reports ENOENT even when the destination name
    is invalid, while an existing source and an invalid destination reports
-   EILSEQ. Callers use this after a failed source lookup to reproduce the
-   ordering without changing the valid-name path. */
-int compat_fsname_check_target(const char *source, int source_dirfd, const char *target) {
+   EILSEQ. Callers pass the source lookup flags of the operation (rename and
+   link act on the link; linkat follows only with AT_SYMLINK_FOLLOW) and keep
+   the caller's errno intact when the source lookup does not resolve. */
+int compat_fsname_check_target(const char *source, int source_dirfd, const char *target,
+                               int source_lookup_flags) {
     if (!compat_fsname_path_refused(target, 0))
         return 0;
+    int saved_errno = errno;
     struct stat status;
-    if (fstatat(source_dirfd, source, &status, AT_SYMLINK_NOFOLLOW) != 0)
+    if (fstatat(source_dirfd, source, &status, source_lookup_flags) != 0) {
+        errno = saved_errno;
         return 0;
+    }
     errno = EILSEQ;
     return -1;
 }
@@ -220,7 +225,7 @@ int link(const char *from, const char *to) {
             return -1;
         }
     }
-    if (compat_fsname_check_target(from, AT_FDCWD, to) != 0)
+    if (compat_fsname_check_target(from, AT_FDCWD, to, AT_SYMLINK_NOFOLLOW) != 0)
         return -1;
     return real(from, to);
 }
@@ -234,7 +239,8 @@ int linkat(int fromfd, const char *from, int tofd, const char *to, int flags) {
             return -1;
         }
     }
-    if (compat_fsname_check_target(from, fromfd, to) != 0)
+    if (compat_fsname_check_target(from, fromfd, to,
+                                   (flags & AT_SYMLINK_FOLLOW) != 0 ? 0 : AT_SYMLINK_NOFOLLOW) != 0)
         return -1;
     return real(fromfd, from, tofd, to, flags);
 }
