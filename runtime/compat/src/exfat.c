@@ -21,10 +21,12 @@
    ENOTSUP for exchange/exclusive flags inside it. */
 
 #define COMPAT_EXFAT_XATTR "com.apple.compat.exfat"
+#define COMPAT_VOLUME_TYPE_XATTR "com.apple.compat.volume.type"
 #define COMPAT_RENAME_SWAP 0x00000002
 #define COMPAT_RENAME_EXCL 0x00000004
 #define COMPAT_PATH_MAX 1024
 #define COMPAT_VOL_PATH_MAX 4096
+#define COMPAT_VOLUME_FS_MAX 64
 
 typedef int (*renameatx_np_fn)(int, const char *, int, const char *, unsigned int);
 typedef ssize_t (*fgetxattr_fn)(int, const char *, void *, size_t, uint32_t, int);
@@ -164,17 +166,22 @@ static uint64_t compat_parse_size(const char *text) {
 }
 
 static int compat_hdiutil_run(int argc, char *const argv[]) {
+    if (compat_exfat_resolve() != 0)
+        return 1;
     if (argc < 2)
         return 1;
     const char *action = argv[1];
     if (strcmp(action, "create") == 0) {
         uint64_t size = 0;
         const char *image = NULL;
+        const char *filesystem = NULL;
         for (int i = 2; i < argc; i++) {
             if (strcmp(argv[i], "-size") == 0 && i + 1 < argc) {
                 size = compat_parse_size(argv[++i]);
-            } else if ((strcmp(argv[i], "-fs") == 0 || strcmp(argv[i], "-volname") == 0 ||
-                        strcmp(argv[i], "-type") == 0 || strcmp(argv[i], "-layout") == 0 ||
+            } else if (strcmp(argv[i], "-fs") == 0 && i + 1 < argc) {
+                filesystem = argv[++i];
+            } else if ((strcmp(argv[i], "-volname") == 0 || strcmp(argv[i], "-type") == 0 ||
+                        strcmp(argv[i], "-layout") == 0 ||
                         strcmp(argv[i], "-partitionType") == 0) &&
                        i + 1 < argc) {
                 i++;
@@ -192,6 +199,9 @@ static int compat_hdiutil_run(int argc, char *const argv[]) {
             return 1;
         }
         close(fd);
+        const char *volume_fs = filesystem != NULL ? filesystem : "HFS+";
+        if (real_setxattr(image, COMPAT_VOLUME_TYPE_XATTR, volume_fs, strlen(volume_fs), 0, 0) != 0)
+            return 1;
         return 0;
     }
     if (strcmp(action, "attach") == 0) {
@@ -216,6 +226,16 @@ static int compat_hdiutil_run(int argc, char *const argv[]) {
         struct stat status;
         if (stat(image, &status) != 0)
             return 1;
+        char filesystem[COMPAT_VOLUME_FS_MAX];
+        snprintf(filesystem, sizeof filesystem, "HFS+");
+        int image_fd = real_openat(AT_FDCWD, image, O_RDONLY | O_CLOEXEC, 0);
+        if (image_fd >= 0) {
+            ssize_t fs_length = real_fgetxattr(image_fd, COMPAT_VOLUME_TYPE_XATTR, filesystem,
+                                               sizeof filesystem - 1, 0, 0);
+            if (fs_length > 0)
+                filesystem[fs_length] = '\0';
+            close(image_fd);
+        }
         char default_point[COMPAT_PATH_MAX];
         if (mountpoint == NULL) {
             if (volume_name == NULL)
@@ -228,6 +248,11 @@ static int compat_hdiutil_run(int argc, char *const argv[]) {
         size_t length = strlen(mountpoint);
         if (real_setxattr(mountpoint, COMPAT_EXFAT_XATTR, mountpoint, length, 0, 0) != 0)
             return 1;
+        if (real_setxattr(mountpoint, COMPAT_VOLUME_TYPE_XATTR, filesystem, strlen(filesystem), 0,
+                          0) != 0) {
+            real_removexattr(mountpoint, COMPAT_EXFAT_XATTR, 0);
+            return 1;
+        }
         return 0;
     }
     if (strcmp(action, "detach") == 0) {
@@ -239,6 +264,9 @@ static int compat_hdiutil_run(int argc, char *const argv[]) {
         if (target == NULL)
             return 1;
         if (real_removexattr(target, COMPAT_EXFAT_XATTR, 0) != 0 &&
+            errno != ENOATTR && errno != ENOENT && errno != ENODATA)
+            return 1;
+        if (real_removexattr(target, COMPAT_VOLUME_TYPE_XATTR, 0) != 0 &&
             errno != ENOATTR && errno != ENOENT && errno != ENODATA)
             return 1;
         return 0;
