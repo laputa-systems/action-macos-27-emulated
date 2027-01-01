@@ -9,6 +9,8 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include "compat_once.h"
+
 /* Darwin's O_SYMLINK descriptor addresses the symlink itself for f*xattr.
    Darling implements O_SYMLINK with Linux O_PATH|O_NOFOLLOW, where the
    descriptor xattr calls fail with EBADF even though the same operation
@@ -39,22 +41,35 @@ static removexattr_fn real_removexattr;
 static flistxattr_fn real_flistxattr;
 static listxattr_fn real_listxattr;
 
+static struct compat_once compat_xattr_once = COMPAT_ONCE_INIT;
+
 static int compat_xattr_resolve(void) {
-    if (real_fgetxattr != NULL)
+    if (compat_once_ready(&compat_xattr_once))
         return 0;
-    real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
-    real_fsetxattr = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
-    real_fremovexattr = (fremovexattr_fn)dlsym(RTLD_NEXT, "fremovexattr");
-    real_getxattr = (getxattr_fn)dlsym(RTLD_NEXT, "getxattr");
-    real_setxattr = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
-    real_removexattr = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
-    real_flistxattr = (flistxattr_fn)dlsym(RTLD_NEXT, "flistxattr");
-    real_listxattr = (listxattr_fn)dlsym(RTLD_NEXT, "listxattr");
-    if (real_fgetxattr == NULL || real_fsetxattr == NULL || real_fremovexattr == NULL ||
-        real_getxattr == NULL || real_setxattr == NULL || real_removexattr == NULL ||
-        real_flistxattr == NULL || real_listxattr == NULL) {
+    fgetxattr_fn fgetxattr_symbol = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+    fsetxattr_fn fsetxattr_symbol = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
+    fremovexattr_fn fremovexattr_symbol = (fremovexattr_fn)dlsym(RTLD_NEXT, "fremovexattr");
+    getxattr_fn getxattr_symbol = (getxattr_fn)dlsym(RTLD_NEXT, "getxattr");
+    setxattr_fn setxattr_symbol = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
+    removexattr_fn removexattr_symbol = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
+    flistxattr_fn flistxattr_symbol = (flistxattr_fn)dlsym(RTLD_NEXT, "flistxattr");
+    listxattr_fn listxattr_symbol = (listxattr_fn)dlsym(RTLD_NEXT, "listxattr");
+    if (fgetxattr_symbol == NULL || fsetxattr_symbol == NULL || fremovexattr_symbol == NULL ||
+        getxattr_symbol == NULL || setxattr_symbol == NULL || removexattr_symbol == NULL ||
+        flistxattr_symbol == NULL || listxattr_symbol == NULL) {
         errno = ENOSYS;
         return -1;
+    }
+    if (compat_once_begin(&compat_xattr_once)) {
+        real_fgetxattr = fgetxattr_symbol;
+        real_fsetxattr = fsetxattr_symbol;
+        real_fremovexattr = fremovexattr_symbol;
+        real_getxattr = getxattr_symbol;
+        real_setxattr = setxattr_symbol;
+        real_removexattr = removexattr_symbol;
+        real_flistxattr = flistxattr_symbol;
+        real_listxattr = listxattr_symbol;
+        compat_once_publish(&compat_xattr_once);
     }
     return 0;
 }

@@ -10,6 +10,8 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include "compat_once.h"
+
 /* Darwin's hdiutil creates and mounts an exFAT volume that cannot hold the
    XSH transfer journal (renameatx_np with RENAME_EXCL returns ENOTSUP on
    exFAT, so Session::start reports Unsupported and xshi falls back to a
@@ -41,18 +43,28 @@ static setxattr_fn real_setxattr;
 static removexattr_fn real_removexattr;
 static openat_fn real_openat;
 
+static struct compat_once compat_exfat_once = COMPAT_ONCE_INIT;
+
 static int compat_exfat_resolve(void) {
-    if (real_renameatx_np != NULL)
+    if (compat_once_ready(&compat_exfat_once))
         return 0;
-    real_renameatx_np = (renameatx_np_fn)dlsym(RTLD_NEXT, "renameatx_np");
-    real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
-    real_setxattr = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
-    real_removexattr = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
-    real_openat = (openat_fn)dlsym(RTLD_NEXT, "openat");
-    if (real_renameatx_np == NULL || real_fgetxattr == NULL || real_setxattr == NULL ||
-        real_removexattr == NULL || real_openat == NULL) {
+    renameatx_np_fn renameatx_symbol = (renameatx_np_fn)dlsym(RTLD_NEXT, "renameatx_np");
+    fgetxattr_fn fgetxattr_symbol = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+    setxattr_fn setxattr_symbol = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
+    removexattr_fn removexattr_symbol = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
+    openat_fn openat_symbol = (openat_fn)dlsym(RTLD_NEXT, "openat");
+    if (renameatx_symbol == NULL || fgetxattr_symbol == NULL || setxattr_symbol == NULL ||
+        removexattr_symbol == NULL || openat_symbol == NULL) {
         errno = ENOSYS;
         return -1;
+    }
+    if (compat_once_begin(&compat_exfat_once)) {
+        real_renameatx_np = renameatx_symbol;
+        real_fgetxattr = fgetxattr_symbol;
+        real_setxattr = setxattr_symbol;
+        real_removexattr = removexattr_symbol;
+        real_openat = openat_symbol;
+        compat_once_publish(&compat_exfat_once);
     }
     return 0;
 }
