@@ -14,6 +14,7 @@
 
 extern void compat_pty_note_open(const char *path);
 extern int compat_devfs_check_open(const char *path, int flags, char *out, size_t out_size);
+extern int compat_fsname_check_create(const char *path, int strip_trailing_slash);
 
 #define COMPAT_DEV_PATH_MAX 128
 
@@ -150,6 +151,9 @@ int open(const char *path, int flags, ...) {
         mode = (mode_t)va_arg(args, int);
         va_end(args);
     }
+    if ((flags & (O_CREAT | O_DIRECTORY)) == O_CREAT &&
+        compat_fsname_check_create(path, 0) != 0)
+        return -1;
     char rsrc_prefix[1024];
     if (compat_namedfork_split(path, sizeof COMPAT_NAMEDFORK - 1, rsrc_prefix,
                                sizeof rsrc_prefix))
@@ -184,6 +188,9 @@ int openat(int dirfd, const char *path, int flags, ...) {
         mode = (mode_t)va_arg(args, int);
         va_end(args);
     }
+    if ((flags & (O_CREAT | O_DIRECTORY)) == O_CREAT &&
+        compat_fsname_check_create(path, 0) != 0)
+        return -1;
     char rsrc_prefix[1024];
     if (compat_namedfork_split(path, sizeof COMPAT_NAMEDFORK - 1, rsrc_prefix,
                                sizeof rsrc_prefix))
@@ -211,6 +218,20 @@ int openat(int dirfd, const char *path, int flags, ...) {
     return result;
 }
 
+int mkdir(const char *path, mode_t mode) {
+    static int (*real_mkdir)(const char *, mode_t) = NULL;
+    if (real_mkdir == NULL) {
+        real_mkdir = (int (*)(const char *, mode_t))dlsym(RTLD_NEXT, "mkdir");
+        if (real_mkdir == NULL) {
+            errno = ENOSYS;
+            return -1;
+        }
+    }
+    if (compat_fsname_check_create(path, 1) != 0)
+        return -1;
+    return real_mkdir(path, mode);
+}
+
 int mkdirat(int dirfd, const char *path, mode_t mode) {
     static int (*real_mkdirat)(int, const char *, mode_t) = NULL;
     if (real_mkdirat == NULL) {
@@ -220,6 +241,8 @@ int mkdirat(int dirfd, const char *path, mode_t mode) {
             return -1;
         }
     }
+    if (compat_fsname_check_create(path, 1) != 0)
+        return -1;
     int result = real_mkdirat(dirfd, path, mode);
     if (result < 0 && dirfd >= 0 && path != NULL && path[0] != '/' &&
         (errno == ENOENT || errno == ENAMETOOLONG)) {

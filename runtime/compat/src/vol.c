@@ -26,6 +26,8 @@
 #define COMPAT_VOL_PATH_MAX 4096
 #define COMPAT_O_SYMLINK 0x200000
 
+extern int compat_fsname_check_target(const char *source, int source_dirfd, const char *target);
+
 struct compat_vol_entry {
     uint64_t device;
     uint64_t inode;
@@ -285,6 +287,8 @@ static int compat_two_path_call(const char *name, const char *from, const char *
         return -1;
     const char *to_target = compat_vol_translate(to, to_scratch, sizeof to_scratch, &to_resolved);
     if (to_target == NULL)
+        return -1;
+    if (compat_fsname_check_target(from_target, dirfd_mode != 0 ? fromfd : AT_FDCWD, to_target) != 0)
         return -1;
     if (strcmp(name, "rename") == 0) {
         static compat_rename_fn fn;
