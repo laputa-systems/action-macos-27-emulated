@@ -1032,3 +1032,86 @@ pairs both binaries (`darling-macho.tar.xz` 171,472,692 B sha256
 `manifest_digest` `sha256:6e3d8ca725e1ecf72d0696afbff8379875b34e905838bb7bd1372b404efcf58e`),
 `action.yml`, `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs.
 `runtime-dev-3d0876c7` superseded. Default-action end-to-end matrix follows.
+
+
+## F4-14 flake hardening round (2027-01-01, lanes F4-48..F4-51)
+
+Coordinated after the eighth-promotion matrices, on the default runtime `runtime-dev-aa590ee8`:
+
+- **F4-48 — `xsh-root` `journal` SIGSEGV (compat `compat_once.h`)**: the compat layer's
+  multi-symbol lazy `dlsym` tables used the first resolved pointer as the "ready" sentinel, so a
+  concurrent first caller could see `real_stat != NULL` while `real_fgetxattr` was still NULL and
+  call NULL (SIGSEGV, `pc=0x0`, link register inside `_compat_birthtime_apply_fd`). New
+  `runtime/compat/src/compat_once.h` publishes the whole table from one elected initializer
+  (release/acquire, fork-child takeover); applied to `fsmeta.c`, `exfat.c`, `xattrfds.c`, `acl.c`,
+  `clone.c`, `locale.c`, `xsh.c`. Container `journal` loop baseline 28/200 SIGSEGV → fixed 0/200;
+  race probe 49/100 → 0/100; hosted `f4-flake-probe.yml` `lib_journal` repeat=60: 60/60 rc 0 on
+  both runners (run 53102893225). Dylib `3c9938e3…`; PR #115.
+- **F4-49 — `stdlib` `unix_poll` timeouts**: both 26.04 `timed_out` blocks in 53096012659 were
+  xsht's 2-minute per-test timeout with the child `xsh` killed (status 137) and empty stdout; not
+  reproduced in a 26.04 container (isolated, 48/48 loaded, 64/64 pinned+burn, full stdlib
+  1428/0/0) or on hosted probes (run 53102692538: 68/68; run 53103238917 full stdlib 26.04
+  pass_native 1428/0/0/231). Recorded as a known F4-14 load/timing class; probes
+  `stdlib_unix_poll`/`stdlib_unix_poll_load` added; the only lead is the fork's `posix_spawn`
+  parent status-pipe read being an unbounded EINTR-retried read (proposal in
+  `F4-49-unix-poll-timeouts.md` §6, not applied). PR #116.
+- **F4-50 — `rust.integration` signal-storm/sigterm stalls (fork Fix A)**: the stalls traced to
+  XSH's main-thread signal relay: XSH runs the script on a worker thread and the main thread
+  blocks all signals then loops `sigpending()` → blocking `sigwait()`; Darling's `sigpending`
+  filtered to thread-private pending only for non-main threads (`tid != pid`), so main saw
+  kernel/shared-pending `SIGCHLD` and blocked in `sigwait()` for a signal another thread already
+  took. A container differential probe hangs deterministically under Darling (rc 124) and exits 0
+  natively. Fix A (darling-xnu `promote/f4-r9` `1e8ecd02`): `sigpending` applies
+  `thread_pending_only` to every thread like XNU `uu_siglist`, with a host fixture
+  (`darling/tests/sigpending-host.c`). Hosted with the fork override: `lib_integration_storm`
+  30/30 both runners (baseline control 4/60 stalls), `lib_integration_full` 24.04 9/10 clean /
+  26.04 4/10 clean (baseline 6/10 and 2/10), `lib_live_handles`/`lib_net_job`/
+  `lib_pipeline_resume`/`lib_integration_term`/`pending_probe`/`top_scalar_load`/`top_rotating_load`
+  10/10 both. Residual: seed-15 cleanup-order (~1/10, also on baseline), `live_handles leaked`
+  and the `pipeline_job` `wait4(-pgid)` hang are separate pre-existing classes. PR #120 and this
+  ninth promotion.
+- **F4-51 — `xshi_parity` catchup sigterm/sighup**: an upstream `xsh` interactive handler/
+  evaluator race in the frozen `df05e890` pin (the evaluator can re-enter the prompt after the
+  handler restored the terminal and before `_exit`): 24.04 container 8/10 isolated and 376/1 in
+  2/4 full runs; native 35/35; editor flake 10/10 isolated. A validated upstream fix proposal
+  (`TERMINATING` `AtomicBool` checked in `RawMode::enable()`) is in
+  `F4-51-parity-catchup-flake.md` §2 and was filed upstream as XSH-781. Probe
+  `lib_parity_catchup_sigterm` added. PR #118.
+
+## Ninth development pin (runtime-dev-c6606824)
+
+[Clean ARM64 build 53116424694](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53116424694)
+used workflow `e1fecf671c2a95a6e712906520e46de1d676bcdf` and Darling
+`c6606824b4a9e3a71f634e32f1a4edae47c3e7c2` (parent `aa590ee8` eighth pin). It pins
+`darling-xnu` `promote/f4-r9` `1e8ecd0271eb956d6e61243faf2f254c11414c2d` (F4-50 Fix A: `sigpending`
+reports only the calling thread's own pending set on every thread, main included, matching XNU
+`uu_siglist`, with the `sigpending-host.c` fixture) on `e297c1d5`, and `darlingserver`
+`8a81d779f164d0c577eeadf609bdb08d25e07231` (unchanged). Darling fork master was fast-forwarded
+`aa590ee8` → `c6606824` (promote/f4-r9). Both runners passed the three reproducers
+(`spawn_cloexec_chdir`, `fd_isolation`, `waitid_status`) in
+[run 53116462397](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53116462397).
+
+The candidate matrix
+[run 53116439381](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53116439381)
+on main `e1fecf6` with `fork_runtime_run_id=53107178521`, `fork_runtime_sha=c6606824…`
+(the incremental artifact: the launcher `darling --version` probe reports the baseline's
+`aa590ee8`) failed both aggregate gates at **98/100 on each runner** — the first matrix at 98.
+Both runners: 3 pass_cross, 55 pass_native, 14 pass_host, 25 pass_suite, 3 pass_release, 4
+incorrect. Non-pass (both runners): `usr.suite.hook_release.v1` (58/59, owner policy) and
+`xsh.suite.crate.xsh.v1` 3777/1/17 (`an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`,
+F4-47 B known host name-length divergence). `xsh.suite.scripts.stdlib.v1` pass 1428/0/231,
+`xsh.suite.scripts.top.v1` pass 5233/0/58, `xsh.suite.rust.xshi_parity.v1` pass 377/0,
+`xsh.suite.rust.integration.v1` pass 358/0/2, all on both runners; no F4-14 flakes in this run.
+
+The [development release](https://github.com/laputa-systems/darling/releases/tag/runtime-dev-c6606824)
+pairs both binaries (`darling-macho.tar.xz` 171,441,624 B sha256
+`7bb72ec4e467191dd64a4e7dd07abb4338a8e55dc9ce303c59f3097e6c2136e1`;
+`darling-host-arm64.tar.xz` 5,368,564 B sha256
+`60396cd95b463cae2fcd81737e3eed0aa1af38176dedab7a0e1c446e5c035da9`) with the source snapshot
+(`darling-source-c6606824.tar.gz`, 24,320,808 B, sha256 `7353b3b6…`) and notices bundle
+(`darling-license-notices-c6606824.tar.xz`, 67,892 B, sha256 `bba6a959…`). Manifest pin moved to
+`c6606824` (toolchain run 53116424694; `runtime_digest`
+`sha256:3d43a0811508dad0951da06613ef48431488cb17324215b6cf61da2116df44b3`, `manifest_digest`
+`sha256:b85e61ddf89927f8f9d5d1a335b3162974d8d9a4e09b27dc1a4f52a403fe6e94`), `action.yml`,
+`launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs.
+`runtime-dev-aa590ee8` superseded. Default-action end-to-end matrix follows.
