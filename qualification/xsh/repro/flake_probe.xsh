@@ -445,7 +445,21 @@ proc run_libtest(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Unit,
       guest_argv += [arg]
     }
     let cmd = loader_cmd(ctx, case_dir, timeout, guest_argv)
-    let res = invoke_loader(cmd, case_dir)?
+    let res = if ctx.load_sample {
+      let samples = fp"{probe_dir}/attempt-{index}-proc-samples.txt"
+      let sampler_argv: List[Str] = [
+        ctx.sampler.display(),
+        samples.display(),
+        "250",
+        f"{timeout + 10}",
+      ]
+      let handle = spawn run @sampler_argv ?
+      let got = invoke_loader(cmd, case_dir)?
+      let _ = handle.cancel(signal: "TERM", kill_after: 1s)
+      got
+    } else {
+      invoke_loader(cmd, case_dir)?
+    }
     let rows = parse_libtest(res.stdout, spec.target)
     let failed = failed_rows(rows)
     write_attempt_files(probe_dir, f"attempt-{index}", res.stdout, res.stderr)?
