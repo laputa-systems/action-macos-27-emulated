@@ -919,6 +919,37 @@ fail expected (remaining gaps); **passed 97 of 100 on 24.04 and 96 of 100 on 26.
   Without these flakes the matrix is 98/100 on both runners (only `hook_release` and crate.xsh B).
   Host-provisioning alongside: `usr.suite.sync_fresh_home.v1`.
 
+### Default-action end-to-end matrix on the switched default (`runtime-dev-c6606824`, run 53124244748)
+
+`f4-qualify.yml` run **53124244748** at main `7dd6555d4436ce2cc3ddcfbd8b6532b14a804e0d`
+(profile `cli`, no `fork_runtime_*` inputs — the `./` composite action installed the default
+release runtime; 2027-01-01T10:14Z → 11:21Z): both runners, 13 shards, baseline sweeps pass both
+runners. 104 cases per runner: both = 3 pass_cross, 55 pass_native, 14 pass_host, 24 pass_suite,
+5 incorrect, 3 pass_release. Aggregate gate: fail expected (remaining gaps); **passed 97 of 100
+on both runners** (98 without the F4-14 integration flakes below).
+
+- Launcher receipts (release shards): `backend_sha` `c6606824b4a9e3a71f634e32f1a4edae47c3e7c2`,
+  `runtime_digest` = `runtime_definition_digest`
+  `sha256:3d43a0811508dad0951da06613ef48431488cb17324215b6cf61da2116df44b3`, `receipt_status`
+  `built_runtime`, `action_sha` `7dd6555d4436…`, `fallback_count` 0, archives
+  `https://github.com/laputa-systems/darling/releases/download/runtime-dev-c6606824/darling-macho.tar.xz`
+  (sha256 `7bb72ec4…`) and `…/darling-host-arm64.tar.xz` (sha256 `60396cd9…`) — the default switch
+  works end to end. Gate computed with the evaluator at `7dd6555` (compat `3c9938e3…`).
+- Fixed vs the bd7cea8 default matrix (53096012659, 97/96): `xsh.suite.rust.integration.v1` had
+  no signal_storm/sigterm failures in the candidate re-gate 53116439381 (pass 358/0/2 both) and
+  in this run the only non-pass cases are the two known items plus F4-14 load flakes:
+  `xsh.suite.rust.integration.v1` 356/2/2 on 24.04
+  (`integration::runtime::process::sigterm_cancels_live_spawned_process_handles` and
+  `integration::runtime::signal_storm::signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`)
+  and 357/1/2 on 26.04 (`sigterm_cancels_live_spawned_process_handles`) — the documented F4-14
+  load/timing flake IDs, both seen before separate from the F4-50 sigpending fix (which removed
+  the isolated storm stalls: `lib_integration_storm` 30/30 with the fork override).
+- Other suites on both runners: `xsh.suite.scripts.stdlib.v1` pass 1428/0/231, `xsh.suite.scripts.top.v1`
+  pass 5233/0/58, `xsh.suite.rust.xshi_parity.v1` pass 377/0, `xsh.suite.crate.xsh.v1` 3777/1/17
+  (only `an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`, F4-47 B known host
+  name-length divergence), `usr.suite.hook_release.v1` (58/59, owner policy). Host-provisioning
+  alongside: `usr.suite.sync_fresh_home.v1`.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
