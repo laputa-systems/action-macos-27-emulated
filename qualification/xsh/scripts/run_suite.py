@@ -189,6 +189,10 @@ GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1"
 # xshi_parity reaches it through the guest /usr/bin/git the guest shim installs
 # (the PTY parity harness starts shells with PATH=/usr/bin:/bin:/usr/sbin:/sbin).
 GUEST_GIT_CASES = ("xsh.suite.rust.xshi_parity.v1", "xsh.suite.scripts.stdlib.v1")
+# crate.xsh's runtime::process test spawns the absolute /usr/bin/python3, which
+# the guest image does not ship; the guest shim installs a wrapper over the
+# pinned Darwin CPython tree when it is staged under <tools>/python (F4-46).
+GUEST_PYTHON_CASES = ("xsh.suite.crate.xsh.v1",)
 # stdlib's fs_durability.xsh compiles a Darwin interposer dylib with the guest
 # `cc`; the guest image ships only Darwin's xcrun shims (no CLT or compiler),
 # so the runner stages a cc wrapper over its pinned Zig cross-compiler.
@@ -278,6 +282,9 @@ def suite_environment(case_id, args):
         if not os.path.isdir(bin_dir):
             raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
         bin_dirs = [bin_dir]
+    elif case_id in GUEST_PYTHON_CASES:
+        stage_guest_python(tools)
+        return env
     elif case_id in GUEST_GIT_CASES:
         git_dir = stage_guest_git(tools)
         if case_id != "xsh.suite.scripts.stdlib.v1":
@@ -475,6 +482,13 @@ def stage_guest_cc(tools, repo, zig=None):
     return bin_dir
 
 
+def stage_guest_python(tools):
+    _fetch_guest_tree(tools, "python", GUEST_TOOLS_PYTHON_URL, GUEST_TOOLS_PYTHON_SHA, 1)
+    if not os.access(os.path.join(tools, "python", "bin", "python3.15"), os.X_OK):
+        raise SystemExit("guest tools: python tree has no bin/python3.15")
+    return os.path.join(tools, "python", "bin")
+
+
 def stage_guest_git(tools):
     _fetch_guest_tree(tools, "git", GUEST_TOOLS_GIT_URL, GUEST_TOOLS_GIT_SHA, 0)
     bin_dir = os.path.join(tools, "git", "bin")
@@ -501,9 +515,7 @@ def stage_guest_tools(tools_root, repo):
             and os.access(os.path.join(darwin_cargo, "rustc"), os.X_OK)):
         subprocess.run(["sh", os.path.join(repo, "qualification", "usr", "fetch-darwin-cargo.sh"), darwin_cargo],
                        check=True, stdout=subprocess.DEVNULL)
-    _fetch_guest_tree(tools, "python", GUEST_TOOLS_PYTHON_URL, GUEST_TOOLS_PYTHON_SHA, 1)
-    if not os.access(os.path.join(tools, "python", "bin", "python3.15"), os.X_OK):
-        raise SystemExit("guest tools: python tree has no bin/python3.15")
+    stage_guest_python(tools)
     stage_guest_git(tools)
     guest = GUEST_VISIBLE_HOST_ROOT + tools_root
     cargo_home = os.path.abspath(os.environ.get("CARGO_HOME") or os.path.join(os.path.expanduser("~"), ".cargo"))
@@ -844,6 +856,7 @@ def main():
     parser.add_argument("--zig", default="")
     parser.add_argument("--repo-root", default="")
     parser.add_argument("--stage-guest-tools", action="store_true", help="stage the pinned Darwin guest tools under <source>/../tools and exit")
+    parser.add_argument("--stage-guest-python", action="store_true", help="stage only the pinned Darwin python tree under <source>/../tools/python and exit")
     parser.add_argument("--guest-tools-smoke", action="store_true", help="run the guest tools smoke diagnostic (F4-15) and exit")
     parser.add_argument("--extra-args", default=os.environ.get("XSH_SUITE_EXTRA_ARGS", ""))
     args = parser.parse_args()
@@ -851,6 +864,9 @@ def main():
     tools_root = os.path.dirname(os.path.abspath(args.source)) if args.source else "/tmp/f4-01"
     if args.stage_guest_tools:
         stage_guest_tools(tools_root, repo)
+        return
+    if args.stage_guest_python:
+        print("staged guest python in {}".format(stage_guest_python(os.path.join(tools_root, "tools"))))
         return
     if args.guest_tools_smoke:
         raise SystemExit(guest_tools_smoke(args.runtime_root, tools_root, repo, args.zig or None))
