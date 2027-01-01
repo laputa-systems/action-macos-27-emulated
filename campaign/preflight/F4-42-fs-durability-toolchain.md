@@ -131,12 +131,14 @@ tests/xsh/stdlib/fs_control.xsh tests/xsh/stdlib/fs_root_methods.xsh"`, result
 same platform-conditional skips in `fs_root_methods.xsh` (setgid privilege, `syncfs` on non-Linux)
 and `fs_root_write_atomic.xsh` (bind-mount). No failure and no regression.
 
-Hosted verification on the GitHub runner: `f4-xsh-debug.yml` run **53067868994** at branch
-`lane/f4-42-fs-durability` with `cases=xsh.suite.scripts.stdlib.v1` and
+Hosted verification on the GitHub runner: `f4-xsh-debug.yml` run
+[53067868994](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53067868994) at
+branch `lane/f4-42-fs-durability` (`ubuntu-26.04-arm`) with `cases=xsh.suite.scripts.stdlib.v1` and
 `extra_args="--exact-id tests/xsh/stdlib/fs_durability.xsh::test_fs_durability_reaches_the_requested_macos_fcntl"`
-(same `run_suite.py` path via `candidate_run.sh`; the runner's `setup_cross.sh` places zig
-0.17.1 on `PATH`, so `stage_guest_cc` uses it). Earlier hosted dispatch 53065671340 was on the
-pre-fix commit and was cancelled. (PENDING hosted outcome — update when run completes.)
+(same `run_suite.py` path via `candidate_run.sh`; the runner's `setup_cross.sh` places zig 0.17.1 on
+`PATH`, so `stage_guest_cc` uses it): job step `Run selected XSH cases` **success**, result JSON
+`counts: passed 1 / failed 0 / skipped 0` (exact-id selected 1), `run scripts rc 0 timed_out False`
+(duration 34.9 s). Earlier hosted dispatch 53065671340 (pre-fix wrapper) was cancelled.
 
 ## 6. Re-gate inputs
 
