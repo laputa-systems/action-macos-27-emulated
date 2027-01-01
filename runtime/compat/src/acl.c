@@ -12,6 +12,8 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include "compat_once.h"
+
 /* Darling's libc carries the ACL codecs, but the extended chmod/stat
    syscalls behind filesec carry no ACL data and __chmod_extended rejects the
    KAUTH_UID_NONE/KAUTH_GID_NONE sentinel pair with EPERM. Store the kernel
@@ -44,25 +46,39 @@ static fgetxattr_fn compat_real_fgetxattr;
 static fsetxattr_fn compat_real_fsetxattr;
 static fremovexattr_fn compat_real_fremovexattr;
 
+static struct compat_once compat_acl_once = COMPAT_ONCE_INIT;
+
 static int compat_acl_resolve(void) {
-    if (compat_acl_size != NULL)
+    if (compat_once_ready(&compat_acl_once))
         return 0;
-    compat_acl_size = (acl_size_fn)dlsym(RTLD_NEXT, "acl_size");
-    compat_acl_copy_ext_native = (acl_copy_ext_native_fn)dlsym(RTLD_NEXT, "acl_copy_ext_native");
-    compat_acl_copy_int_native = (acl_copy_int_native_fn)dlsym(RTLD_NEXT, "acl_copy_int_native");
-    compat_real_getxattr = (getxattr_fn)dlsym(RTLD_NEXT, "getxattr");
-    compat_real_setxattr = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
-    compat_real_removexattr = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
-    compat_real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
-    compat_real_fsetxattr = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
-    compat_real_fremovexattr = (fremovexattr_fn)dlsym(RTLD_NEXT, "fremovexattr");
-    if (compat_acl_size == NULL || compat_acl_copy_ext_native == NULL ||
-        compat_acl_copy_int_native == NULL || compat_real_getxattr == NULL ||
-        compat_real_setxattr == NULL || compat_real_removexattr == NULL ||
-        compat_real_fgetxattr == NULL || compat_real_fsetxattr == NULL ||
-        compat_real_fremovexattr == NULL) {
+    acl_size_fn acl_size_symbol = (acl_size_fn)dlsym(RTLD_NEXT, "acl_size");
+    acl_copy_ext_native_fn copy_ext_symbol =
+        (acl_copy_ext_native_fn)dlsym(RTLD_NEXT, "acl_copy_ext_native");
+    acl_copy_int_native_fn copy_int_symbol =
+        (acl_copy_int_native_fn)dlsym(RTLD_NEXT, "acl_copy_int_native");
+    getxattr_fn getxattr_symbol = (getxattr_fn)dlsym(RTLD_NEXT, "getxattr");
+    setxattr_fn setxattr_symbol = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
+    removexattr_fn removexattr_symbol = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
+    fgetxattr_fn fgetxattr_symbol = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+    fsetxattr_fn fsetxattr_symbol = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
+    fremovexattr_fn fremovexattr_symbol = (fremovexattr_fn)dlsym(RTLD_NEXT, "fremovexattr");
+    if (acl_size_symbol == NULL || copy_ext_symbol == NULL || copy_int_symbol == NULL ||
+        getxattr_symbol == NULL || setxattr_symbol == NULL || removexattr_symbol == NULL ||
+        fgetxattr_symbol == NULL || fsetxattr_symbol == NULL || fremovexattr_symbol == NULL) {
         errno = ENOSYS;
         return -1;
+    }
+    if (compat_once_begin(&compat_acl_once)) {
+        compat_acl_size = acl_size_symbol;
+        compat_acl_copy_ext_native = copy_ext_symbol;
+        compat_acl_copy_int_native = copy_int_symbol;
+        compat_real_getxattr = getxattr_symbol;
+        compat_real_setxattr = setxattr_symbol;
+        compat_real_removexattr = removexattr_symbol;
+        compat_real_fgetxattr = fgetxattr_symbol;
+        compat_real_fsetxattr = fsetxattr_symbol;
+        compat_real_fremovexattr = fremovexattr_symbol;
+        compat_once_publish(&compat_acl_once);
     }
     return 0;
 }

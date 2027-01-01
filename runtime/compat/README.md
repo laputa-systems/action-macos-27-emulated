@@ -40,6 +40,13 @@ namespace, so it also intercepts library calls inside the guest; protections and
 enforced at 16 KiB granularity only for mappings created through this layer (Darling-internal
 mappings made before the layer loads keep host 4 KiB semantics). No Apple content is used.
 
+`src/compat_once.h` (F4-48) is the shared publication guard for every multi-symbol lazy
+`dlsym` table (`fsmeta.c`, `exfat.c`, `xattrfds.c`, `acl.c`, `clone.c`, `locale.c`, `xsh.c`): one
+thread resolves the whole table and publishes it with a release store; other threads wait for
+ready (a fork child takes an in-progress state over). Using a table pointer as the resolved
+sentinel let a concurrent thread call a not-yet-resolved NULL entry (the `xsh-root` `journal`
+SIGSEGV); new lazy tables must use `compat_once` the same way.
+
 `binary.sha256` records the committed dylib digest written by `build.sh`. Workers edit
 `src/*.c` in their own scope and rebuild with `sh runtime/compat/build.sh`; the coordinator owns
 `bin/libdarwin27compat.dylib`, `binary.sha256` and the loader wiring.

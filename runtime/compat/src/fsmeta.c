@@ -13,6 +13,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "compat_once.h"
 #include "linuxsys.h"
 
 /* Two Darwin metadata behaviors Darling does not emulate on a Linux host:
@@ -68,31 +69,51 @@ static setxattr_fn real_setxattr;
 static removexattr_fn real_removexattr;
 static readlink_fn real_readlink;
 
+static struct compat_once compat_meta_once = COMPAT_ONCE_INIT;
+
 static int compat_meta_resolve(void) {
-    if (real_stat != NULL)
+    if (compat_once_ready(&compat_meta_once))
         return 0;
-    real_stat = (stat_fn)dlsym(RTLD_NEXT, "stat");
-    real_lstat = (lstat_fn)dlsym(RTLD_NEXT, "lstat");
-    real_fstat = (fstat_fn)dlsym(RTLD_NEXT, "fstat");
-    real_fstatat = (fstatat_fn)dlsym(RTLD_NEXT, "fstatat");
-    real_futimens = (futimens_fn)dlsym(RTLD_NEXT, "futimens");
-    real_utimensat = (utimensat_fn)dlsym(RTLD_NEXT, "utimensat");
-    real_fsetattrlist = (fsetattrlist_fn)dlsym(RTLD_NEXT, "fsetattrlist");
-    real_lchflags = (lchflags_fn)dlsym(RTLD_NEXT, "lchflags");
-    real_fchflags = (fchflags_fn)dlsym(RTLD_NEXT, "fchflags");
-    real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
-    real_fsetxattr = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
-    real_getxattr = (getxattr_fn)dlsym(RTLD_NEXT, "getxattr");
-    real_setxattr = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
-    real_removexattr = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
-    real_readlink = (readlink_fn)dlsym(RTLD_NEXT, "readlink");
-    if (real_stat == NULL || real_lstat == NULL || real_fstat == NULL || real_fstatat == NULL ||
-        real_futimens == NULL || real_utimensat == NULL || real_fsetattrlist == NULL ||
-        real_lchflags == NULL || real_fchflags == NULL || real_fgetxattr == NULL ||
-        real_fsetxattr == NULL || real_getxattr == NULL || real_setxattr == NULL ||
-        real_removexattr == NULL || real_readlink == NULL) {
+    stat_fn stat_symbol = (stat_fn)dlsym(RTLD_NEXT, "stat");
+    lstat_fn lstat_symbol = (lstat_fn)dlsym(RTLD_NEXT, "lstat");
+    fstat_fn fstat_symbol = (fstat_fn)dlsym(RTLD_NEXT, "fstat");
+    fstatat_fn fstatat_symbol = (fstatat_fn)dlsym(RTLD_NEXT, "fstatat");
+    futimens_fn futimens_symbol = (futimens_fn)dlsym(RTLD_NEXT, "futimens");
+    utimensat_fn utimensat_symbol = (utimensat_fn)dlsym(RTLD_NEXT, "utimensat");
+    fsetattrlist_fn fsetattrlist_symbol = (fsetattrlist_fn)dlsym(RTLD_NEXT, "fsetattrlist");
+    lchflags_fn lchflags_symbol = (lchflags_fn)dlsym(RTLD_NEXT, "lchflags");
+    fchflags_fn fchflags_symbol = (fchflags_fn)dlsym(RTLD_NEXT, "fchflags");
+    fgetxattr_fn fgetxattr_symbol = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+    fsetxattr_fn fsetxattr_symbol = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
+    getxattr_fn getxattr_symbol = (getxattr_fn)dlsym(RTLD_NEXT, "getxattr");
+    setxattr_fn setxattr_symbol = (setxattr_fn)dlsym(RTLD_NEXT, "setxattr");
+    removexattr_fn removexattr_symbol = (removexattr_fn)dlsym(RTLD_NEXT, "removexattr");
+    readlink_fn readlink_symbol = (readlink_fn)dlsym(RTLD_NEXT, "readlink");
+    if (stat_symbol == NULL || lstat_symbol == NULL || fstat_symbol == NULL ||
+        fstatat_symbol == NULL || futimens_symbol == NULL || utimensat_symbol == NULL ||
+        fsetattrlist_symbol == NULL || lchflags_symbol == NULL || fchflags_symbol == NULL ||
+        fgetxattr_symbol == NULL || fsetxattr_symbol == NULL || getxattr_symbol == NULL ||
+        setxattr_symbol == NULL || removexattr_symbol == NULL || readlink_symbol == NULL) {
         errno = ENOSYS;
         return -1;
+    }
+    if (compat_once_begin(&compat_meta_once)) {
+        real_stat = stat_symbol;
+        real_lstat = lstat_symbol;
+        real_fstat = fstat_symbol;
+        real_fstatat = fstatat_symbol;
+        real_futimens = futimens_symbol;
+        real_utimensat = utimensat_symbol;
+        real_fsetattrlist = fsetattrlist_symbol;
+        real_lchflags = lchflags_symbol;
+        real_fchflags = fchflags_symbol;
+        real_fgetxattr = fgetxattr_symbol;
+        real_fsetxattr = fsetxattr_symbol;
+        real_getxattr = getxattr_symbol;
+        real_setxattr = setxattr_symbol;
+        real_removexattr = removexattr_symbol;
+        real_readlink = readlink_symbol;
+        compat_once_publish(&compat_meta_once);
     }
     return 0;
 }
