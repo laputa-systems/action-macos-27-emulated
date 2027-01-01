@@ -10,6 +10,7 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
+#include "compat_once.h"
 #include "linuxsys.h"
 
 extern void compat_pty_note_open(const char *path);
@@ -25,17 +26,30 @@ extern int compat_fsname_check_create(const char *path, int strip_trailing_slash
 typedef int (*compat_openat_fn)(int, const char *, int, ...);
 typedef ssize_t (*compat_fgetxattr_fn)(int, const char *, void *, size_t, uint32_t, int);
 
-static int compat_open_resource_fork(int dirfd, const char *prefix) {
-    static compat_openat_fn real_openat_for_rsrc;
-    static compat_fgetxattr_fn real_fgetxattr_for_rsrc;
-    if (real_openat_for_rsrc == NULL) {
-        real_openat_for_rsrc = (compat_openat_fn)dlsym(RTLD_NEXT, "openat");
-        real_fgetxattr_for_rsrc = (compat_fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
-        if (real_openat_for_rsrc == NULL || real_fgetxattr_for_rsrc == NULL) {
-            errno = ENOSYS;
-            return -1;
-        }
+static compat_openat_fn real_openat_for_rsrc;
+static compat_fgetxattr_fn real_fgetxattr_for_rsrc;
+static struct compat_once compat_rsrc_once = COMPAT_ONCE_INIT;
+
+static int compat_resource_fork_symbols(void) {
+    if (compat_once_ready(&compat_rsrc_once))
+        return 0;
+    compat_openat_fn openat_symbol = (compat_openat_fn)dlsym(RTLD_NEXT, "openat");
+    compat_fgetxattr_fn fgetxattr_symbol = (compat_fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+    if (openat_symbol == NULL || fgetxattr_symbol == NULL) {
+        errno = ENOSYS;
+        return -1;
     }
+    if (compat_once_begin(&compat_rsrc_once)) {
+        real_openat_for_rsrc = openat_symbol;
+        real_fgetxattr_for_rsrc = fgetxattr_symbol;
+        compat_once_publish(&compat_rsrc_once);
+    }
+    return 0;
+}
+
+static int compat_open_resource_fork(int dirfd, const char *prefix) {
+    if (compat_resource_fork_symbols() != 0)
+        return -1;
     int source = real_openat_for_rsrc(dirfd, prefix, O_RDONLY | O_CLOEXEC, 0);
     if (source < 0)
         return -1;

@@ -5,6 +5,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "compat_once.h"
+
 /* Darwin's /usr/bin/locale -a lists C.UTF-8, whose locale directory in the
    Darling image only carries LC_CTYPE while Darling's Apple locale tool
    requires every category entry before it reports a directory. Present the
@@ -47,15 +49,23 @@ static void compat_locale_acquire(void) {
 
 static void compat_locale_release(void) { __atomic_store_n(&compat_locale_lock, 0, __ATOMIC_RELEASE); }
 
+static struct compat_once compat_locale_once = COMPAT_ONCE_INIT;
+
 static int compat_locale_resolve(void) {
-    if (real_opendir != NULL)
+    if (compat_once_ready(&compat_locale_once))
         return 0;
-    real_opendir = (opendir_fn)dlsym(RTLD_NEXT, "opendir");
-    real_readdir = (readdir_fn)dlsym(RTLD_NEXT, "readdir");
-    real_closedir = (closedir_fn)dlsym(RTLD_NEXT, "closedir");
-    if (real_opendir == NULL || real_readdir == NULL || real_closedir == NULL) {
+    opendir_fn opendir_symbol = (opendir_fn)dlsym(RTLD_NEXT, "opendir");
+    readdir_fn readdir_symbol = (readdir_fn)dlsym(RTLD_NEXT, "readdir");
+    closedir_fn closedir_symbol = (closedir_fn)dlsym(RTLD_NEXT, "closedir");
+    if (opendir_symbol == NULL || readdir_symbol == NULL || closedir_symbol == NULL) {
         errno = ENOSYS;
         return -1;
+    }
+    if (compat_once_begin(&compat_locale_once)) {
+        real_opendir = opendir_symbol;
+        real_readdir = readdir_symbol;
+        real_closedir = closedir_symbol;
+        compat_once_publish(&compat_locale_once);
     }
     return 0;
 }

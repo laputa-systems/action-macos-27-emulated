@@ -16,6 +16,7 @@
    faithful fallback: copy data, then copy the resource fork chunks, so a
    clone keeps the metadata the caller captures and reapplies. */
 
+#include "compat_once.h"
 #include "linuxsys.h"
 
 #define COMPAT_RESOURCE_FORK "com.apple.ResourceFork"
@@ -72,22 +73,35 @@ static enum compat_clone_fs compat_clone_parse_fs(const char *name) {
     return strcmp(lower, "apfs") == 0 ? COMPAT_CLONE_FS_APFS : COMPAT_CLONE_FS_OTHER;
 }
 
+static struct compat_once compat_clone_once = COMPAT_ONCE_INIT;
+
 static int compat_clone_resolve(void) {
-    if (real_fclonefileat != NULL)
+    if (compat_once_ready(&compat_clone_once))
         return 0;
-    real_fclonefileat = (fclonefileat_fn)dlsym(RTLD_NEXT, "fclonefileat");
-    real_clonefileat = (clonefileat_fn)dlsym(RTLD_NEXT, "clonefileat");
-    real_unlinkat = (unlinkat_fn)dlsym(RTLD_NEXT, "unlinkat");
-    real_fgetxattr = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
-    real_fsetxattr = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
-    real_pread = (pread_fn)dlsym(RTLD_NEXT, "pread");
-    real_ftruncate = (ftruncate_fn)dlsym(RTLD_NEXT, "ftruncate");
-    real_openat = (openat_fn)dlsym(RTLD_NEXT, "openat");
-    if (real_fclonefileat == NULL || real_clonefileat == NULL ||
-        real_unlinkat == NULL || real_fgetxattr == NULL || real_fsetxattr == NULL ||
-        real_pread == NULL || real_ftruncate == NULL || real_openat == NULL) {
+    fclonefileat_fn fclonefileat_symbol = (fclonefileat_fn)dlsym(RTLD_NEXT, "fclonefileat");
+    clonefileat_fn clonefileat_symbol = (clonefileat_fn)dlsym(RTLD_NEXT, "clonefileat");
+    unlinkat_fn unlinkat_symbol = (unlinkat_fn)dlsym(RTLD_NEXT, "unlinkat");
+    fgetxattr_fn fgetxattr_symbol = (fgetxattr_fn)dlsym(RTLD_NEXT, "fgetxattr");
+    fsetxattr_fn fsetxattr_symbol = (fsetxattr_fn)dlsym(RTLD_NEXT, "fsetxattr");
+    pread_fn pread_symbol = (pread_fn)dlsym(RTLD_NEXT, "pread");
+    ftruncate_fn ftruncate_symbol = (ftruncate_fn)dlsym(RTLD_NEXT, "ftruncate");
+    openat_fn openat_symbol = (openat_fn)dlsym(RTLD_NEXT, "openat");
+    if (fclonefileat_symbol == NULL || clonefileat_symbol == NULL ||
+        unlinkat_symbol == NULL || fgetxattr_symbol == NULL || fsetxattr_symbol == NULL ||
+        pread_symbol == NULL || ftruncate_symbol == NULL || openat_symbol == NULL) {
         errno = ENOSYS;
         return -1;
+    }
+    if (compat_once_begin(&compat_clone_once)) {
+        real_fclonefileat = fclonefileat_symbol;
+        real_clonefileat = clonefileat_symbol;
+        real_unlinkat = unlinkat_symbol;
+        real_fgetxattr = fgetxattr_symbol;
+        real_fsetxattr = fsetxattr_symbol;
+        real_pread = pread_symbol;
+        real_ftruncate = ftruncate_symbol;
+        real_openat = openat_symbol;
+        compat_once_publish(&compat_clone_once);
     }
     return 0;
 }
