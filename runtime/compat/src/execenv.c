@@ -211,16 +211,48 @@ struct compat_environment {
 };
 
 
+struct compat_signal_guard {
+    sigset_t previous;
+    int active;
+};
+
+static void compat_mask_to_set(uint64_t mask, sigset_t *set) {
+    sigemptyset(set);
+    for (int signo = 1; signo < 64; signo++) {
+        if ((mask & (1ULL << (unsigned)signo)) != 0)
+            sigaddset(set, signo);
+    }
+}
+
 /* Darwin exec keeps ignored dispositions and the signal mask, and the compat
    layer is injected through DYLD_INSERT_LIBRARIES. Darling derives both the
    dispositions and the environment of a replacement image from its own spawn
    path: a fresh environment loses the injected dylib (the child then hangs in
    Directory Services startup without the launchd shim) and inherited SIG_IGN
    entries do not survive. Carry both across in marker variables that the
-   compat constructor replays before the new program runs. */
+   compat constructor replays before the new program runs. Until that replay
+   the new image still has the default disposition, so ignored signals that
+   the caller did not already block are blocked across the exec (the mask
+   survives exec); the replayed mask then unblocks them. */
+static void compat_guard_ignored_signals(uint64_t guard_mask, struct compat_signal_guard *guard) {
+    guard->active = 0;
+    if (guard_mask == 0)
+        return;
+    sigset_t set;
+    compat_mask_to_set(guard_mask, &set);
+    if (pthread_sigmask(SIG_BLOCK, &set, &guard->previous) == 0)
+        guard->active = 1;
+}
+
+static void compat_restore_signal_mask(const struct compat_signal_guard *guard, int saved_errno) {
+    if (guard->active)
+        (void)pthread_sigmask(SIG_SETMASK, &guard->previous, NULL);
+    errno = saved_errno;
+}
+
 static char *const *compat_build_environment(char *const envp[], struct compat_environment *buffer,
                                              uint64_t ignored_mask, uint64_t blocked_mask,
-                                             int inject_library, int sync_fd) {
+                                             int inject_library, int sync_fd, int force_mask_env) {
     if (envp == NULL)
         return NULL;
     int count = 0;
@@ -255,7 +287,7 @@ static char *const *compat_build_environment(char *const envp[], struct compat_e
         buffer->items[out++] = buffer->entries[buffer->used++];
         changed = 1;
     }
-    if (blocked_mask != 0) {
+    if (blocked_mask != 0 || force_mask_env) {
         snprintf(buffer->entries[buffer->used], COMPAT_ENV_ENTRY_SIZE, "%s=%llx",
                  COMPAT_MASK_ENV, (unsigned long long)blocked_mask);
         buffer->items[out++] = buffer->entries[buffer->used++];
@@ -332,25 +364,46 @@ static int compat_exec_path(const char *path, char *const argv[], char *const en
 int execve(const char *path, char *const argv[], char *const envp[]) {
     if (compat_exfat_is_volume_tool(path))
         compat_exec_volume_tool(argv);
+    uint64_t ignored = compat_ignored_dispositions();
+    uint64_t blocked = compat_blocked_mask();
+    uint64_t guard = ignored & ~blocked;
     struct compat_environment buffer;
-    char *const *environment = compat_build_environment(envp, &buffer, compat_ignored_dispositions(),
-                                                        compat_blocked_mask(), 1, -1);
-    return compat_exec_path(path, argv, environment);
+    char *const *environment = compat_build_environment(envp, &buffer, ignored, blocked, 1, -1,
+                                                        guard != 0);
+    struct compat_signal_guard signal_guard;
+    int replayable = environment != envp && environment != NULL &&
+                     compat_library_path[0] != '\0' && compat_environment_loads_compat(environment);
+    compat_guard_ignored_signals(replayable ? guard : 0, &signal_guard);
+    int result = compat_exec_path(path, argv, environment);
+    compat_restore_signal_mask(&signal_guard, errno);
+    return result;
 }
 
 int execv(const char *path, char *const argv[]) {
     if (compat_exfat_is_volume_tool(path))
         compat_exec_volume_tool(argv);
+    uint64_t ignored = compat_ignored_dispositions();
+    uint64_t blocked = compat_blocked_mask();
+    uint64_t guard = ignored & ~blocked;
     struct compat_environment buffer;
-    char *const *environment = compat_build_environment((char *const *)environ, &buffer,
-                                                        compat_ignored_dispositions(),
-                                                        compat_blocked_mask(), 1, -1);
+    char *const *environment = compat_build_environment((char *const *)environ, &buffer, ignored,
+                                                        blocked, 1, -1, guard != 0);
+    struct compat_signal_guard signal_guard;
+    int replayable = environment != (char *const *)environ && compat_library_path[0] != '\0' &&
+                     compat_environment_loads_compat(environment);
+    compat_guard_ignored_signals(replayable ? guard : 0, &signal_guard);
+    int result;
     if (environment == (char *const *)environ) {
         compat_execv_fn real = compat_real_execv();
-        if (real != NULL)
-            return real(path, argv);
+        if (real != NULL) {
+            result = real(path, argv);
+            compat_restore_signal_mask(&signal_guard, errno);
+            return result;
+        }
     }
-    return compat_exec_path(path, argv, environment);
+    result = compat_exec_path(path, argv, environment);
+    compat_restore_signal_mask(&signal_guard, errno);
+    return result;
 }
 
 static int compat_colon_exec(const char *file, char *const argv[], char *const envp[]) {
@@ -390,16 +443,28 @@ static int compat_colon_exec(const char *file, char *const argv[], char *const e
 int execvp(const char *file, char *const argv[]) {
     if (compat_exfat_is_volume_tool(file))
         compat_exec_volume_tool(argv);
+    uint64_t ignored = compat_ignored_dispositions();
+    uint64_t blocked = compat_blocked_mask();
+    uint64_t guard = ignored & ~blocked;
     struct compat_environment buffer;
-    char *const *environment = compat_build_environment((char *const *)environ, &buffer,
-                                                        compat_ignored_dispositions(),
-                                                        compat_blocked_mask(), 1, -1);
+    char *const *environment = compat_build_environment((char *const *)environ, &buffer, ignored,
+                                                        blocked, 1, -1, guard != 0);
+    struct compat_signal_guard signal_guard;
+    int replayable = environment != (char *const *)environ && compat_library_path[0] != '\0' &&
+                     compat_environment_loads_compat(environment);
+    compat_guard_ignored_signals(replayable ? guard : 0, &signal_guard);
+    int result;
     if (environment == (char *const *)environ) {
         compat_execvp_fn real = compat_real_execvp();
-        if (real != NULL)
-            return real(file, argv);
+        if (real != NULL) {
+            result = real(file, argv);
+            compat_restore_signal_mask(&signal_guard, errno);
+            return result;
+        }
     }
-    return compat_colon_exec(file, argv, environment);
+    result = compat_colon_exec(file, argv, environment);
+    compat_restore_signal_mask(&signal_guard, errno);
+    return result;
 }
 
 static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const char *path,
@@ -446,6 +511,11 @@ static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const cha
     } else {
         blocked = compat_blocked_mask();
     }
+    /* Without POSIX_SPAWN_SETSIGMASK the child inherits the caller's mask, so
+       the guard bits can be added there. With an explicit mask the attribute
+       is the caller's to own and the startup window stays open for ignored
+       signals it does not block. */
+    uint64_t guard = has_mask ? 0 : (ignored & ~blocked);
 
     int helper = argv != NULL && argv[0] != NULL &&
                  strncmp(argv[0], COMPAT_HELPER_PREFIX, strlen(COMPAT_HELPER_PREFIX)) == 0;
@@ -466,7 +536,9 @@ static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const cha
     }
     struct compat_environment buffer;
     char *const *environment = compat_build_environment(envp, &buffer, ignored, blocked, 1,
-                                                        sync_pipe[1]);
+                                                        sync_pipe[1], guard != 0);
+    if (environment == envp || !loads_compat || compat_library_path[0] == '\0')
+        guard = 0;
     posix_spawn_file_actions_t temporary_actions;
     const posix_spawn_file_actions_t *effective_actions = file_actions;
     int temporary_actions_live = 0;
@@ -482,7 +554,11 @@ static int compat_spawn_common(compat_posix_spawn_fn real, pid_t *pid, const cha
                 (posix_spawn_file_actions_t *)effective_actions, sync_pipe[1]);
     }
 
+    struct compat_signal_guard signal_guard;
+    compat_guard_ignored_signals(guard, &signal_guard);
     int result = real(pid, path, effective_actions, attr, argv, environment);
+    int spawn_errno = errno;
+    compat_restore_signal_mask(&signal_guard, spawn_errno);
     if (temporary_actions_live)
         posix_spawn_file_actions_destroy(&temporary_actions);
 
