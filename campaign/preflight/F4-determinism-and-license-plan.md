@@ -889,6 +889,36 @@ runners. 104 cases per runner: 24.04 = 3 pass_cross, 55 pass_native, 14 pass_hos
   `usr.suite.sync_fresh_home.v1`.
 - The next matrix on main `bd7cea8` (F4-46 + F4-47 merged) is recorded below when it lands.
 
+### Default matrix on main `bd7cea8` (2027-01-01, run 53096012659, runtime `runtime-dev-aa590ee8`)
+
+`f4-qualify.yml` run **53096012659** at main `bd7cea8e21a2042b5005d2da3ada0d9f60dbb175` (profile
+`cli`, no overrides; 2027-01-01T05:42Z → 06:29Z): both runners, 13 shards, baseline sweeps pass
+both runners. 104 cases per runner: 24.04 = 3 pass_cross, 55 pass_native, 14 pass_host,
+24 pass_suite, 5 incorrect, 3 pass_release; 26.04 = 3 / 55 / 14 / 23 / 6 / 3. Aggregate gate:
+fail expected (remaining gaps); **passed 97 of 100 on 24.04 and 96 of 100 on 26.04**.
+
+- Receipts (release shards): `backend_sha` `aa590ee8…`, `runtime_digest`
+  `sha256:909ed2bd1c34e31033ae91c5e08fd88ffd7c44e8fcb94fcb3f7c958616780203`, `action_sha`
+  `bd7cea8…`, `fallback_count` 0, archives `runtime-dev-aa590ee8/darling-macho.tar.xz`
+  (sha256 `88444e3b…`) and `…/darling-host-arm64.tar.xz` (`e7bf4ddd…`). Gate computed with the
+  evaluator at `bd7cea8` (compat dylib `699fdeb8…`).
+- Fixed vs the `cfffa52` default matrix (53090032560, 96/96): **`xsh.suite.scripts.top.v1`
+  pass_suite on both runners** (5233 passed / 0 failed / 58 skipped, the five invalid-UTF-8 IDs
+  skipped with the oracle reasons; F4-47 #112), `xsh.suite.crate.xsh.v1` 3777/1/17 (the
+  `/usr/bin/python3` ID passes; F4-46 #111), `xsh.suite.rust.xshi_parity.v1` pass 377/0 on both
+  runners, `xsh.suite.scripts.stdlib.v1` pass 1428/0/231 on 24.04.
+- Remaining non-pass: `usr.suite.hook_release.v1` (58/59, owner policy) and
+  `xsh.suite.crate.xsh.v1` 3777/1/17 — only `xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`
+  (F4-47 B: APFS 255 UTF-16 code-unit name limit vs the Linux host 255-byte limit, recorded
+  known host-filesystem divergence). F4-14 load flakes in this run: 24.04
+  `xsh.suite.crate.xsh-root.v1` 28 passed / 3 missing (`journal` run exit 139 before any test
+  line; the F4-47 container saw the same first-run rc 139 then 3/3 on reruns); 26.04
+  `xsh.suite.rust.integration.v1` 357/1/2
+  (`integration::runtime::signal_storm::signal_storm_leaves_no_orphans_and_runs_cleanup_once_in_order`)
+  and `xsh.suite.scripts.stdlib.v1` 1426/0/2 timed_out (`unix_poll.xsh` captured-signal waits).
+  Without these flakes the matrix is 98/100 on both runners (only `hook_release` and crate.xsh B).
+  Host-provisioning alongside: `usr.suite.sync_fresh_home.v1`.
+
 ## usr workflow coverage on 2026-12-31
 
 The [usr workflows at cacc05cd](https://github.com/joshuarli/usr/tree/cacc05cd40e336ecddba1ddfcc02611cc4ed5d5b/.github/workflows)
