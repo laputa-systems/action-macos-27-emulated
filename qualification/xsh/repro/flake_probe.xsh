@@ -461,7 +461,7 @@ proc run_libtest(ctx: Context, spec: ProbeSpec, probe_dir: Path) -> Result[Unit,
       invoke_loader(cmd, case_dir)?
     }
     let rows = parse_libtest(res.stdout, spec.target)
-    let failed = failed_rows(rows)
+    let failed = [row.id for row in rows if row.outcome == "failed"]
     write_attempt_files(probe_dir, f"attempt-{index}", res.stdout, res.stderr)?
     attempts += [Attempt(
       attempt: index,
