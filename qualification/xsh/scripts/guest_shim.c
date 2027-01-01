@@ -19,8 +19,11 @@
      runs it and the system gitconfig selects the default branch the oracle's
      CommandLineTools gitconfig sets (init.defaultBranch=main). The PTY parity
      harness starts shells with PATH=/usr/bin:/bin:/usr/sbin:/sbin, so the
-     staged tool tree cannot reach them through PATH. Files are replaced by
-     rename so a hard-linked prefix copy cannot change the installed image. */
+     staged tool tree cannot reach them through PATH. When the runner staged
+     the pinned Darwin CPython tree under /Volumes/SystemRoot/tmp/f4-01/tools/python,
+     /usr/bin/python3 runs it for crate.xsh's absolute-path spawn. Files are
+     replaced by rename so a hard-linked prefix copy cannot change the installed
+     image. */
 
 static const char bg_script[] =
     "#!/bin/sh\n"
@@ -35,6 +38,12 @@ static const char git_wrapper[] =
 static const char git_config[] = "[init]\n\tdefaultBranch = main\n";
 
 static const char git_binary[] = "/Volumes/SystemRoot/tmp/f4-01/tools/git/bin/git";
+
+static const char python_wrapper[] =
+    "#!/bin/sh\n"
+    "exec /Volumes/SystemRoot/tmp/f4-01/tools/python/bin/python3.15 \"$@\"\n";
+
+static const char python_binary[] = "/Volumes/SystemRoot/tmp/f4-01/tools/python/bin/python3.15";
 
 static void absolutize_compat(void) {
     char cwd[PATH_MAX];
@@ -95,6 +104,8 @@ int main(int argc, char **argv) {
         if (access("/etc/gitconfig", F_OK) != 0)
             write_file("/etc/gitconfig", git_config, 0644);
     }
+    if (access(python_binary, X_OK) == 0)
+        write_file("/usr/bin/python3", python_wrapper, 0755);
     if (chdir("/tmp/f4-01/xsh-src") != 0) return 65;
     execv(argv[1], &argv[1]);
     return 127;
