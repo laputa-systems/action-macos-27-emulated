@@ -184,6 +184,62 @@ GUEST_DEFAULT_PATH = "/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 # scripts.top runs `git --version` (checker-modules) and `pgrep -P`
 # (process-failure-ownership). Only these cases get the full tool set.
 GUEST_TOOLS_CASES = ("xsh.suite.rust.integration.v1", "xsh.suite.scripts.top.v1")
+# Cases whose guest run needs the pinned Darwin Git distribution under
+# <tools>/git: scripts.stdlib runs it through the PATH wrapper below, and
+# xshi_parity reaches it through the guest /usr/bin/git the guest shim installs
+# (the PTY parity harness starts shells with PATH=/usr/bin:/bin:/usr/sbin:/sbin).
+GUEST_GIT_CASES = ("xsh.suite.rust.xshi_parity.v1", "xsh.suite.scripts.stdlib.v1")
+# stdlib's fs_durability.xsh compiles a Darwin interposer dylib with the guest
+# `cc`; the guest image ships only Darwin's xcrun shims (no CLT or compiler),
+# so the runner stages a cc wrapper over its pinned Zig cross-compiler.
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+GUEST_CC_SCRIPT = """#!/bin/sh
+# Guest cc staged by run_suite.py for xsh.suite.scripts.stdlib.v1: forwards to
+# the runner's pinned Zig cross-compiler (aarch64-macos.27.0). The arguments
+# name guest paths; the host compiler needs their host paths.
+set -eu
+prefix=${DARLING_PREFIX:-}
+if [ -z "$prefix" ]; then
+    echo "cc: DARLING_PREFIX is not set" >&2
+    exit 2
+fi
+zig=@ZIG@
+stubs=@STUBS@
+cache="$prefix/private/tmp/zig-cache"
+mkdir -p "$cache"
+export HOME="$cache"
+export TMPDIR="$prefix/private/tmp"
+export ZIG_GLOBAL_CACHE_DIR="$cache"
+export ZIG_LOCAL_CACHE_DIR="$cache"
+i=0
+mapped=
+newline='
+'
+for arg in "$@"; do
+    case $arg in
+        /Volumes/SystemRoot/*) arg=${arg#/Volumes/SystemRoot} ;;
+        /tmp/*) arg="$prefix/private/tmp/${arg#/tmp/}" ;;
+        /private/tmp/*) arg="$prefix/private/tmp/${arg#/private/tmp/}" ;;
+        /*) arg="$prefix$arg" ;;
+    esac
+    if [ "$i" -eq 0 ]; then
+        mapped=$arg
+    else
+        mapped="$mapped$newline$arg"
+    fi
+    i=$((i + 1))
+done
+set -f
+old_ifs=$IFS
+IFS=$newline
+# The newline-joined arguments split back into $@ without glob expansion.
+# shellcheck disable=SC2086
+set -- $mapped
+IFS=$old_ifs
+exec "$zig" cc -target aarch64-macos.27.0 \\
+    -F "$stubs/System/Library/Frameworks" -L "$stubs/usr/lib" \\
+    -Wl,-undefined,dynamic_lookup "$@"
+"""
 PRODUCTS = ["xsh", "xsht", "xsh-test-helper"]
 
 
@@ -221,11 +277,15 @@ def suite_environment(case_id, args):
         bin_dir = os.path.join(tools, "bin")
         if not os.path.isdir(bin_dir):
             raise SystemExit("guest tools not staged: missing {} (run run_suite.py --stage-guest-tools)".format(bin_dir))
-    elif case_id == "xsh.suite.scripts.stdlib.v1":
-        bin_dir = stage_guest_git(tools)
+        bin_dirs = [bin_dir]
+    elif case_id in GUEST_GIT_CASES:
+        git_dir = stage_guest_git(tools)
+        if case_id != "xsh.suite.scripts.stdlib.v1":
+            return env
+        bin_dirs = [stage_guest_cc(tools, REPO_ROOT, getattr(args, "zig", "") or None), git_dir]
     else:
         return env
-    env.append(("PATH", guest_visible(bin_dir) + ":" + GUEST_DEFAULT_PATH))
+    env.append(("PATH", ":".join(guest_visible(dist) for dist in bin_dirs) + ":" + GUEST_DEFAULT_PATH))
     return env
 
 
@@ -392,6 +452,27 @@ def _write_wrapper(path, text):
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(text)
     os.chmod(path, 0o755)
+
+
+def stage_guest_cc(tools, repo, zig=None):
+    """Stage the guest `cc` wrapper for the stdlib suite (F4-42). The guest
+    image has Darwin's xcrun shims but no CLT or compiler, so the wrapper
+    starts the runner's pinned Zig cross-compiler -- an ELF binary the host
+    executes through /Volumes/SystemRoot -- and maps the guest paths in its
+    arguments to host paths."""
+    zig = zig or _find_zig()
+    if not zig:
+        raise SystemExit("guest tools: no zig on PATH or RUNNER_TEMP for the guest cc wrapper")
+    zig = os.path.abspath(zig)
+    with open(zig, "rb") as handle:
+        if handle.read(4) != b"\x7fELF":
+            raise SystemExit("guest tools: guest cc needs the Linux ELF zig compiler, got {}".format(zig))
+    bin_dir = os.path.join(tools, "cc", "bin")
+    os.makedirs(bin_dir, exist_ok=True)
+    script = (GUEST_CC_SCRIPT.replace("@ZIG@", GUEST_VISIBLE_HOST_ROOT + zig)
+                            .replace("@STUBS@", os.path.join(repo, "toolchain", "darwin-stubs")))
+    _write_wrapper(os.path.join(bin_dir, "cc"), script)
+    return bin_dir
 
 
 def stage_guest_git(tools):

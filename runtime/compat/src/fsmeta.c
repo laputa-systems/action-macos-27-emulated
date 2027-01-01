@@ -390,6 +390,7 @@ int fsetattrlist(int fildes, void *attrlist, void *attributebuf, size_t attrsize
 extern int compat_vol_hidden(const char *path);
 extern const char *compat_vol_wrap(const char *path, char *scratch, size_t capacity, int *resolved);
 extern void compat_vol_note(const char *path, uint64_t device, uint64_t inode);
+extern char *compat_vol_getcwd(char *buffer, size_t size);
 
 int stat(const char *path, struct stat *buffer) {
     if (compat_meta_resolve() != 0) {
@@ -507,7 +508,7 @@ int fstatat(int dirfd, const char *path, struct stat *buffer, int flags) {
     char base[COMPAT_PATH_MAX];
     int got_base = 0;
     if (dirfd == AT_FDCWD) {
-        got_base = getcwd(base, sizeof base) != NULL;
+        got_base = compat_vol_getcwd(base, sizeof base) != NULL;
     } else if (fcntl(dirfd, COMPAT_F_GETPATH, base) == 0) {
         got_base = 1;
     }
