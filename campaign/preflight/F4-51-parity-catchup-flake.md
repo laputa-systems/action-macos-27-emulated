@@ -87,9 +87,12 @@ which on Darling are darlingserver RPCs) after writing `\x1b[?2004l` but before 
 effect, the evaluator thread reaches `RawMode::enable()` and writes `\x1b[?2004h` plus a
 new prompt. The PTY stream then ends in `?2004h`, the shell process exits with status 143
 (or 129 for the SIGHUP peer), `wait_for_exit` returns, and `assert_terminal_restored` sees
-`bracketed_paste: true` — the recorded failure. If instead the evaluator's `?2004h` lands before the handler's `?2004l`,
-the mode check passes and the test passes; that ordering is the usual case, which is why
-the failure rotates with scheduling/load.
+`bracketed_paste: true` — the recorded failure. (The matrix shard recorded
+`compat_sha256 9a96a756…`; the container runs below used the committed `699fdeb8…` dylib.
+Neither compat version interposes the `tcsetattr`/`tcsetpgrp`/`_exit`/signal path, and the
+race reproduces on both.) If instead the evaluator's `?2004h` lands before the handler's
+`?2004l`, the mode check passes and the test passes; that ordering is the usual case, which
+is why the failure rotates with scheduling/load.
 
 Why Darling exposes it and the native macOS oracle does not: the sequence is race-prone on
 any kernel (XNU also picks the main thread for a process-directed `kill`), but on native
@@ -219,6 +222,32 @@ and printing a red-status prompt. The same ordering appears in the isolated fail
 passing runs as well; only the `operation: assert terminal restored` bundle is the race.)
 
 The container was removed after the runs (`docker --context ctrs rm -f f451`).
+
+### 3.3 Hosted probe (`f4-flake-probe.yml`, run 53105093839)
+
+Dispatched on branch `lane/f4-51-parity-catchup` at commit `82a5c34` with
+`probes=lib_parity_catchup_sigterm,lib_parity_editor` (default repeats 10/5), both runners:
+
+| runner | probe | result |
+|---|---|---|
+| ubuntu-24.04-arm | `lib_parity_catchup_sigterm` | 10/10 ok (8.8–9.7 s each) |
+| ubuntu-24.04-arm | `lib_parity_editor` | 5/5 ok (9.0–9.1 s) |
+| ubuntu-26.04-arm | `lib_parity_catchup_sigterm` | 10/10 ok (8.5–9.8 s each) |
+| ubuntu-26.04-arm | `lib_parity_editor` | 5/5 ok (8.8–8.9 s) |
+
+This validates the new `flake_probe.xsh` entry on both hosted runners and confirms that,
+like the earlier F4-14 `lib_parity_*` probes, the catchup scenario normally passes in
+isolation; the race appears under the full-binary and concurrent-process pressure measured
+in §3.2 and the matrices.
+
+Hosted `f4-xsh-debug.yml` run 53105096363 on the same branch commit (`ubuntu-26.04-arm`,
+`cases=xsh.suite.rust.xshi_parity.v1`, `extra_args=catchup::sigterm_and_sighup_end_a_`) also
+completed success: the diagnostics report `passed 2 / failed 0 / skipped 0` (`missing 375`
+is the diagnostic selector's unselected remainder), `rc 0`, covering both sibling scenarios
+`catchup::sigterm_and_sighup_end_a_blocked_foreground_child_and_exit_promptly` and
+`catchup::sigterm_and_sighup_end_a_foreground_child_that_ignores_hangup`. It is one run on
+26.04 only, so it cannot catch a rotating 24.04 flake; it confirms the IDs pass on a hosted
+runner in isolation.
 
 ## 4. Disposition and re-gate inputs
 
