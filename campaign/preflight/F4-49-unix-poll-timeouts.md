@@ -287,8 +287,18 @@ Run [53102692538](https://github.com/laputa-systems/action-macos-27-emulated/act
 
 Dispatched `f4-xsh-debug.yml` at main with `cases=xsh.suite.scripts.stdlib.v1`, no extra
 args (the exact matrix shard workload on the failing runner):
-[run 53103238917](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53103238917)
-— result recorded below.
+[run 53103238917](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53103238917),
+job `xsh cases (ubuntu-26.04-arm)` success, diagnostics artifact
+`f4-xsh-diag-ubuntu-26.04-arm-53103238917` (`18387687457`):
+
+```
+case_id xsh.suite.scripts.stdlib.v1  status pass_native  counts passed 1428 / failed 0 / timed_out 0 / skipped 231
+run scripts rc 0 timed_out False duration_ms 97816.2
+```
+
+i.e. the full 1659-ID stdlib case passes on ubuntu-26.04-arm with the same counts as the
+24.04 shard, in 97.8 s (the failing matrix shard took 189.6 s with the two timeouts). The
+matrix timeouts are therefore transient on that run, not a deterministic 26.04 behaviour.
 
 ## 6. Disposition and recommendation
 
