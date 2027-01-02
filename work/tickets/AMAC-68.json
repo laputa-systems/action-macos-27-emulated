@@ -8,8 +8,8 @@
   ],
   "kind": "ticket",
   "priority": "P1",
-  "problem": "XSH-781 (upstream xsh interactive handler/evaluator race behind the xshi_parity catchup sigterm/sighup and editor PTY flakes; F4-51) is closed in xsh master but is not included in the frozen workload-xsh pin df05e890, so the frozen corpus still exhibits the race.",
-  "recommendation": "Advance the workload-xsh pin from df05e890 to the qualified xsh master/release through the normal revision qualification process: re-freeze per-case manifests, re-record oracle receipts and regenerate the baseline under the normal epoch process, keeping old receipts archived unedited.",
+  "problem": "XSH-781 (upstream xsh interactive handler/evaluator race behind the xshi_parity catchup sigterm/sighup and editor PTY flakes; F4-51) is closed in xsh master but is not included in the frozen workload-xsh pin df05e890, so the frozen corpus still exhibits the race. The c7b60060 revision was merged as PR #131 and reverted by PR #133 (main 87fae967, pin back to df05e890) because the runtime (runtime-dev-c6606824) ships no /System/Library/Frameworks/Hypervisor.framework and toolchain/darwin-stubs lacked Hypervisor.tbd, so the candidate cross-build failed to link (unable to find system framework \"Hypervisor\") and the guest could not load the release fixture (dyld: Library not loaded: /System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor, Reason: image not found).",
+  "recommendation": "Advance the workload-xsh pin from df05e890 to the qualified xsh master/release through the normal revision qualification process: re-freeze per-case manifests, re-record oracle receipts and regenerate the baseline under the normal epoch process, keeping old receipts archived unedited. The Hypervisor.framework stub lands as F4-66 (AMAC-75, darling fork fix/f4-66-hypervisor-framework and toolchain/darwin-stubs Hypervisor.tbd); re-land the c7b60060 corpus revision (revert 87fae967 or re-cherry-pick #131) after that stub is promoted into the runtime.",
   "ref": {
     "id": "AMAC-68",
     "repo": "laputa-systems/action-macos-27-emulated"
