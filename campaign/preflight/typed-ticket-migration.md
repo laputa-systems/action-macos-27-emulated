@@ -21,7 +21,7 @@ roadmap prose into the fleet's typed ticket machinery (Stuff `work-tracking` sch
 
 ## Rollback point
 
-The change is a single commit on top of main `f4ee76a` (PR #127). To revert: restore
+The conversion is commit `6305489` on top of main `f4ee76a` (PR #127). To revert: restore
 `campaign/queue.tsv`, `campaign/ledger/claims.tsv`, `tools/eval/run.py`, `tools/eval/negative_controls.py`
 and `campaign/baseline/baseline.json` from `f4ee76a` and remove `work/tickets/`. No case ledger,
 fixture, oracle receipt, manifest or pin changed, so the rollback needs no baseline regeneration
@@ -111,6 +111,10 @@ All other queue units keep the normalized queue scope (trailing `/` removed).
 - Pinned usr reader (`tools/work/work.xsh` at `647f2c1e`, `snapshot-v2 --source
   laputa-systems/action-macos-27-emulated <rev> work/tickets`): exit 0, `work-snapshot/2`, 70 rows,
   37 closed / 33 open, all records valid with no invalid reference or evidence reason.
+- Stuff typed work gate (`fleet/fleet work --sources` against a clean checkout of the conversion
+  commit `6305489` at reader `647f2c1e`): exit 0, projection `status: complete`, `errors: []`,
+  9 ready rows, 61 blocked rows, `dispatch_authorized: false` (read-only pilot); rerunning with
+  `--verify` against the saved report returned the byte-identical report.
 
 ## Ticket mapping
 
