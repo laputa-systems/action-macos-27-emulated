@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.rust.symbol_plateau.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.symbol_plateau.v1.json",
-  "manifest_sha256": "d8b8f1f2a1ccd2cc629b82c86ed97bda625c8ef9680dcee1ed57ef1394bd8262",
+  "manifest_sha256": "f2927a6ccd8e41c90d861725c82987f33e2beefed031b4937ec8a304d650df32",
   "oracle_argv_sha256": "46435cac5e3edb39e96dd57407e6eadced8a4ebb80fbd30e68e46bae8c672e6a",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.symbol_plateau.v1.json",
-    "manifest_sha256": "d8b8f1f2a1ccd2cc629b82c86ed97bda625c8ef9680dcee1ed57ef1394bd8262",
+    "manifest_sha256": "f2927a6ccd8e41c90d861725c82987f33e2beefed031b4937ec8a304d650df32",
     "manifest_test_id_count": 1,
     "missing_ids": [],
     "per_test": {
@@ -41,13 +41,13 @@
           "--skip",
           "runtime::coverage::"
         ],
-        "executable_sha256": "4b39c77dfc3d7b1e2279f87b108a9eaa59f5385da037e171ccc054058fb377f8",
+        "executable_sha256": "748ae473e17940d51d5d9dd310e714cf0eb8217bd83decce4fccdf677b0802d4",
         "exit_code": 0,
         "key": "symbol_plateau",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 180,
-        "stdout_sha256": "bcfe564c2f4b44497250bd99602e570809c50ab651ac298d085f191df10a2ec5",
+        "stdout_sha256": "15cd6697d4b1c9e8c6ad614ab042ba3a999a81912063a5db3d2f85134c282b74",
         "timed_out": false
       }
     ],
