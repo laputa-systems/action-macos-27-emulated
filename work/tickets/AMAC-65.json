@@ -8,8 +8,8 @@
   ],
   "kind": "ticket",
   "priority": "P1",
-  "problem": "F4-14 residual storm class: lib_integration_full seed-15 cleanup-order and scope_outcome/os_hook/handled_signal signal-timing flakes (campaign/preflight/F4-52-integration-timing-residuals.md section 5). Root cause: darlingserver's synchronous signal-handler RPC delays the guest handler under full-binary load, and xsh wait_children checks remaining == 0 before check_cancellation, so the primary signal is missed; frozen XSH pin df05e890.",
-  "recommendation": "Fix in the Darling fork libsystem_kernel signal-handler path so ordinary guest signals do not pay a blocking darlingserver RPC (non-blocking handler path), or land the upstream xsh wait_children reorder and advance the frozen pin through the normal revision qualification process; do not mask with a compat workaround.",
+  "problem": "F4-14 residual storm class: lib_integration_full seed-15 cleanup-order and scope_outcome/os_hook/handled_signal signal-timing flakes (F4-52 section 5). Root cause: darlingserver's synchronous signal-handler RPC delays the guest handler under full-binary load, and xsh wait_children checks remaining == 0 before check_cancellation, so the primary signal is missed; frozen XSH pin df05e890. Lane F4-65 (campaign/preflight/F4-65-storm-residual.md): XSH-782 is already upstream (9b84e4034, PR #1933; in release-07c42cdad and later, not in the frozen pin). Darling fix on fork branches fix/f4-65-signal-handler-rpc: darling-xnu 7ae57755, darlingserver c03c3198, darling 98a7f41; incremental artifact run 53237158621. lib_integration_full repeat=10 sampled with the fork runtime (run 53239037308): storm-family failures 13/20 to 4/20, scope_outcome/handled_signal 3/20 to 0/20, clean attempts 11/20 to 16/20, siblings 10/10; signal_reporting_probe shows flag=0 on the fork runtime (run 53244082795) and absent on the default runtime (53244085134). Remaining 4 seed-15 failures per 20 are the frozen harness's gated injection sent at/after the script's natural completion (its progress() stalls the gate loop 0.85-1.0 s under load); no runtime fix can affect a signal sent after the outcome.",
+  "recommendation": "Captain: promote the fork heads (darling-xnu 7ae57755a06a7a24a6168a3895f0265072f9689d, darlingserver c03c319847deb15f0af75f4afec7fb02ce519c11, darling 98a7f41abea17805fa12c98cdf2454e4b728b7ec; build run 53237158621 as the incremental candidate) through the normal runtime-dev promotion, and have the corpus revision (XSH-781 lane) pick an xsh pin with XSH-782 plus a gated-storm harness whose injection origin does not wait on the O(processes) RPC sampling call (or checks due injections before sampling); then rerun the full-binary repeat on both runners to close. Do not mask the harness late send with a compat workaround.",
   "ref": {
     "id": "AMAC-65",
     "repo": "laputa-systems/action-macos-27-emulated"
@@ -17,7 +17,8 @@
   "scope": [
     "runtime/compat/src",
     "qualification/xsh/repro",
-    "campaign/preflight/F4-52-integration-timing-residuals.md"
+    "campaign/preflight/F4-52-integration-timing-residuals.md",
+    "campaign/preflight/F4-65-storm-residual.md"
   ],
   "state": "open",
   "title": "Fix the signal-storm residual from F4-52 section 5",
