@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-30",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Runtime footprint/setup/throughput/CI wall-time qualified improvements"
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "Campaign unit F6-02 (phase F6) is open and not yet claimed: Runtime footprint/setup/throughput/CI wall-time qualified improvements",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-31",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "experiments"
+  ],
+  "state": "open",
+  "title": "F6-02: Runtime footprint, setup, throughput and CI wall-time improvements",
+  "version": 2
+}

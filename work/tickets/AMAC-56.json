@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "8a2394be8549642e03b59abc1f7ff2831c695af0",
+    "verified": "Fourth development pin runtime-dev-bfa7cf04 (clean build 52736997937, tag bfa7cf04): internal descriptors at or above OPEN_MAX hidden and refused, mldr descriptors above OPEN_MAX, Darwin MAP_ANON fd-as-VM-flags rule (xnu accc18a5); libkqueue fork 55e313da kqmap 65536; re-gate 52720379449 with fd_isolation 90/0 both runners."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Descriptor isolation delivered in the fork and promoted as runtime-dev-bfa7cf04 with fd_isolation 90/0 on both runners."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Descriptor isolation: internal runtime descriptors had to be distinguished from application-owned ones across allocation, lookup, duplication and inheritance; delivered with the fourth promotion.",
+  "recommendation": "Closed on the promoted runtime-dev-bfa7cf04 and the recorded both-runner re-gate.",
+  "ref": {
+    "id": "AMAC-56",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/compat/src",
+    "campaign/preflight/F4-16-descriptor-isolation.md",
+    "runtime/manifest"
+  ],
+  "state": "closed",
+  "title": "Descriptor isolation and fourth promotion (F4-16)",
+  "version": 2
+}

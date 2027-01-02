@@ -1,0 +1,28 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "f4ee76a7cde5ffe1a3ef324a1e0ec40097307257",
+    "verified": "Owner answer approved the APFS native-oracle split on 2027-01-02 in campaign/preflight/owner-decisions.md: the single name-length test ID moves to native-oracle coverage, case and oracle receipt frozen, other 3,794 crate.xsh IDs stay required; implementation carried by the native-oracle scope record ticket AMAC-70."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Owner records the APFS native-oracle split decision in campaign/preflight/owner-decisions.md; if approved, campaign/cases is updated under that approval with make preflight OK, and no other case changes coverage."
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "Owner decision for xsh.suite.crate.xsh.v1::xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character (crate 3777/1/17): 200 copies of U+00E9 is 400 UTF-8 bytes; APFS allows 255 UTF-16 code units while the Linux host filesystem allows 255 bytes. Known host-filesystem divergence; a compat-only name-translation layer was evaluated and rejected as unsafe (readdir/getcwd/rename/link/dirfd/.vol consistency). Proposal was to move only this one test ID to native-oracle coverage with everything else required.",
+  "recommendation": "Approved by the owner on 2027-01-02 (principal steering relayed via Chief of Staff): move only the named test ID to native-oracle coverage through the shared scope record; the other 3,794 crate.xsh IDs and every other required case stay required.",
+  "ref": {
+    "id": "AMAC-67",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/cases",
+    "campaign/preflight/owner-decisions.md"
+  ],
+  "state": "closed",
+  "title": "Owner decision: APFS native-oracle split for the crate.xsh name-length ID (decided: approved)",
+  "version": 2
+}

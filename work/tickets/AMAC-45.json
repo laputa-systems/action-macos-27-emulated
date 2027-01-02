@@ -1,0 +1,30 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [
+    {
+      "id": "AMAC-42",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "BLOCKED ON OWNER (F4-24 A): review Mach IPC/voucher (V31_VOUCHER_PERSONA) and thread/process lifecycle tests (taskthreadstest, workqtest, workqretiretest, waittest, signtest, sigwaittest, suspendtest) for transferable fixes vs owner-named gaps; closing: review note + reproducer both runners or fork patch proposal"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER (F4-24 A): review Mach IPC/voucher (V31_VOUCHER_PERSONA) and thread/process lifecycle tests (taskthreadstest, workqtest, workqretiretest, waittest, signtest, sigwaittest, suspendtest) for transferable fixes vs owner-named gaps; closing: review note + reproducer both runners or fork patch proposal",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-45",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "runtime/process/darling-patch",
+    "qualification/repro"
+  ],
+  "state": "open",
+  "title": "F4-28: Review Mach IPC, voucher and thread/process lifecycle donor tests",
+  "version": 2
+}

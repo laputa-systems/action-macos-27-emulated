@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "04822e508eb064d07d393c12e1b82a30ba04497f",
+    "verified": "Third development pin runtime-dev-1d11e306 (clean build 52678413615): guest tool staging (cargo 1.100.1, CPython 3.15.1, git 2.56.0, pgrep wrapper) and narrowed named-FIFO poll fix xnu 8cbf1be3; F4-15 environment IDs pass; record in campaign/preflight/F4-15-environment-gaps.md."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Guest environment gaps fixed: guest tool staging and named-FIFO poll fix; environment IDs pass; third promotion runtime-dev-1d11e306."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Guest environment gaps that blocked scripts.top and integration on the frozen corpus; delivered with the third promotion.",
+  "recommendation": "Closed on the promoted runtime-dev-1d11e306 and the recorded matrix.",
+  "ref": {
+    "id": "AMAC-55",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/xsh",
+    "campaign/preflight/F4-15-environment-gaps.md",
+    "runtime/manifest"
+  ],
+  "state": "closed",
+  "title": "Guest environment gaps and third promotion (F4-15)",
+  "version": 2
+}

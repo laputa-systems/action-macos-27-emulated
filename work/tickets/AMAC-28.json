@@ -1,0 +1,31 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-24",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "All other admitted job/case IDs incl headless Ghostty"
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "Campaign unit F5-02 (phase F5) is open and not yet claimed: All other admitted job/case IDs incl headless Ghostty",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-28",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/fleet"
+  ],
+  "state": "open",
+  "title": "F5-02: All other admitted job and case IDs including headless Ghostty",
+  "version": 2
+}

@@ -1,0 +1,25 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "lib_integration_full storm/seed-15 and scope_outcome residual probes pass repeatedly on both hosted ARM runners with the chosen fix.",
+    "The fix lands in a promoted runtime or a qualified corpus revision via the normal process; make preflight OK; no accepted case ID or oracle/baseline digest changes without that process."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "F4-14 residual storm class: lib_integration_full seed-15 cleanup-order and scope_outcome/os_hook/handled_signal signal-timing flakes (campaign/preflight/F4-52-integration-timing-residuals.md section 5). Root cause: darlingserver's synchronous signal-handler RPC delays the guest handler under full-binary load, and xsh wait_children checks remaining == 0 before check_cancellation, so the primary signal is missed; frozen XSH pin df05e890.",
+  "recommendation": "Fix in the Darling fork libsystem_kernel signal-handler path so ordinary guest signals do not pay a blocking darlingserver RPC (non-blocking handler path), or land the upstream xsh wait_children reorder and advance the frozen pin through the normal revision qualification process; do not mask with a compat workaround.",
+  "ref": {
+    "id": "AMAC-65",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "runtime/compat/src",
+    "qualification/xsh/repro",
+    "campaign/preflight/F4-52-integration-timing-residuals.md"
+  ],
+  "state": "open",
+  "title": "Fix the signal-storm residual from F4-52 section 5",
+  "version": 2
+}

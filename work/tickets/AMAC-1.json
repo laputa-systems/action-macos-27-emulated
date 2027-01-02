@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "045898ac8516c8b86c018878502b51478eb439be",
+    "verified": "Accepted at the F0 owner checkpoint 2026-12-26: campaign/inventory/ scan.py --verify ok (133 repos, 418 jobs, 264 required-check rows, 1,599 run/job rows, 1,462 hashed responses); owner approved the inventory and frozen denominators (campaign/preflight/owner-decisions.md answer 4)."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Fleet workflow/required-context inventory with exact source pins and residual classification"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F0-01 (phase F0): Fleet workflow/required-context inventory with exact source pins and residual classification",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-1",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/inventory"
+  ],
+  "state": "closed",
+  "title": "F0-01: Fleet workflow and required-context inventory",
+  "version": 2
+}

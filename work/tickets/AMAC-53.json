@@ -1,0 +1,30 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "792eb44645b4f02bcbc6a3fd06d5779de566ff97",
+    "verified": "Delivered and promoted: fork d2607f7e (launchd orphan reap 100 ms, __mldr_execpath, thread-private sigpending) plus compat execenv.c spawn SIG_DFL fix; xsh.suite.crate.xsht.v1 641/0/3 and scripts.top executes all 5,278 IDs on both runners; second promotion runtime-dev-d2607f7e clean build 52497721709; default matrix 52506803414."
+  },
+  "depends_on": [],
+  "done_when": [
+    "xsht cancellation/teardown fixes delivered and second promotion runtime-dev-d2607f7e published; xsht 641/0/3 and scripts.top executes all 5,278 IDs on both runners."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "xsht cancellation and process-family teardown fixes plus the second runtime promotion; delivered with the shared F4-12 lane.",
+  "recommendation": "Closed on the promoted runtime-dev-d2607f7e and the recorded both-runner gate.",
+  "ref": {
+    "id": "AMAC-53",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/xsh",
+    "runtime/compat/src",
+    "runtime/manifest",
+    "campaign/preflight/F4-13-xsht-cancellation-campaign.md"
+  ],
+  "state": "closed",
+  "title": "xsht cancellation/teardown fixes and second promotion (F4-13)",
+  "version": 2
+}

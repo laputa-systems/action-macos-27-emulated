@@ -1,0 +1,31 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "4313ea318df45b1a5ab2483ed4ca209c1a64c8f6",
+    "verified": "Owner-delegated decision (Chief of Staff relay 2026-12-29T20:55Z): oracle epoch advanced darwin27.3-26C62 to darwin27.3.1-26C91; workload-xsh re-pinned cbfcff17 to df05e890 through XSH PR #1815; 24 per-case manifests re-frozen; 92 oracle receipts re-recorded; old receipts and baseline archived unedited; baseline regenerated; records in campaign/preflight/oracle-epoch-darwin27.3-26C91.md and xsh-revision-cbfcff17-to-df05e890.md."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Oracle epoch advanced to darwin27.3.1-26C91 and workload-xsh re-pinned to df05e890 with re-frozen manifests, re-recorded receipts and regenerated baseline."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "The native oracle host was upgraded in place (macOS 27.3 to 27.3.1, build 26C62 to 26C91) and the frozen workload-xsh revision needed to advance past XSH PR #1815; both required an owner-approved epoch and revision change.",
+  "recommendation": "Closed on the recorded epoch and revision advance; no further qualification cycles run on cbfcff17.",
+  "ref": {
+    "id": "AMAC-58",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/cases",
+    "campaign/provenance",
+    "probes/oracle",
+    "qualification/xsh",
+    "campaign/references.tsv"
+  ],
+  "state": "closed",
+  "title": "Oracle epoch and frozen XSH revision advance (F4-18)",
+  "version": 2
+}

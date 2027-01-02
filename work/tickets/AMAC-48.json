@@ -1,0 +1,26 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [],
+  "done_when": [
+    "BLOCKED ON OWNER (F4-24 B): adversarial signal/fork/posix_spawn TOCTOU reproducers (handler-reset race, fork+signal+pagetable lock, concurrent spawn CLOEXEC sweep, disposition inheritance); closing: f4-repro both runners failures=0 + f4-semantics where applicable + make preflight OK"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER (F4-24 B): adversarial signal/fork/posix_spawn TOCTOU reproducers (handler-reset race, fork+signal+pagetable lock, concurrent spawn CLOEXEC sweep, disposition inheritance); closing: f4-repro both runners failures=0 + f4-semantics where applicable + make preflight OK",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-48",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/repro",
+    ".github/workflows/f4-repro.yml",
+    "runtime/process/darling-patch"
+  ],
+  "state": "open",
+  "title": "F4-31: Adversarial signal/fork/posix_spawn TOCTOU reproducers",
+  "version": 2
+}

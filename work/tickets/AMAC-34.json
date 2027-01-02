@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-33",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Native oracle residuals, upgrade checks, hosted runner elimination audit"
+  ],
+  "kind": "ticket",
+  "priority": "P3",
+  "problem": "Campaign unit F8-01 (phase F8) is open and not yet claimed: Native oracle residuals, upgrade checks, hosted runner elimination audit",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-34",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "maintenance"
+  ],
+  "state": "open",
+  "title": "F8-01: Native oracle residuals, upgrade checks and hosted runner elimination audit",
+  "version": 2
+}
