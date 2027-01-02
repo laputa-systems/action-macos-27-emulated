@@ -1,0 +1,28 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "6ed3c939c847d0521dc004f1995aba1ced3ef9a1",
+    "verified": "Owner steering (Chief of Staff relay 0ce1cc27): retain Darling as primary backend and keep the frozen corpus; donor review of Carryseed 8e52a222, iDroid 1a7bada, Tabphone a90286e and x86sim 1820bd7 with unkernel 9cf4f18 context; licensing review and tickets F4-25..F4-29 gated on F4-25; concurrency/lifecycle tickets F4-30..F4-34; bounded x86-64 note; record in campaign/preflight/F4-24-donor-concurrency-plan.md and campaign/preflight/owner-decisions.md."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Owner-approved donor review and concurrency/lifecycle coverage plan recorded with tickets F4-25..F4-34, including the licensing holds and the bounded x86-64 note."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Owner steering 2026-12-30 (Chief of Staff relay 0ce1cc27): retain Darling as the primary backend and the frozen corpus; donor review, licensing-gated tickets F4-25..F4-29 and concurrency/lifecycle coverage tickets F4-30..F4-34.",
+  "recommendation": "Closed as the plan behind the F4-25..F4-34 owner holds; start with F4-25 donor licensing review.",
+  "ref": {
+    "id": "AMAC-64",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/preflight",
+    "campaign/provenance"
+  ],
+  "state": "closed",
+  "title": "Donor review and concurrency/lifecycle coverage plan (F4-24)",
+  "version": 2
+}

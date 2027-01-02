@@ -1,0 +1,32 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "f8c4ab27308f612c1061a58e77dc95d537613898",
+    "verified": "Accepted at F1: runtime/manifest/ manifest.json, manifest_tool.py and test_manifest_tool.py; host capability contract tests; F1 qualification run 52003805154 at 3c54a07 passed the approved F1 closing set 34/34 on both ARM runners."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-8",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Runtime provenance/integrity and host capability tests"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F1-01 (phase F1): Runtime provenance/integrity and host capability tests",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-9",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/manifest"
+  ],
+  "state": "closed",
+  "title": "F1-01: Runtime provenance, integrity and host capability tests",
+  "version": 2
+}

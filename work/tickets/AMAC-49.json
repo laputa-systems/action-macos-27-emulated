@@ -1,0 +1,25 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [],
+  "done_when": [
+    "BLOCKED ON OWNER (F4-24 B): 500 consecutive restore/fork/spawn lifecycle soak with orphan/fd/lock-leak invariants and structured JSON correctness receipt; closing: gh workflow run f4-repro.yml -f repro=lifecycle_soak exits 0 both runners + receipt fields validated + make preflight OK"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER (F4-24 B): 500 consecutive restore/fork/spawn lifecycle soak with orphan/fd/lock-leak invariants and structured JSON correctness receipt; closing: gh workflow run f4-repro.yml -f repro=lifecycle_soak exits 0 both runners + receipt fields validated + make preflight OK",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-49",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/repro",
+    ".github/workflows/f4-repro.yml"
+  ],
+  "state": "open",
+  "title": "F4-32: 500-cycle restore/fork/spawn lifecycle soak with structured receipt",
+  "version": 2
+}

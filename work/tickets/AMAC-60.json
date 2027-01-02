@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "3646208f82b62b9f2e064cdca6c07eb1afa68929",
+    "verified": "Remaining aggregate-gate gap triage: deterministic causes identified and compat fixes (exfat, fileio, fsmeta, linuxsys and others) merged; promoted in runtime-dev-a09399c0 (clean build 52812675666); gate 52821820751/52821842098 passed 92/100 on 26.04 and 91/100 on 24.04; record in campaign/preflight/F4-20-gap-triage.md."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Aggregate-gate gaps triaged with deterministic causes fixed and promoted in the fifth runtime; make gate PHASE=F4 fails closed on the remaining gaps."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Aggregate-gate gap triage for the remaining failing cases after the fourth promotion; deterministic causes fixed in compat and delivered with the fifth promotion.",
+  "recommendation": "Closed on the promoted fifth runtime and the triage ledger dispositions.",
+  "ref": {
+    "id": "AMAC-60",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/compat/src",
+    "campaign/preflight/F4-20-gap-triage.md",
+    "runtime/manifest"
+  ],
+  "state": "closed",
+  "title": "Remaining aggregate-gate gap triage and fifth promotion (F4-20)",
+  "version": 2
+}

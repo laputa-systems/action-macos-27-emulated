@@ -1,0 +1,33 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "b84786345eed963016deaf62b761884a0aa88fd5",
+    "verified": "Accepted at F3: pinned Zig 0.17.1 toolchain provenance in toolchain/zig.lock.tsv and toolchain/zigcc; Rust-to-Darwin cross-compilation with build-script/proc-macro separation; compat convergence plan in campaign/preflight/compat-convergence.md; F3 run 52057069605."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-18",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Pinned Zig toolchain provenance; Rust-to-Darwin cross-compilation (build script, proc-macro host/target separation, C via Zig); real cross-built XSH release binary run under Darling and native oracle; compat dylib convergence plan"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F3-01 (phase F3): Pinned Zig toolchain provenance; Rust-to-Darwin cross-compilation (build script, proc-macro host/target separation, C via Zig); real cross-built XSH release binary run under Darling and native oracle; compat dylib convergence plan",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-20",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "toolchain",
+    "campaign/preflight/compat-convergence.md"
+  ],
+  "state": "closed",
+  "title": "F3-01: Pinned Zig toolchain provenance, Rust-to-Darwin cross-compilation and compat convergence plan",
+  "version": 2
+}

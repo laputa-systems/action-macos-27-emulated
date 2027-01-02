@@ -1,0 +1,33 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "b84786345eed963016deaf62b761884a0aa88fd5",
+    "verified": "Accepted 2026-12-27 (F4-04): strict-closure XSH release pipeline qualification in qualification/release/ and toolchain/relink; strictcc -Wl,-undefined,error, 0 dynamic-lookup ordinals; exact Linux-produced artifact executed on the native Mac oracle."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Qualify exact XSH release pipeline: production commands/artifact set/optimization/packaging, strict symbol closure (no blanket -undefined dynamic_lookup), exact Linux-produced artifacts executed on native Mac oracle (principal steering 2)"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F4-04 (phase F4): Qualify exact XSH release pipeline: production commands/artifact set/optimization/packaging, strict symbol closure (no blanket -undefined dynamic_lookup), exact Linux-produced artifacts executed on native Mac oracle (principal steering 2)",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-26",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/release",
+    "toolchain/relink"
+  ],
+  "state": "closed",
+  "title": "F4-04: Qualify the exact XSH release pipeline and Linux-produced artifacts",
+  "version": 2
+}

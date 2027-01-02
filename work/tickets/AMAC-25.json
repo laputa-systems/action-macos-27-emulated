@@ -1,0 +1,37 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "29f3a4644a5af2fe3fa08df3644f42130c6eab0f",
+    "verified": "Accepted 2026-12-27 (F4-03): non-root Darling launchd/Mach bootstrap fix in runtime/mach-bootstrap/ and runtime/compat/src/launchd.c; obviated getpwuid/time interposers retired in c54ac35; launchd shim retired after the fork pin (c30aa49)."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-24",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Non-root Darling launchd/Mach bootstrap diagnosis and fix; retire obviated interposers (principal steering 1)"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F4-03 (phase F4): Non-root Darling launchd/Mach bootstrap diagnosis and fix; retire obviated interposers (principal steering 1)",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-25",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/mach-bootstrap",
+    "runtime/compat/src/launchd.c"
+  ],
+  "state": "closed",
+  "title": "F4-03: Non-root Darling launchd/Mach bootstrap fix and retired interposers",
+  "version": 2
+}

@@ -1,0 +1,22 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "Concrete per-consumer adoption tickets exist with consumer names, workflow paths and qualification evidence, and this placeholder is closed."
+  ],
+  "kind": "ticket",
+  "priority": "P3",
+  "problem": "Per-consumer adoption of the emulated runtime needs concrete tickets once the workflow-qualification lane names the consumers and their required workflows; this placeholder tracks the obligation (F7-02 covers owner-approved migration of per-workload shadow evidence).",
+  "recommendation": "The workflow-qualification lane replaces this placeholder with one concrete adoption ticket per consumer; close this placeholder when they exist.",
+  "ref": {
+    "id": "AMAC-69",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/preflight"
+  ],
+  "state": "open",
+  "title": "Per-consumer adoption tickets (placeholder for the workflow-qualification lane)",
+  "version": 2
+}

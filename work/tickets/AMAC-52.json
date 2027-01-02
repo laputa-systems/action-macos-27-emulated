@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "2f5798c3e712cc7ae4e00091d9b38c3cf8ff93d6",
+    "verified": "Lane F4-12 delivered the xsht cancellation reproducer, scenario matrix and repro workflow (qualification/xsh/repro/, .github/workflows/f4-xsht-cancel-repro.yml) and the F4-13 campaign record in campaign/preflight/F4-13-xsht-cancellation-campaign.md; shared delivered lane with F4-13."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Shared lane with F4-13 delivered: reproducer, scenario matrix and campaign record in qualification/xsh/repro/ and campaign/preflight/F4-13-xsht-cancellation-campaign.md."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Lane F4-12 investigated and reproduced the xsht cancellation and process-family teardown failures (isolated_files and the scripts.top / scripts.stdlib early aborts) and delivered the shared reproducer and campaign record with F4-13.",
+  "recommendation": "Closed with the delivered shared lane; evidence in campaign/preflight/F4-13-xsht-cancellation-campaign.md and qualification/xsh/repro/.",
+  "ref": {
+    "id": "AMAC-52",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/xsh/repro",
+    ".github/workflows/f4-xsht-cancel-repro.yml",
+    "campaign/preflight/F4-13-xsht-cancellation-campaign.md"
+  ],
+  "state": "closed",
+  "title": "xsht cancellation and process-family teardown lane (F4-12)",
+  "version": 2
+}

@@ -1,0 +1,34 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "c4e44f11b03c19222a98299e23969d4db61f824b",
+    "verified": "Accepted at F3: genuine outbound DNS, HTTPS, certificate validation and pinned download in runtime/network/ with compat runtime/compat/src/dns.c and tls.c (c4e44f1, integrated d7962f0); cli.net.dns_public.v1, cli.net.https_cert.v1, cli.net.https_badcert.v1 and cli.net.download_pinned.v1 pass_native in F3 run 52057069605."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-20",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Genuine outbound networking: non-localhost DNS, HTTPS, certificate validation and dependency download cases"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F3-03 (phase F3): Genuine outbound networking: non-localhost DNS, HTTPS, certificate validation and dependency download cases",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-22",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/network",
+    "runtime/compat/src/dns.c",
+    "runtime/compat/src/tls.c"
+  ],
+  "state": "closed",
+  "title": "F3-03: Genuine outbound networking cases",
+  "version": 2
+}

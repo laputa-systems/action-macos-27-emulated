@@ -390,6 +390,40 @@ added `blocked` (owner licensing decision / plan approval pending); `campaign/ap
 `campaign/references.tsv`, frozen cases/manifests/oracles, `tools/eval` and `runtime/` are
 unchanged.
 
+## Principal review steering (2027-01-02) — native-oracle splits and independent workflow qualification
+
+Relayed by the Chief of Staff (`710535d1-01f9-494a-82f9-4e277d7fdd38`), 2027-01-02 01:50Z–02:04Z,
+acting for the owner. Principal steering: stop requiring universal Darwin fidelity before admitting
+individual production workloads; separate APFS-specific and login-session tests into native-oracle
+coverage (without deleting any required correctness check); qualify fleet CLI workflows
+independently of F4's 100-gate; complete STUF-309 (typed tickets) before another large tranche of
+emulation work; incorporate XSH-781 into the frozen emulation corpus.
+
+### Owner answers (verbatim, via Chief of Staff 2027-01-02 02:03Z–02:04Z)
+
+| # | question | owner answer | applied where |
+|---|---|---|---|
+| 1 | Native oracle host for the new corpus epoch (old `oracle` host unreachable ~61 d) | "Allow re-pinning the native oracle host to sentry (same macOS 27.3.1 26C91 build) for the new epoch." | XSH-781 corpus-revision record (`xsh-revision-df05e890-to-…`); epoch/identity docs; sentry stays non-inference (CPU test runs/builds/oracle receipts only) |
+| 2 | APFS name-length test (`xsh.suite.crate.xsh.v1::xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`) | Approved the native-oracle split: one ID moves to native-oracle coverage — case + oracle receipt frozen, scope record like the host-provisioning profile split, evaluator gate reports it alongside instead of failing; the other 3,794 crate.xsh IDs stay required | native-oracle scope record (see below); F4 gate reports the ID alongside; case stays frozen |
+| 3 | `usr.suite.hook_release.v1` six-process test (`mail::session::platform::tests::matches_ps_for_every_readable_process`) | "Option B": move the test to native-oracle coverage now — case stays frozen with its oracle receipt, minimal nonroot session is by design; revisit Option A's login-like session only if a richer session is wanted later | native-oracle scope record (same mechanism as #2); `usr.suite.hook_release.v1` stays frozen with its receipt |
+
+### What the native-oracle split means
+
+- The case and its native oracle receipt stay frozen and unchanged. The listed test ID(s) are the
+  only ones excluded from candidate-pass requirement; every other ID of the case stays required.
+- Mechanism: one scope record (same shape as the host-provisioning profile split) lists
+  `(case_id, test_id, rationale, owner answer, oracle evidence)`; the evaluator/gate treats a
+  candidate failure of a listed ID as "native-oracle covered, reported alongside" instead of a gate
+  failure, and reports it in `native_oracle` alongside `host_provisioning` in every gate/matrix
+  report. Removing an entry reverses the split without touching the frozen case.
+- Expected effect: with both splits, F4 is 100/100 on 26.04 once the candidate qualifies; 24.04
+  differs only by the F4-52 storm residual (`signal_storm_leaves_no_orphans…`).
+
+### Consequence
+
+- STUF-309 typed-ticket migration carries these records; the native-oracle scope implementation is
+  its own lane on top of STUF-309 (one mechanism for both splits).
+
 ## XSH-781 + XSH-782 workload revision advance and oracle host re-pin to sentry (2027-01-02)
 
 Owner steering via Chief of Staff (lane xsh781-corpus-revision, macos27 captain relay):

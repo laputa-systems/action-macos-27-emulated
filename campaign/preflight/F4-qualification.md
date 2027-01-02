@@ -12,6 +12,17 @@ oracle receipts unchanged (frozen).
   `usr.suite.sync_fresh_home.v1` `incorrect` on both runners (6 tasks fail; F4-08).
 - F1–F3 baseline regression sweeps: `success` on both runners (no accepted case regressed).
 
+Note (2027-01-02, owner answers in `campaign/preflight/owner-decisions.md` commit `f4ee76a`;
+`campaign/preflight/native-oracle-split.md`): the two remaining non-policy F4 gaps
+`xsh.suite.crate.xsh.v1::xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`
+(APFS 255 UTF-16 code units vs Linux 255 bytes) and
+`usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process`
+(Option B) are recorded in `campaign/cases/native-oracle-scope.tsv` as native-oracle coverage. The
+frozen cases, manifests and oracle receipts are unchanged; `make gate PHASE=F4` reports them in
+`native_oracle` alongside `host_provisioning`, does not fail on listed IDs, and every other ID
+stays required (expected F4 100/100 on 26.04 once the candidate qualifies; 24.04 differs only by
+the F4-52 storm residual).
+
 ## Per-case results (candidate 6fb6914, compat c1053498)
 
 | case | 26.04 | 24.04 | notes |
@@ -43,7 +54,7 @@ oracle receipts unchanged (frozen).
 | xsh.suite.scripts.spec.v1 | pass_suite (79) | pass_suite (79) | |
 | xsh.suite.scripts.stdlib.v1 | incorrect (645 passed, 10 failed, 824 missing; rc141 SIGPIPE abort) | incorrect (1361 passed / 20 failed / 1 timed_out) | 26.04 matrix run aborted (flaky: targeted retry 52153237097 gives 1092 passed / 20 failed / 278 not executed, rc1); 24.04 full |
 | xsh.suite.scripts.top.v1 | incorrect (760 passed / 2 failed / 4505 not executed) | incorrect (666 passed / 1 failed / 4599 not executed) | xsht early abort after cancellation hang |
-| usr.suite.hook_release.v1 | incorrect (58/59) | incorrect (58/59) | `matches_ps_for_every_readable_process` — population (below) |
+| usr.suite.hook_release.v1 | incorrect (58/59) | incorrect (58/59) | `matches_ps_for_every_readable_process` — population (below); now native-oracle coverage |
 | usr.suite.hook_notices.v1 | pass_suite | pass_suite | |
 | usr.suite.library_bootstrap.v1 | pass_suite | pass_suite | |
 | usr.suite.sync_fresh_home.v1 (host-provisioning) | incorrect | incorrect | 6 tasks; F4-08 |

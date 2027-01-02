@@ -1,0 +1,31 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "85c9e45d417728aabd2a90466e426256b29f70d5",
+    "verified": "Applied the 2027-01-02 owner answers (campaign/preflight/owner-decisions.md commit f4ee76a) in commit 85c9e45d417728aabd2a90466e426256b29f70d5: campaign/cases/native-oracle-scope.tsv records both owner-approved splits with rationale, owner answer and frozen manifest/receipt evidence; make preflight OK with the new scope validation and 54/54 negative controls; make gate prints native_oracle alongside host_provisioning and accepts only listed IDs (unlisted failures still fail); frozen cases/manifests/receipts and baseline accepted roster unchanged (only baseline evaluator_sha256 refreshed); record in campaign/preflight/native-oracle-split.md."
+  },
+  "depends_on": [],
+  "done_when": [
+    "One scope record lists case_id, test_id, rationale, owner answer and oracle evidence for both approved splits; suite validation rejects malformed records or IDs not in the frozen manifest.",
+    "make gate PHASE=F4 and the evaluator report native_oracle alongside host_provisioning and do not fail on a listed ID, while any unlisted failing ID still fails; negative controls cover listed-pass, listed-fail-reported, unlisted-fail-rejected.",
+    "With both splits recorded and no other change, the F4 gate is expected to pass 100/100 on 26.04 once the candidate qualifies; make preflight OK; no other case coverage changes."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "The owner approved two native-oracle splits on 2027-01-02 (principal steering relayed via Chief of Staff; recorded in campaign/preflight/owner-decisions.md): usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process (Option B) and xsh.suite.crate.xsh.v1::xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character. There is no mechanism yet for the evaluator and gate to treat a listed test ID as native-oracle covered while the case and its oracle receipt stay frozen.",
+  "recommendation": "Add one native-oracle scope record in campaign/cases listing (case_id, test_id, rationale, owner answer, oracle evidence) for both splits. The suite validation and gate treat a candidate failure of a listed ID as native-oracle covered and report it in native_oracle alongside host_provisioning in every gate and matrix report instead of failing the gate; all other IDs stay required. Removing an entry reverses the split without touching the frozen case or oracle receipt.",
+  "ref": {
+    "id": "AMAC-70",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/cases",
+    "tools/eval",
+    "campaign/preflight"
+  ],
+  "state": "closed",
+  "title": "Native-oracle scope record mechanism in the F4 corpus and evaluator",
+  "version": 2
+}

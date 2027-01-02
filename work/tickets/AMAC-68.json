@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "workload-xsh pin advanced in campaign/references.tsv with a provenance delta and updated frozen manifests.",
+    "Oracle receipts and baseline regenerated through the normal revision qualification process; make preflight OK; no unrelated pin or case coverage changes."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "XSH-781 (upstream xsh interactive handler/evaluator race behind the xshi_parity catchup sigterm/sighup and editor PTY flakes; F4-51) is closed in xsh master but is not included in the frozen workload-xsh pin df05e890, so the frozen corpus still exhibits the race.",
+  "recommendation": "Advance the workload-xsh pin from df05e890 to the qualified xsh master/release through the normal revision qualification process: re-freeze per-case manifests, re-record oracle receipts and regenerate the baseline under the normal epoch process, keeping old receipts archived unedited.",
+  "ref": {
+    "id": "AMAC-68",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/references.tsv",
+    "campaign/cases",
+    "qualification/xsh",
+    "campaign/provenance",
+    "campaign/preflight"
+  ],
+  "state": "open",
+  "title": "Incorporate XSH-781 into the frozen emulation corpus",
+  "version": 2
+}
