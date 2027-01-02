@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "workflow-qualify.yml exposes a doctests input and the runner runs jaq's two doctests in the guest (388 passed total: 386 libtest + 2 doc) with their counts in the result JSON.",
+    "The adopted srv workflow runs its tests with the release profile matching `make test-ci TARGET=aarch64-apple-darwin` (92 passed).",
+    "Custom-harness handling and failure propagation are verified (runner unit tests plus a hosted negative run whose job fails and records failed IDs).",
+    "campaign/preflight/workflow-qualification.md records the exact test contract per consumer and the shadow-run removal condition (at least 20 comparable successful shadow runs, intentional failure-path proof, owner approval)."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Principal steering (2027-01-02 ~10:20Z): the reusable workflow's qualification recipe cross-builds libtest test executables only. (a) jaq's two native doctests (jaq-core/src/lib.rs example and load::parse example) are not executed in the guest; (b) srv's native test command `make test-ci TARGET=aarch64-apple-darwin` runs `cargo test --quiet --release` (release profile) while the qualification used the dev profile; test selection, profiles, custom harnesses (`harness = false`) and failure propagation must be equivalent before native jobs are removed. F4's 100-gate is not a prerequisite.",
+  "recommendation": "Extend workflow-qualify.yml workflow_call and qualification/workflow: (1) prove release-profile tests through cargo_test_args (`--release --locked`) on srv; (2) add a `doctests` input and run `cargo test <args> --doc --target aarch64-apple-darwin` with CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER executing each doctest executable under `macos27 run`, parsing doctest libtest lines into the result counts; (3) document custom-harness handling (non-libtest executables recorded by exit status; none of hi-lite/jaq/srv has a custom-harness test target) and failure propagation (runner exits 1, job fails; unit tests plus hosted negative proof); (4) record the exact contract table and the shadow-run removal condition in campaign/preflight/workflow-qualification.md, and update the consumer adoption PRs to keep the native leg running in shadow on the same SHA.",
+  "ref": {
+    "id": "AMAC-76",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    ".github/workflows/workflow-qualify.yml",
+    "qualification/workflow",
+    "campaign/preflight"
+  ],
+  "state": "open",
+  "title": "Preserve the exact consumer test contract in the reusable qualification workflow (doctests, release profile, custom harnesses, failure propagation, shadow runs)",
+  "version": 2
+}
