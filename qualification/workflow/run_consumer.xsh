@@ -10,9 +10,10 @@
 ##!   ONLY         comma-separated consumer names for matrix (default all)
 ##!   GITHUB_OUTPUT step output file for matrix
 ##!   CONSUMER     consumer name for qualify
-##!   CONSUMER_REPOSITORY / CONSUMER_COMMIT / CONSUMER_CARGO_TEST_ARGS
+##!   CONSUMER_REPOSITORY / CONSUMER_COMMIT / CONSUMER_CARGO_TEST_ARGS / CONSUMER_DOCTESTS
 ##!                synthesize the consumer row for qualify from workflow inputs instead of
-##!                consumers.tsv; all three are then required and override the pinned table
+##!                consumers.tsv; repository, commit and cargo test args are then required and
+##!                override the pinned table; doctests is true/false (default false)
 ##!   CONSUMER_NATIVE_WORKFLOW / CONSUMER_NATIVE_JOB
 ##!                optional native macOS leg recorded in the result JSON for a synthesized row
 ##!   LAUNCHER     path to the macos27 launcher
@@ -67,6 +68,7 @@ if command == "matrix" {
     env.get_or("CONSUMER_REPOSITORY", "")?,
     env.get_or("CONSUMER_COMMIT", "")?,
     env.get_or("CONSUMER_CARGO_TEST_ARGS", "")?,
+    env.get_or("CONSUMER_DOCTESTS", "")?,
     env.get_or("CONSUMER_NATIVE_WORKFLOW", "")?,
     env.get_or("CONSUMER_NATIVE_JOB", "")?,
   )?

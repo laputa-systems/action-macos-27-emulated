@@ -23,6 +23,7 @@ type Consumer = {
   native_job: Str,
   native_command: Str,
   cargo_test_args: Str,
+  doctests: Bool,
 }
 
 type MatrixEntry = {name: Str, repository: Str, commit: Str}
@@ -103,6 +104,7 @@ type GuestRun = {
   summaries: List[Summary],
   stdout_tail: Str,
   stderr_tail: Str,
+  argv: List[Str],
 }
 
 type CustomRun = {key: Str, rc: Int, timed_out: Bool}
@@ -137,6 +139,7 @@ type ResultDoc = {
   counts: Counts,
   custom_harnesses: List[CustomRun],
   failed_ids: List[Str],
+  doctests: Bool,
   result: Str,
   error: Str,
 }
@@ -155,6 +158,26 @@ type TargetMsg = {kind: List[Str]?, name: Str?}
 type ProfileMsg = {test: Bool?}
 type CompilerMsg = {level: Str?, rendered: Str?}
 
+pure true_token(token: Str) -> Bool {
+  token == "true" or token == "1" or token == "yes"
+}
+
+pure false_token(token: Str) -> Bool {
+  token == "false" or token == "0" or token == "no"
+}
+
+## Parses a strict boolean flag (true/false, 1/0, yes/no); anything else fails.
+export proc parse_bool_flag(label: Str, text: Str) -> Result[Bool, Error] {
+  let token = text.trim().lower()
+  if true_token(token) {
+    return Ok(true)
+  }
+  if false_token(token) {
+    return Ok(false)
+  }
+  fail f"invalid {label}: '{text}' (expected true, false, 1, 0, yes or no)"
+}
+
 ## Reads the pinned consumer table from a TSV file.
 export proc load_consumers(path: Path) -> Result[List[Consumer], Error] {
   let text = path.read_text()?
@@ -168,8 +191,13 @@ export proc load_consumers(path: Path) -> Result[List[Consumer], Error] {
       continue
     }
     let fields = line.split("\t")
-    if fields.len() != 8 {
-      fail f"{path.display()} row has {fields.len()} fields, expected 8"
+    if fields.len() != 8 and fields.len() != 9 {
+      fail f"{path.display()} row has {fields.len()} fields, expected 8 or 9"
+    }
+    let doctests = if fields.len() == 9 {
+      parse_bool_flag(f"{path.display()} doctests column", fields[8])?
+    } else {
+      false
     }
     rows += [Consumer(
       name: fields[0],
@@ -180,6 +208,7 @@ export proc load_consumers(path: Path) -> Result[List[Consumer], Error] {
       native_job: fields[5],
       native_command: fields[6],
       cargo_test_args: fields[7],
+      doctests: doctests,
     )]
   }
   Ok(rows)
@@ -286,13 +315,24 @@ pure valid_optional_text(text: Str) -> Bool {
 }
 
 pure has_input_overrides(
-  repository: Str, commit: Str, cargo_test_args: Str, native_workflow: Str, native_job: Str
+  repository: Str,
+  commit: Str,
+  cargo_test_args: Str,
+  doctests: Str,
+  native_workflow: Str,
+  native_job: Str,
 ) -> Bool {
-  repository != "" or commit != "" or cargo_test_args != "" or native_workflow != "" or native_job != ""
+  repository != "" or commit != "" or cargo_test_args != "" or doctests != "" or native_workflow != "" or native_job != ""
 }
 
 proc input_consumer(
-  name: Str, repository: Str, commit: Str, cargo_test_args: Str, native_workflow: Str, native_job: Str
+  name: Str,
+  repository: Str,
+  commit: Str,
+  cargo_test_args: Str,
+  doctests: Str,
+  native_workflow: Str,
+  native_job: Str,
 ) -> Result[Consumer, Error] {
   if !valid_consumer_name(name) {
     fail f"invalid consumer name: '{name}' (expected an artifact label of letters, digits, '.', '_' or '-')"
@@ -309,6 +349,11 @@ proc input_consumer(
   if !valid_optional_text(native_workflow) or !valid_optional_text(native_job) {
     fail "invalid native workflow or job: control characters are not allowed"
   }
+  let doctests_flag = if doctests.trim() == "" {
+    false
+  } else {
+    parse_bool_flag("doctests input", doctests)?
+  }
   let args = cargo_test_args.trim()
   Ok(Consumer(
     name: name,
@@ -319,6 +364,7 @@ proc input_consumer(
     native_job: native_job.trim(),
     native_command: f"cargo test {args}",
     cargo_test_args: args,
+    doctests: doctests_flag,
   ))
 }
 
@@ -329,11 +375,12 @@ export proc resolve_consumer(
   repository: Str,
   commit: Str,
   cargo_test_args: Str,
+  doctests: Str,
   native_workflow: Str,
   native_job: Str,
 ) -> Result[Consumer, Error] {
-  if has_input_overrides(repository, commit, cargo_test_args, native_workflow, native_job) {
-    return input_consumer(name, repository, commit, cargo_test_args, native_workflow, native_job)
+  if has_input_overrides(repository, commit, cargo_test_args, doctests, native_workflow, native_job) {
+    return input_consumer(name, repository, commit, cargo_test_args, doctests, native_workflow, native_job)
   }
   let selected = select_consumers(rows, name)?
   if selected.len() != 1 {
@@ -422,11 +469,13 @@ export proc build_env(cargo: Str, build_root: Path, zigcc: Str) -> Result[Map[By
   let base_path = env.get_or("PATH", DEFAULT_PATH)?
   let cargo_dir = fp"{cargo}".parent()
   let rustc = fp"{cargo_dir.display()}/rustc"
+  let rustdoc = fp"{cargo_dir.display()}/rustdoc"
   var m: Map[Bytes] = {}
   m = m.set("PATH", bytes.from_text(f"{cargo_dir.display()}:{base_path}"))
   m = m.set("HOME", bytes.from_text(env.get_or("HOME", "/root")?))
   m = m.set("LANG", bytes.from_text("C.UTF-8"))
   m = m.set("RUSTC", bytes.from_text(rustc.display()))
+  m = m.set("RUSTDOC", bytes.from_text(rustdoc.display()))
   m = m.set("RUSTC_WRAPPER", bytes.from_text(""))
   m = m.set("CARGO_BUILD_RUSTC_WRAPPER", bytes.from_text(""))
   m = m.set("RUSTC_WORKSPACE_WRAPPER", bytes.from_text(""))
@@ -464,6 +513,51 @@ export pure build_command(cargo: Str, row: Consumer) -> List[Str] {
     "env.SDKROOT.relative=false",
   ]
   argv
+}
+
+## Builds the cargo test --doc command line used when doctests run in the guest.
+export pure doctest_command(cargo: Str, row: Consumer) -> List[Str] {
+  var argv: List[Str] = [cargo, "test"]
+  for arg in row.cargo_test_args.fields() {
+    argv += [arg]
+  }
+  argv += [
+    "--doc",
+    "--target",
+    TARGET,
+    "--no-fail-fast",
+    "--config",
+    "env.SDKROOT.value=''",
+    "--config",
+    "env.SDKROOT.relative=false",
+  ]
+  argv
+}
+
+## Builds the target runner script cargo invokes for each cross-compiled doctest executable.
+export pure target_runner_script(
+  case_dir: Str, launcher: Str, runtime_root: Str, timeout: Int
+) -> Str {
+  f"""#!/bin/sh
+set -eu
+exe=$1
+shift
+case "$exe" in
+  /*) host_exe=$exe ;;
+  *) host_exe=$(pwd -P)/$exe ;;
+esac
+if [ ! -f "$host_exe" ]; then
+  echo "wq_target_runner: missing doctest executable: $host_exe" >&2
+  exit 2
+fi
+case_dir='{case_dir}'
+stage="\$case_dir/bin/wq_doctest.$$"
+cp "$host_exe" "$stage"
+chmod 755 "$stage"
+guest_cwd="/Volumes/SystemRoot$(pwd -P)"
+cd "\$case_dir"
+exec env -i PATH='{DEFAULT_PATH}' HOME="\$case_dir/.home" TMPDIR="\$case_dir/.tmp" LANG=C.UTF-8 '{launcher}' run --runtime-root '{runtime_root}' --mode auto --timeout {timeout} --env "WQ_CWD=$guest_cwd" -- ./bin/wq_run "./bin/wq_doctest.$$" "$@"
+"""
 }
 
 ## Converts an artifact key into a filename-safe token.
@@ -690,6 +784,87 @@ export proc parse_libtest(stdout_text: Str) -> Result[LibtestResult, Error] {
     }
   }
   Ok(LibtestResult(tests: tests, summaries: summaries))
+}
+
+## True when a libtest output has at least one summary and every summary is fully ok.
+export pure summaries_ok(summaries: List[Summary]) -> Bool {
+  if summaries.len() == 0 {
+    return false
+  }
+  for summary in summaries {
+    if summary.result != "ok" or summary.failed != 0 {
+      return false
+    }
+  }
+  true
+}
+
+## True when one guest run is ok: libtest runs need a clean exit and all summaries ok.
+export pure guest_run_ok(harness: Str, rc: Int, timed_out: Bool, summaries: List[Summary]) -> Bool {
+  if harness != "libtest" {
+    return true
+  }
+  if rc != 0 or timed_out {
+    return false
+  }
+  summaries_ok(summaries)
+}
+
+## True when every libtest guest run exited cleanly and all of its summaries are ok.
+export pure libtest_runs_ok(guest_runs: List[GuestRun]) -> Bool {
+  for guest_run in guest_runs {
+    if !guest_run_ok(guest_run.harness, guest_run.rc, guest_run.timed_out, guest_run.summaries) {
+      return false
+    }
+  }
+  true
+}
+
+## True when a custom harness exited cleanly.
+export pure custom_run_ok(rc: Int, timed_out: Bool) -> Bool {
+  rc == 0 and !timed_out
+}
+
+## True when every custom-harness guest run exited cleanly.
+export pure custom_runs_ok(custom: List[CustomRun]) -> Bool {
+  for item in custom {
+    if !custom_run_ok(item.rc, item.timed_out) {
+      return false
+    }
+  }
+  true
+}
+
+## Returns the failed test ID recorded for a custom harness that exited nonzero or timed out.
+export pure custom_harness_failed_ids(key: Str, rc: Int, timed_out: Bool) -> List[Str] {
+  if rc != 0 or timed_out {
+    return [f"{key}::custom-harness"]
+  }
+  []
+}
+
+## Counts test outcomes by status over the collected test map (libtest, doctest and custom IDs).
+export pure counts_from_tests(tests: Map[Str]) -> Counts {
+  var passed = 0
+  var failed = 0
+  var ignored = 0
+  for {key: name, value: status} in tests {
+    if status == "passed" {
+      passed += 1
+    } else if status == "failed" {
+      failed += 1
+    } else if status == "ignored" {
+      ignored += 1
+    }
+  }
+  Counts(passed: passed, failed: failed, ignored: ignored, total: tests.len())
+}
+
+## Final pass predicate: every harness class ok and no failed test ID.
+export pure run_passed(
+  libtest_ok: Bool, custom_ok: Bool, doctest_ok: Bool, failed_ids: List[Str]
+) -> Bool {
+  libtest_ok and custom_ok and doctest_ok and failed_ids.len() == 0
 }
 
 ## Copies a source tree, excluding VCS metadata, build output and scratch directories.
@@ -952,6 +1127,57 @@ proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str
   }
 }
 
+proc write_target_runner(
+  case_dir: Path, launcher: Path, runtime_root: Path, timeout: Int
+) -> Result[Path, Error] {
+  let path = fp"{case_dir.display()}/bin/wq_target_runner"
+  path.write(target_runner_script(case_dir.display(), launcher.display(), runtime_root.display(), timeout))?
+  path.chmod(0o755)?
+  Ok(path)
+}
+
+proc run_doctests(
+  row: Consumer,
+  root: Path,
+  build_root: Path,
+  runner: Path,
+) -> Result[GuestOutcome, Error] {
+  let src = fp"{build_root.display()}/src"
+  let channel = toolchain_channel(src)?
+  let cargo = find_cargo(channel)?
+  let zigcc = fp"{root.display()}/toolchain/zigcc"
+  if !(zigcc.is_file() ?? false) {
+    fail f"missing pinned zigcc wrapper: {zigcc.display()}"
+  }
+  var env_map = build_env(cargo, build_root, zigcc.display())?
+  env_map = env_map.set("CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER", bytes.from_text(runner.display()))
+  let argv = doctest_command(cargo, row)
+  let command = process.command_argv(cargo, argv, cwd: src, env: env_map, env_clear: true, timeout: time.seconds(2700))
+  let started = time.monotonic()?
+  let captured = process.capture(command, max_output: 134217728)
+  let ending = time.monotonic()?
+  let duration_ms = (ending - started) / 1000000
+  match captured {
+    Ok(result) => Ok(GuestOutcome(
+      rc: result.status.exit_code() ?? 1,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      timed_out: false,
+      duration_ms: duration_ms,
+      argv: argv,
+    ))
+    Err(ProcessError.Timeout {..}) => Ok(GuestOutcome(
+      rc: 124,
+      stdout: b"",
+      stderr: bytes.from_text("cargo test --doc timed out\n"),
+      timed_out: true,
+      duration_ms: duration_ms,
+      argv: argv,
+    ))
+    Err(error) => fail f"cargo doctest capture failed: {error.message}"
+  }
+}
+
 proc stage_case_binaries(case_dir: Path, tests: List[Artifact]) -> Result[Unit, Error] {
   let bin_dir = fp"{case_dir.display()}/bin"
   if !(bin_dir.exists() ?? false) {
@@ -1038,6 +1264,7 @@ export proc qualify(
       counts: empty_counts(),
       custom_harnesses: [],
       failed_ids: [],
+      doctests: row.doctests,
       result: "fail",
       error: reason,
     )
@@ -1070,9 +1297,10 @@ export proc qualify(
     let is_libtest = parsed.tests.len() > 0 or parsed.summaries.len() > 0
     let harness = if is_libtest { "libtest" } else { "custom" }
     if harness == "custom" {
-      let custom_failed = outcome.rc != 0 or outcome.timed_out
-      if custom_failed and !((artifact.key + "::custom-harness") in failed_ids) {
-        failed_ids += [artifact.key + "::custom-harness"]
+      for failed_id in custom_harness_failed_ids(artifact.key, outcome.rc, outcome.timed_out) {
+        if !(failed_id in failed_ids) {
+          failed_ids += [failed_id]
+        }
       }
       custom += [CustomRun(key: artifact.key, rc: outcome.rc, timed_out: outcome.timed_out)]
     }
@@ -1091,45 +1319,57 @@ export proc qualify(
       summaries: parsed.summaries,
       stdout_tail: if show_failure { cap_tail(stdout_text, 4000) } else { "" },
       stderr_tail: if show_failure { cap_tail(stderr_text, 4000) } else { "" },
+      argv: outcome.argv,
     )]
   }
 
-  var passed = 0
-  var failed = 0
-  var ignored = 0
-  for {key: name, value: status} in tests_map {
-    if status == "passed" {
-      passed += 1
-    } else if status == "failed" {
-      failed += 1
-    } else if status == "ignored" {
-      ignored += 1
-    }
-  }
-  let counts = Counts(passed: passed, failed: failed, ignored: ignored, total: tests_map.len())
-
-  var libtest_ok = true
-  for guest_run in guest_runs {
-    if guest_run.harness == "libtest" {
-      if guest_run.rc != 0 or guest_run.timed_out {
-        libtest_ok = false
-      } else if guest_run.summaries.len() == 0 {
-        libtest_ok = false
-      } else {
-        let last = guest_run.summaries[guest_run.summaries.len() - 1]
-        if last.failed != 0 {
-          libtest_ok = false
-        }
+  var doctest_ok = true
+  if row.doctests {
+    let runner = write_target_runner(case_dir, launcher, runtime_root, timeout)?
+    let outcome = run_doctests(row, root, build_root, runner)?
+    let stdout = outcome.stdout
+    let stderr = outcome.stderr
+    let logs = fp"{results_dir.display()}/logs"
+    fp"{logs.display()}/doctests.stdout".write(stdout)?
+    fp"{logs.display()}/doctests.stderr".write(stderr)?
+    let stdout_text = stdout.utf8()?
+    let stderr_text = stderr.utf8()?
+    let parsed = parse_libtest(stdout_text)?
+    for {key: test_name, value: status} in parsed.tests {
+      let full = f"doctests::{test_name}"
+      tests_map = tests_map.set(full, status)
+      if status == "failed" and !(full in failed_ids) {
+        failed_ids += [full]
       }
     }
-  }
-  var custom_ok = true
-  for item in custom {
-    if item.rc != 0 or item.timed_out {
-      custom_ok = false
+    let is_libtest = parsed.tests.len() > 0 or parsed.summaries.len() > 0
+    let harness = if is_libtest { "libtest" } else { "custom" }
+    if outcome.rc != 0 or outcome.timed_out {
+      doctest_ok = false
     }
+    let show_failure = outcome.rc != 0 or outcome.timed_out
+    guest_runs += [GuestRun(
+      key: "doctests",
+      cwd: GUEST_HOST_ROOT + f"{build_root.display()}/src",
+      harness: harness,
+      rc: outcome.rc,
+      timed_out: outcome.timed_out,
+      duration_ms: outcome.duration_ms,
+      stdout_sha256: hash.sha256(stdout).hex(),
+      stderr_sha256: hash.sha256(stderr).hex(),
+      stdout_bytes: stdout.len(),
+      stderr_bytes: stderr.len(),
+      summaries: parsed.summaries,
+      stdout_tail: if show_failure { cap_tail(stdout_text, 4000) } else { "" },
+      stderr_tail: if show_failure { cap_tail(stderr_text, 4000) } else { "" },
+      argv: outcome.argv,
+    )]
   }
-  let passed_run = libtest_ok and custom_ok and failed_ids.len() == 0
+
+  let counts = counts_from_tests(tests_map)
+  let libtest_ok = libtest_runs_ok(guest_runs)
+  let custom_ok = custom_runs_ok(custom)
+  let passed_run = run_passed(libtest_ok, custom_ok, doctest_ok, failed_ids)
   let result = if passed_run { "pass" } else { "fail" }
   let doc = ResultDoc(
     schema: SCHEMA,
@@ -1146,6 +1386,7 @@ export proc qualify(
     counts: counts,
     custom_harnesses: custom,
     failed_ids: failed_ids |> sort(),
+    doctests: row.doctests,
     result: result,
     error: "",
   )
