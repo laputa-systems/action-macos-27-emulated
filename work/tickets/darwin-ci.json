@@ -286,6 +286,22 @@
     {
       "id": "AMAC-69",
       "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-71",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-72",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-73",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-74",
+      "repo": "laputa-systems/action-macos-27-emulated"
     }
   ],
   "scope": [

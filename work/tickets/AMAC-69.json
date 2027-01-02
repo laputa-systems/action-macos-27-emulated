@@ -1,6 +1,10 @@
 {
   "campaign": "darwin-ci",
   "capabilities": [],
+  "completion": {
+    "revision": "50d92e785b3d6dbab00012d8d9a4ceccdd90671b",
+    "verified": "Closed by the workflow-qualification lane in commit 50d92e785b3d6dbab00012d8d9a4ceccdd90671b: work/tickets/AMAC-71.json, AMAC-72.json and AMAC-73.json open the per-consumer adoption path for laputa-systems/hi-lite, jaq and srv, and AMAC-74 opens the reusable qualification workflow ticket; campaign/preflight/workflow-qualification.md records the hosted ubuntu-26.04-arm runs 53235504528 and 53236176550 and campaign/preflight/workflow-qualification-runs/ carries the per-consumer result JSONs. No ticket waits on F4 comprehensive qualification."
+  },
   "depends_on": [],
   "done_when": [
     "Concrete per-consumer adoption tickets exist with consumer names, workflow paths and qualification evidence, and this placeholder is closed."
@@ -13,10 +17,11 @@
     "id": "AMAC-69",
     "repo": "laputa-systems/action-macos-27-emulated"
   },
+  "resolution": "done",
   "scope": [
     "campaign/preflight"
   ],
-  "state": "open",
+  "state": "closed",
   "title": "Per-consumer adoption tickets (placeholder for the workflow-qualification lane)",
   "version": 2
 }
