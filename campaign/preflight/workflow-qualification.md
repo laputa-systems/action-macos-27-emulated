@@ -148,10 +148,12 @@ Hosted qualification runs on GitHub-hosted `ubuntu-26.04-arm` for PR #128:
   `tests/256.bin`). `rustybench` failed its collector harness on TLS alignment. Results are
   committed under `campaign/preflight/workflow-qualification-runs/53235504528/`.
 - **53236176550** (head `0f4dbb0c`, with the `wq_run` shim setting the working directory to the
-  package manifest directory via `WQ_CWD`): `jaq` passes 386 / 0 / 0 and `srv` passes 92 / 0 / 0;
-  `hi-lite` passes 151 / 0 / 1 in the same job configuration (first pass measured in 53235504528,
-  unchanged by the cwd shim because its tests resolve fixtures through `CARGO_MANIFEST_DIR`).
-  Results are committed under `campaign/preflight/workflow-qualification-runs/53236176550/`.
+  package manifest directory via `WQ_CWD`): `jaq` passes 386 / 0 / 0 and `srv` passes 92 / 0 / 0
+  (their artifacts were downloaded when the jobs completed; the workflow run was then cancelled when
+  the PR head advanced to the documentation/ticket commit). `hi-lite` stayed queued on hosted runner
+  capacity and its measured pass is the 53235504528 job (the cwd shim does not change its absolute
+  `CARGO_MANIFEST_DIR` fixture resolution). Results are committed under
+  `campaign/preflight/workflow-qualification-runs/53236176550/`.
 
 Every consumer job installed the default pinned runtime (`runtime-dev-c6606824`, provenance marker
 sha256 `16df02cdf648…`), installed the pinned cross toolchain through `run_consumer.xsh setup`,
