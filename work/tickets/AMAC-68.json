@@ -1,6 +1,10 @@
 {
   "campaign": "darwin-ci",
   "capabilities": [],
+  "completion": {
+    "revision": "76783a0f9135d90655357bcca64b88dd7f116fdd",
+    "verified": "c7b60060 corpus revision re-landed in PR #137 (main 76783a0f): workload-xsh c7b6006068c183d49c1b57be0e878270c2543d17 (XSH-781 a600c573c, XSH-782 9b84e4034), source archive 24,142,661 B sha256 43a97c37\u2026, manifests 13,414 test IDs, release fixture 24,557,344 B 27caad7c\u2026, oracle receipts re-recorded on sentry (epoch darwin27.3.1-26C91, oracle->sentry re-pin owner-approved), df05e890 receipts archived; #131 was reverted by #133 because runtime-dev-c6606824 lacked the guest Hypervisor.framework the pin links; re-landed after the tenth promotion runtime-dev-7b8ff61d (#136) added the F4-66 stub (PR #135) and the hosted probe matrix 53248256944 passed the F4 gate 100/100 on both runners."
+  },
   "depends_on": [],
   "done_when": [
     "workload-xsh pin advanced in campaign/references.tsv with a provenance delta and updated frozen manifests.",
@@ -14,6 +18,7 @@
     "id": "AMAC-68",
     "repo": "laputa-systems/action-macos-27-emulated"
   },
+  "resolution": "done",
   "scope": [
     "campaign/references.tsv",
     "campaign/cases",
@@ -21,7 +26,7 @@
     "campaign/provenance",
     "campaign/preflight"
   ],
-  "state": "open",
+  "state": "closed",
   "title": "Incorporate XSH-781 into the frozen emulation corpus",
   "version": 2
 }
