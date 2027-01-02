@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsh-net.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsh-net.v1.json",
-  "manifest_sha256": "472e5a28ac0cdc9feda095ece6136a6ffa6a12e9f36748e35a300a192f45188e",
+  "manifest_sha256": "8d8b2fa27cb3cbafe860eed7b7b139454b94ae3a908c56bc13afc7d94ed66c7c",
   "oracle_argv_sha256": "9a97782fcb6f43bdf216734091ed46918182c28a4e349fd413206211740c117a",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsh-net.v1.json",
-    "manifest_sha256": "472e5a28ac0cdc9feda095ece6136a6ffa6a12e9f36748e35a300a192f45188e",
+    "manifest_sha256": "8d8b2fa27cb3cbafe860eed7b7b139454b94ae3a908c56bc13afc7d94ed66c7c",
     "manifest_test_id_count": 78,
     "missing_ids": [],
     "per_test": {
@@ -113,18 +113,18 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "a25830c3a1f245cfa659ddd3b32912aed4be9adb46c42cb01b4955dbe4c65476",
+        "executable_sha256": "d9538a303464634a4982e7aac3fdfe31e92ce807b0f4c26f8ddbdeff80b657ec",
         "exit_code": 0,
         "key": "xsh-net",
         "stderr_bytes": 34,
         "stderr_sha256": "b84e26fc657fdbe33f22fb23cda36b514f0d8a1705d1ce1dcada5334e1d3bda8",
         "stdout_bytes": 6735,
-        "stdout_sha256": "61b30245cf9ee9c1a62aa1e16f00c96d8d689b5db82870e624a1630b1f518b4e",
+        "stdout_sha256": "1ac6af2d15c6b745e827bbf95990c7e80a64b1dceae1a5ec83185cd2cdfcccb7",
         "timed_out": false
       },
       {
         "argv": [],
-        "executable_sha256": "1212914407711fc9c664ce0a374907525b3d29c2ff635726b778bf792eb179dd",
+        "executable_sha256": "05ac8d48b7552843da4a0d222863f7ec2d68faa52492dd9716a5102761bf1d7a",
         "exit_code": 0,
         "key": "explicit_dns",
         "stderr_bytes": 0,

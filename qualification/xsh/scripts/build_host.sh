@@ -6,7 +6,7 @@
 # Usage: sh qualification/xsh/scripts/build_host.sh <xsh-source-dir> <out-dir> [zigcc]
 #
 # <xsh-source-dir> is an extracted campaign/cases/fixtures/buildxsh/xsh-src.tar.gz
-# at the pin (laputa-systems/xsh@c7b60060). The source and target directories
+# at the pin (laputa-systems/xsh@df05e890). The source and target directories
 # must live under the short guest-visible root /tmp/f4-01/xsh-src so that the
 # absolute paths Cargo bakes into the test executables (CARGO_MANIFEST_DIR and
 # CARGO_BIN_EXE_*) resolve in the Darling guest, whose /tmp is the prefix's

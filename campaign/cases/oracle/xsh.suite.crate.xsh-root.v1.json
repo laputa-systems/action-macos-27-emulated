@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsh-root.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsh-root.v1.json",
-  "manifest_sha256": "ca3bab97b6907e075b03418423a5ab1b7fe304147d284a6a5dbebe9b71c27951",
+  "manifest_sha256": "bfd10f6c076c3b8ff735941ec7d2522fa7f8dd1db26b10286c2a9ecef1c188ab",
   "oracle_argv_sha256": "fd2bba5c79ae14e9410ae7ddaaa0382d9bc3b41d0d81915fe2105dae03ec560a",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsh-root.v1.json",
-    "manifest_sha256": "ca3bab97b6907e075b03418423a5ab1b7fe304147d284a6a5dbebe9b71c27951",
+    "manifest_sha256": "bfd10f6c076c3b8ff735941ec7d2522fa7f8dd1db26b10286c2a9ecef1c188ab",
     "manifest_test_id_count": 31,
     "missing_ids": [],
     "per_test": {
@@ -72,7 +72,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 659,
-        "stdout_sha256": "d779e5bdde1742f3dcebe32a1807c52837ea3b4f867e3921fcb3b68800ada09e",
+        "stdout_sha256": "6538b37f5a9085b3823ac4a23616dd2e7f643aa697239d28d378b7c4fd6f610f",
         "timed_out": false
       },
       {
@@ -88,24 +88,24 @@
       },
       {
         "argv": [],
-        "executable_sha256": "7ef46f3393ce30c4bea94f8b232b87748485d9fbe173c1c60f8ba9e32cc6c27c",
+        "executable_sha256": "210e10a1d8c8d40d954be8d6773770b66f259eb25ede689eafbe43b7ec9dd51e",
         "exit_code": 0,
         "key": "mutation",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 1027,
-        "stdout_sha256": "25b7762427719310a7c5590dcf0cda12a4cac956aeb03538de562225b02129ac",
+        "stdout_sha256": "360df99262e8cd1211c203d8833ea82e1ddfbef061b3d3703770f9cd51b68921",
         "timed_out": false
       },
       {
         "argv": [],
-        "executable_sha256": "03de89dcdf151d804d53ab73d1c2be00ca7e3b698ae081b8c9e74c0d2e3d456b",
+        "executable_sha256": "15d11e0f45c3fe27ddf7f098c118fcd7501cb0a299fae30591b03ee2a8dfd7fe",
         "exit_code": 0,
         "key": "security",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 596,
-        "stdout_sha256": "182e51652f6939b2fd87cee3a1abc343ca32305b5480ac801f1bbdba350c7aa1",
+        "stdout_sha256": "2405cc3294a05741ab833dc5561addd4ed12a8cb8553d0a850cc662dba42eca5",
         "timed_out": false
       },
       {

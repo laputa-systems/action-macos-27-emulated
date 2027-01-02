@@ -31,7 +31,7 @@ inspected read-only (`git rev-parse HEAD`, `git cat-file -e`, ancestry checks) â
 | open-runtime-donor | darlinghq/darling | ed8d8f7e | yes (ancestor of master head) | valid | master | no | **24 ahead** (`f1d27532...`) |
 | fleet-tools | joshuarli/usr | d9e41b76 | yes (ancestor of main head) | valid | main | no | **2 ahead** (`f49cf85c...`) |
 | buildlib | laputa-systems/buildlib | d2cf4d149 | yes (equals main head) | valid | main | yes | no |
-| workload-xsh | laputa-systems/xsh | c7b60060 | yes (ancestor of master head) | valid | master | no | **131 ahead** (`f5272d9c...`) |
+| workload-xsh | laputa-systems/xsh | df05e890 | yes (equals master head at re-pin) | valid | master | yes | no |
 | workload-ghostty | joshuarli/ghostty | 9c4c98b1 | yes (equals main head) | valid | main | yes | no |
 
 All repositories: archived=false, private=false, license metadata recorded in `evidence/references-api.tsv`.
@@ -133,7 +133,7 @@ All hashes below are sha256 of the file content at the pinned commit.
   material. Redistributable with Apache-2.0 attribution/NOTICE obligations.
 - **buildlib** laputa-systems/buildlib @ d2cf4d149: `LICENSE` 11,339 bytes sha256 `23304219...` Apache-2.0.
   Redistributable with attribution.
-- **workload-xsh** laputa-systems/xsh @ c7b60060 (re-pinned from df05e890 2027-01-02 for XSH-781; original F0 audit was at cbfcff17): `LICENSE` 1087 bytes sha256 `5f4c3422...` MIT (unchanged at all three revisions)
+- **workload-xsh** laputa-systems/xsh @ df05e890 (re-pinned from cbfcff17 2026-12-29; F0 audit was at cbfcff17): `LICENSE` 1087 bytes sha256 `5f4c3422...` MIT (unchanged at both revisions)
   (Copyright 2026 Joshua Li and XSH contributors) â€” SPDX confirmed MIT (API also MIT). Bundled vendored
   licenses exist (`third_party/regex-lite/LICENSE-*`, `crates/oxish-client/vendor/LICENSE-*`,
   `crates/xsh-allocator/LICENSE`), not individually audited. Redistributable with MIT notice.

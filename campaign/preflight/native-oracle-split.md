@@ -30,12 +30,10 @@ workflow qualification", owner answers relayed 2027-01-02 02:03Z–02:04Z via Ch
      (`campaign/preflight/F4-47-apfs-filename-semantics.md`); a compat-only name-translation layer
      was evaluated and rejected as unsafe.
    - Oracle evidence: manifest `campaign/cases/suites/xsh.suite.crate.xsh.v1.json` sha256
-     `a5dde705e37b8c4d91233f27526e72052bd2f9ea2a45e66ad020ed139ad08638`; oracle receipt
+     `509426ce847d48c266b77f03f86f821782a4042d0f621615ecff0302c3286802`; oracle receipt
      `campaign/cases/oracle/xsh.suite.crate.xsh.v1.json` sha256
-     `ec31e054a525496fc0a46268859c32a215c4c5a67ee8d71376dbb24ce82c5afd` (oracle `per_test` records
-     the ID as `passed`; 3,858 IDs total, the other 3,857 stay required). Digests and counts
-     refreshed by the XSH-781/XSH-782 revision advance
-     (`xsh-revision-df05e890-to-c7b60060.md`); the scope record entry is the same ID.
+     `d8bc2b12e183467f49a69d3a402a7a2839e6c6d53c8b5d162fa47078ca049dcf` (oracle `per_test` records
+     the ID as `passed`; 3,795 IDs total, the other 3,794 stay required).
 2. **`usr.suite.hook_release.v1`** — `mail::session::platform::tests::matches_ps_for_every_readable_process`
    - Rationale: the test needs at least six same-user processes whose full `proc_bsdinfo` record is
      readable; Darwin `proc_pidinfo` returns `EPERM` for other users and the minimal non-root

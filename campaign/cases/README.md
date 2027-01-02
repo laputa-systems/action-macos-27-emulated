@@ -118,25 +118,3 @@ The oracle epoch advances `darwin27.3-26C62` → `darwin27.3.1-26C91` (host upgr
 epoch and the old epoch's receipts are archived unedited under `oracle/archive/darwin27.3-26C62/`
 (old cbfcff17 subset in `oracle/archive/cbfcff17/`). Counts and denominators are unchanged
 (no case added, removed or reclassified); oracle epoch: `darwin27.3.1-26C91`.
-
-## Epoch record — XSH-781/XSH-782 revision advance (owner-approved 2027-01-02)
-
-Owner steering (via Chief of Staff; lane xsh781-corpus-revision): incorporate XSH-781 (`xshi`
-re-enters the prompt after SIGTERM/SIGHUP) and XSH-782 (`wait_children` drops terminal
-cancellation when a cancelled stage finishes) into the frozen emulation corpus through the
-normal revision qualification procedure. `workload-xsh` moves from
-`laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7` to
-`laputa-systems/xsh@c7b6006068c183d49c1b57be0e878270c2543d17` (the first `origin/master` commit
-containing both fixes `a600c573c` and `9b84e4034`); the source archive fixture is regenerated
-(`git archive --format=tar R | gzip -n`, 24,142,661 B sha256
-`43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca`), the 24 per-case manifests
-and the release fixture are re-frozen at the new revision
-(`campaign/preflight/xsh-revision-df05e890-to-c7b60060.md`); the strict-closure allowlist gains
-`Hypervisor.txt` (21 `hv_*` symbols) for the new `-framework Hypervisor` link import.
-The oracle epoch name stays `darwin27.3.1-26C91` (identity digest `bf30fcad…` unchanged): the
-native oracle host was re-pinned from the unreachable `oracle` alias to `sentry` (same
-27.3.1/26C91 build; owner answer recorded in `campaign/preflight/oracle-epoch-repin-sentry.md`).
-All `xsh.suite.*`, `xsh.release.*` and `build.xsh_release.v1` receipts are re-recorded on
-`sentry`; the superseded `df05e890` receipts are archived unedited under
-`campaign/cases/oracle/archive/df05e890/`. Counts and denominators are unchanged (no case added,
-removed or reclassified); oracle epoch: `darwin27.3.1-26C91`.

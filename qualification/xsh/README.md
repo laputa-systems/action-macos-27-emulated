@@ -1,9 +1,8 @@
 # qualification/xsh — XSH upstream Darwin suite (F4-01)
 
-Status: F4-01 deliverables, re-pinned 2027-01-02 (XSH-781/XSH-782 revision advance) to
-`laputa-systems/xsh@c7b6006068c183d49c1b57be0e878270c2543d17` (the first `origin/master`
-commit containing both the XSH-781 fix `a600c573c` and the XSH-782 fix `9b84e4034`; see
-`campaign/preflight/xsh-revision-df05e890-to-c7b60060.md`).
+Status: F4-01 deliverables, re-pinned 2026-12-29 (F4-18) to
+`laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7` (the first `origin/master`
+commit containing PR #1815; see `campaign/preflight/xsh-revision-cbfcff17-to-df05e890.md`).
 Freezes the XSH upstream Darwin suite at that revision as 24 ledger cases
 (`xsh.suite.rust.*`, `xsh.suite.crate.*`, `xsh.suite.scripts.*`), with complete
 per-test-ID manifests, the case table, the manifest collector, the host/guest
@@ -16,12 +15,10 @@ existing prebuilt-XSH bring-up notes for the `cli.xsh.*` cases remain in
 ## Source and candidate
 
 - Source archive: `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz`
-  (24,142,661 bytes, sha256 `43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca`,
-  `git archive --format=tar c7b6006068c183d49c1b57be0e878270c2543d17 | gzip -n`), extracted
-  unchanged at `c7b600606`. No source or test is edited. The previous freezes `df05e890`
-  (23,730,669 B sha256 `8786d24b…`) and `cbfcff17` (23,344,760 B sha256 `48f54813…`) are
-  preserved in the oracle archives under `campaign/cases/oracle/archive/df05e890/` and
-  `campaign/cases/oracle/archive/cbfcff17/`.
+  (23,730,669 bytes, sha256 `8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a`,
+  `git archive --format=tar df05e890 | gzip -n`), extracted unchanged at `df05e890`. No source or
+  test is edited. The previous freeze `cbfcff17` (23,344,760 B sha256 `48f54813…`) is preserved
+  in the oracle archive under `campaign/cases/oracle/archive/cbfcff17/`.
 - Toolchain: the source's `rust-toolchain.toml` channel `nightly-2026-11-09`,
   target `aarch64-apple-darwin`, Cargo profile `verification` (upstream's test
   profile: inherits `release`, `opt-level = 2`, `lto = false`, `codegen-units = 64`).
@@ -65,16 +62,16 @@ manifests are `manifests/<case_id>.json` with `manifests/index.tsv`:
 
 | case id | upstream unit | IDs |
 |---|---|---|
-| `xsh.suite.rust.integration.v1` | `cargo test -p xsh --test integration -- --skip split:: --skip runtime::coverage::` | 366 |
+| `xsh.suite.rust.integration.v1` | `cargo test -p xsh --test integration -- --skip split:: --skip runtime::coverage::` | 360 |
 | `xsh.suite.rust.ambient_fs_policy.v1` | `--test ambient_fs_policy` (+ skips) | 2 |
 | `xsh.suite.rust.symbol_plateau.v1` | `--test symbol_plateau` (+ skips) | 1 |
 | `xsh.suite.rust.core_compat_boundaries.v1` | `--test core_compat_boundaries` (+ skips) | 14 |
 | `xsh.suite.rust.core_compat_extra.v1` | `--test core_compat_extra` (+ skips) | 44 (2 skipped by `split::`) |
-| `xsh.suite.rust.xshi_cli.v1` | `--test xshi_cli` | 17 |
+| `xsh.suite.rust.xshi_cli.v1` | `--test xshi_cli` | 16 |
 | `xsh.suite.rust.xshi_parity.v1` | `--test xshi_parity -- --test-threads=4` | 377 |
 | `xsh.suite.rust.fs_transfer.v1` | `--test fs_transfer` | 85 |
 | `xsh.suite.rust.linux_priv.v1` | `--test linux_priv` (`#![cfg(target_os = "linux")]`; empty on Darwin) | 0 |
-| `xsh.suite.crate.xsh.v1` | `-p xsh --lib` | 3858 |
+| `xsh.suite.crate.xsh.v1` | `-p xsh --lib` | 3795 |
 | `xsh.suite.crate.xsh-allocator.v1` | `-p xsh-allocator --lib --tests` (allocator, first_allocation, fork, global) | 46 |
 | `xsh.suite.crate.xsh-archive.v1` | `-p xsh-archive --lib --tests` (9 harnesses) | 118 |
 | `xsh.suite.crate.xsh-fs.v1` | `-p xsh-fs --lib --tests` (6) | 61 |
@@ -85,10 +82,10 @@ manifests are `manifests/<case_id>.json` with `manifests/index.tsv`:
 | `xsh.suite.crate.oxish-client.v1` | `-p oxish-client --lib` + the 10 `ssh_offline_harnesses` tests | 129 |
 | `xsh.suite.crate.xsh-root.v1` | `-p xsh-root --lib --tests` (journal, mutation, security, thread_limit) | 31 |
 | `xsh.suite.crate.xshi.v1` | `-p xshi --lib --tests` (stdlib_preparation) | 360 |
-| `xsh.suite.crate.xsht.v1` | `-p xsht --lib --test integration` (+ upstream skips) | 663 |
-| `xsh.suite.scripts.top.v1` | `xsht test tests/xsh/*.xsh` (507 files) | 5309 |
+| `xsh.suite.crate.xsht.v1` | `-p xsht --lib --test integration` (+ upstream skips) | 656 |
+| `xsh.suite.scripts.top.v1` | `xsht test tests/xsh/*.xsh` (507 files) | 5291 |
 | `xsh.suite.scripts.spec.v1` | `xsht test tests/xsh/spec/*.xsh` (5 files) | 79 |
-| `xsh.suite.scripts.stdlib.v1` | `xsht test tests/xsh/stdlib/*.xsh` (157 files) | 1708 |
+| `xsh.suite.scripts.stdlib.v1` | `xsht test tests/xsh/stdlib/*.xsh` (152 files) | 1659 |
 
 Deliberate exclusions, recorded in the manifests (`excluded`) or notes:
 

@@ -46,11 +46,11 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 RELEASE = ROOT / "qualification" / "release"
 RELINK = ROOT / "toolchain" / "relink"
-PIN_SHA = "c7b6006068c183d49c1b57be0e878270c2543d17"
+PIN_SHA = "df05e890cc1d518343944e3108c311a11b852ac7"
 TAG = f"release-{PIN_SHA}"
 TRIPLE = "aarch64-apple-darwin"
 ARCHIVE = ROOT / "campaign" / "cases" / "fixtures" / "buildxsh" / "xsh-src.tar.gz"
-ARCHIVE_SHA = "43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca"
+ARCHIVE_SHA = "8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a"
 WORKLOAD = ROOT / "campaign" / "cases" / "fixtures" / "buildxsh" / "workload.xsh"
 WORKLOAD_SHA = "6c033257a7997f9b8ba8da4ec1f87cf00b9728d06db0e3b0ee27619585c91a90"
 ORACLE_DIR = ROOT / "campaign" / "cases" / "oracle"
@@ -58,7 +58,7 @@ F3_RECEIPT = ORACLE_DIR / "build.xsh_release.v1.json"
 NATIVE_RECEIPT = ORACLE_DIR / "xsh.release.native_hardware.v1.release-receipt.json"
 ARTIFACT_DIR = ROOT / "campaign" / "cases" / "fixtures" / "release"
 F3_WORKLOAD_STDOUT_SHA = "6a39b667df3b57d6678e34a16922c4d48e419f88bbcb06e1b0c2470411fae82b"
-EXPECTED_ALLOWLIST = {"Security": 14, "CoreFoundation": 23, "Hypervisor": 21, "libiconv": 0}
+EXPECTED_ALLOWLIST = {"Security": 14, "CoreFoundation": 23, "libiconv": 0}
 
 
 def sha256_file(path: pathlib.Path) -> str:
@@ -118,9 +118,8 @@ def pinned_source_cargo(archive: pathlib.Path) -> dict:
         dist = tar.extractfile("dev/dist.xsh").read().decode()
         targets = tar.extractfile("dev/targets.xsh").read().decode()
         release_yml = tar.extractfile(".github/workflows/release.yml").read().decode()
-        darwin_yml = tar.extractfile(".github/workflows/release-darwin.yml").read().decode()
         context = tar.extractfile("dev/context.xsh").read().decode()
-    return {"cargo": cargo, "dist": dist, "targets": targets, "release": release_yml, "release_darwin": darwin_yml, "context": context}
+    return {"cargo": cargo, "dist": dist, "targets": targets, "release": release_yml, "context": context}
 
 
 def check_policy_invariants() -> dict:
@@ -134,7 +133,6 @@ def check_policy_invariants() -> dict:
     targets = source["targets"]
     dist = source["dist"]
     yml = source["release"]
-    darwin = source["release_darwin"]
     context = source["context"]
     profile = cargo.split("[profile.dist]", 1)[1].split("[", 1)[0] if "[profile.dist]" in cargo else ""
     checks = {
@@ -153,11 +151,9 @@ def check_policy_invariants() -> dict:
         "darwin_rustflags_location_detail": '-Zlocation-detail=none' in targets and '-Zunstable-options' in targets and '-Cpanic=immediate-abort' in targets,
         "darwin_target_cpu_apple_m1": '"target-cpu=apple-m1"' in targets,
         "darwin_cflags_apple_m1": '"-mcpu=apple-m1"' in targets,
-        "release_workflow_dist_command": "cargo dev dist --target aarch64-apple-darwin --docker never --ci" in darwin,
-        "release_workflow_smoke_package": "cargo dev release smoke --target aarch64-apple-darwin" in darwin and "cargo dev release package --target aarch64-apple-darwin" in darwin,
+        "release_workflow_dist_command": "cargo dev dist --target aarch64-apple-darwin --docker never --ci" in yml,
+        "release_workflow_smoke_package": "cargo dev release smoke --target aarch64-apple-darwin" in yml and "cargo dev release package --target aarch64-apple-darwin" in yml,
         "release_workflow_tag": "RELEASE_TAG: release-${{ github.event.workflow_run.head_sha || github.sha }}" in yml,
-        "release_darwin_workflow_tag": "RELEASE_TAG: release-${{ inputs.sha }}" in darwin,
-        "release_darwin_workflow_add_darwin": "cargo dev release add-darwin" in darwin,
         "archive_create_xz_level_6": "XzWriter::new(sink, XzOptions::with_preset(level as u32))" not in dist,  # level lives in xsh-codec
         "dist_verify_all_before_helper": "verify.verify_all(ctx, targets.native_execution(ctx.target, ctx.host_os, ctx.host_arch))" in dist,
     }

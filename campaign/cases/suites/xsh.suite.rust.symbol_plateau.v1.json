@@ -11,8 +11,8 @@
   "schema": "action-macos-27.xsh-suite-manifest.v1",
   "source": {
     "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
-    "archive_sha256": "43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca",
-    "commit": "c7b6006068c183d49c1b57be0e878270c2543d17",
+    "archive_sha256": "8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a",
+    "commit": "df05e890cc1d518343944e3108c311a11b852ac7",
     "repo": "laputa-systems/xsh"
   },
   "target": "aarch64-apple-darwin",

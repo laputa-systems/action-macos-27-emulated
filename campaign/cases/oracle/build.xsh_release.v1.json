@@ -15,7 +15,7 @@
   ],
   "schema": "action-macos-27.oracle-receipt.v1",
   "signal": null,
-  "source_manifest_sha256": "ee79b12a2951d252011c8dfc90e78783a67e3b77a14dd2fd96d66bbddba2d3aa",
+  "source_manifest_sha256": "162b6752d3ef268e4ff9660954f3152dbcf6e5b8791a497712d1573b64d50147",
   "stderr_b64": "",
   "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "stdout_b64": "d3JpdGVfcmVhZD10cnVlCmFscGhhX3NpemU9MTYKYmluYXJ5X2xlbj00IGJpbmFyeV9tYXRjaGVzPXRydWUKc3ltbGlua19yZWFkPXRydWUKcmVuYW1lX29sZF9hYnNlbnQ9dHJ1ZSByZW5hbWVfbmV3X3ByZXNlbnQ9dHJ1ZQpjaGlsZHJlbj1hbHBoYS50eHQsbGluay50eHQsbW92ZWQuYmluLG5lc3RlZAphbHBoYV9yZW1vdmVkPXRydWUgZGFuZ2xpbmdfcmVhZF9mYWlscz10cnVlCmNoaWxkcmVuX2FmdGVyPWxpbmsudHh0LG1vdmVkLmJpbixuZXN0ZWQK",
