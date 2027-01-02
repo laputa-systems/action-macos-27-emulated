@@ -2,6 +2,7 @@
 ##!
 ##! Subcommands:
 ##!   matrix  append the selected consumer matrix to GITHUB_OUTPUT
+##!   setup   install the pinned Zig and Rust cross toolchain
 ##!   bridge  create the host /Volumes/SystemRoot -> / bridge
 ##!   qualify build and run one consumer from CONSUMER/LAUNCHER/RUNTIME_ROOT
 ##!
@@ -20,7 +21,7 @@ use run_consumer_lib
 let manifest = p"qualification/workflow/consumers.tsv"
 let argv = args
 if argv.len() < 1 {
-  eprint "usage: run_consumer.xsh <matrix|bridge|qualify>"
+  eprint "usage: run_consumer.xsh <matrix|setup|bridge|qualify>"
   exit 2
 }
 let command = argv[0]
@@ -35,6 +36,8 @@ if command == "matrix" {
   }
   let rows = run_consumer_lib.load_consumers(manifest)?
   run_consumer_lib.prepare_matrix(rows, only, fp"{output_text}")?
+} else if command == "setup" {
+  run_consumer_lib.setup_toolchain(cwd)
 } else if command == "bridge" {
   run_consumer_lib.ensure_host_bridge()?
 } else if command == "qualify" {
@@ -76,6 +79,6 @@ if command == "matrix" {
     exit rc
   }
 } else {
-  eprint f"usage: run_consumer.xsh <matrix|bridge|qualify>; unknown command {command}"
+  eprint f"usage: run_consumer.xsh <matrix|setup|bridge|qualify>; unknown command {command}"
   exit 2
 }

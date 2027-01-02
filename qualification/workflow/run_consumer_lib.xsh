@@ -141,6 +141,7 @@ type CargoLine = {
   reason: Str?,
   executable: Str?,
   manifest_path: Str?,
+  package_id: Str?,
   target: TargetMsg?,
   profile: ProfileMsg?,
   message: CompilerMsg?,
@@ -251,8 +252,10 @@ export proc which(program: Str) -> Result[Path?, Error] {
       continue
     }
     let candidate = fp"{entry.path.display()}/{program}"
-    if candidate.executable()? {
-      return Ok(candidate)
+    if candidate.is_file() ?? false {
+      if candidate.executable() ?? false {
+        return Ok(candidate)
+      }
     }
   }
   Ok(null)
@@ -430,7 +433,7 @@ export proc parse_artifacts(stdout_text: Str, build_root: Path) -> Result[Parsed
     if parsed is Err(_) {
       continue
     }
-    let message = parsed ?? CargoLine(reason: "", executable: null, manifest_path: null, target: null, profile: null, message: null)
+    let message = parsed ?? CargoLine(reason: "", executable: null, manifest_path: null, package_id: null, target: null, profile: null, message: null)
     let reason = message.reason ?? ""
     if reason == "compiler-message" {
       if let compiler = message.message {
@@ -460,7 +463,7 @@ export proc parse_artifacts(stdout_text: Str, build_root: Path) -> Result[Parsed
     let manifest_path = message.manifest_path ?? ""
     var pkg = manifest_package(manifest_path)?
     if pkg == "" {
-      pkg = package_from_id("")
+      pkg = package_from_id(message.package_id ?? "")
     }
     let target_name = target.name ?? "unknown"
     let executable_path = fp"{executable}"
@@ -982,6 +985,30 @@ export proc qualify(
   } else {
     Ok(1)
   }
+}
+
+## Installs the repository's pinned Zig and Rust cross toolchain.
+export proc setup_toolchain(root: Path) -> Result[Unit, Error] {
+  let script = fp"{root.display()}/toolchain/setup_cross.sh"
+  if !(script.is_file() ?? false) {
+    fail f"missing cross toolchain setup script: {script.display()}"
+  }
+  let argv: List[Str] = ["sh", "toolchain/setup_cross.sh"]
+  let command = process.command_argv("sh", argv, cwd: root, timeout: time.seconds(1200))
+  let captured = process.capture(command, max_output: 4194304)?
+  let rc = captured.status.exit_code() ?? 1
+  let output = captured.stdout.decode_lossy()
+  let errors = captured.stderr.decode_lossy()
+  if output != "" {
+    print $output.trim_end()
+  }
+  if errors != "" {
+    eprint $errors.trim_end()
+  }
+  if rc != 0 {
+    fail f"toolchain/setup_cross.sh failed rc={rc}"
+  }
+  Ok(())
 }
 
 ## Creates the host /Volumes/SystemRoot -> / bridge used by the guest host-root view.

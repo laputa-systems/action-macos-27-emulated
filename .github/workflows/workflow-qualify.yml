@@ -70,8 +70,7 @@ jobs:
           profile: cli
 
       - name: Install pinned cross toolchain
-        shell: sh
-        run: sh toolchain/setup_cross.sh
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh setup
 
       - name: Prepare guest host-root bridge
         run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh bridge
