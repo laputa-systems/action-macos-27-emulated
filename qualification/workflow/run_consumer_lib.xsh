@@ -559,9 +559,15 @@ export proc copy_source(src: Path, dest: Path) -> Result[Unit, Error] {
     dest.remove()?
   }
   dest.mkdir(parents: true)?
-  let entries = fs.walk(src, gitignore: false, hidden: true)?
+  let cwd = fs.cwd()?
+  let absolute_src = if src.display().starts_with("/") {
+    src
+  } else {
+    fp"{cwd.display()}/{src.display()}"
+  }
+  let entries = fs.walk(absolute_src, gitignore: false, hidden: true)?
   for entry in entries {
-    let rel = entry.path.relative_to(src)
+    let rel = entry.path.relative_to(absolute_src)
     let rel_text = rel.display()
     if rel_text == "." or rel_text == "" {
       continue
@@ -696,106 +702,52 @@ pure os_path_default() -> Str {
   DEFAULT_PATH
 }
 
-proc create_prefix(runtime_root: Path, case_dir: Path) -> Result[Path, Error] {
-  let runtime = fp"{runtime_root.display()}/bin/darling"
-  if !(runtime.is_file() ?? false) or !(runtime.executable() ?? false) {
-    fail f"runtime launcher missing: {runtime.display()}"
-  }
-  let home = fp"{case_dir.display()}/.home"
-  if !(home.exists() ?? false) {
-    home.mkdir(parents: true)?
-  }
-  let tmp = fp"{case_dir.display()}/.tmp"
-  if !(tmp.exists() ?? false) {
-    tmp.mkdir(parents: true)?
-  }
-  var env_map = pruned_env(case_dir).set("DARLING_NONROOT", bytes.from_text("1"))
-  let argv: List[Str] = [runtime.display(), "prefix", "create"]
-  let command = process.command_argv(runtime.display(), argv, cwd: case_dir, env: env_map, env_clear: true, timeout: time.seconds(120))
-  let captured = process.capture(command, max_output: 4194304)?
-  let rc = captured.status.exit_code() ?? 1
-  if rc != 0 {
-    fail f"darling prefix create failed rc={rc} stderr={(captured.stderr.decode_lossy()).trim()}"
-  }
-  let prefix = fp"{case_dir.display()}/.home/.darling"
-  if !(prefix.is_dir() ?? false) {
-    fail f"prefix create did not create {prefix.display()}"
-  }
-  Ok(prefix)
-}
+const RUN_SHIM_SOURCE = r"""#include <unistd.h>
+#include <stdio.h>
 
-proc warmup_prefix(launcher: Path, runtime_root: Path, case_dir: Path) -> Result[Unit, Error] {
-  # The first guest execution copies the 1.8 GiB Darling image into the fresh
-  # prefix, replacing the prefix tree; run one trivial guest before staging the
-  # source tree and executables under <prefix>/private/tmp.
+int main(int argc, char **argv) {
+  if (argc < 2) {
+    fprintf(stderr, "wq_run: missing guest program\n");
+    return 2;
+  }
+  unlink("/private/tmp/wq");
+  if (symlink("/Volumes/SystemRoot/tmp/wq", "/private/tmp/wq") != 0) {
+    perror("wq_run: symlink /private/tmp/wq");
+    return 2;
+  }
+  execv(argv[1], &argv[1]);
+  perror("wq_run: exec");
+  return 127;
+}
+"""
+
+proc build_run_shim(case_dir: Path) -> Result[Path, Error] {
   let zig = which("zig")?
   if zig == null {
-    fail "zig not found in PATH for the prefix warm-up probe"
+    fail "zig not found in PATH for the guest runner shim"
   }
   let zig_path = zig ?? p"/nonexistent-zig"
-  let source = fp"{case_dir.display()}/warmup.c"
-  source.write("#include <stdio.h>\nint main(void) { puts(\"wq_warmup\"); return 0; }\n")?
-  let probe = fp"{case_dir.display()}/bin/wq_warmup"
-  let build_argv: List[Str] = [
+  let source = fp"{case_dir.display()}/wq_run.c"
+  source.write(RUN_SHIM_SOURCE)?
+  let shim = fp"{case_dir.display()}/bin/wq_run"
+  let argv: List[Str] = [
     zig_path.display(),
     "cc",
     "-target",
     "aarch64-macos.27.0",
     "-O0",
     "-o",
-    probe.display(),
+    shim.display(),
     source.display(),
   ]
-  let build_cmd = process.command_argv(zig_path.display(), build_argv, cwd: case_dir, timeout: time.seconds(180))
-  let build_result = process.capture(build_cmd, max_output: 4194304)?
-  let build_rc = build_result.status.exit_code() ?? 1
-  if build_rc != 0 {
-    fail f"warm-up probe build failed rc={build_rc}: {(build_result.stderr.decode_lossy()).trim()}"
+  let command = process.command_argv(zig_path.display(), argv, timeout: time.seconds(180))
+  let captured = process.capture(command, max_output: 4194304)?
+  let rc = captured.status.exit_code() ?? 1
+  if rc != 0 {
+    fail f"guest runner shim build failed rc={rc}: {(captured.stderr.decode_lossy()).trim()}"
   }
-  probe.chmod(0o755)?
-  let run_argv: List[Str] = [
-    launcher.display(),
-    "run",
-    "--runtime-root",
-    runtime_root.display(),
-    "--mode",
-    "auto",
-    "--timeout",
-    "180",
-    "--",
-    "./bin/wq_warmup",
-  ]
-  let run_cmd = process.command_argv(
-    launcher.display(), run_argv, cwd: case_dir, env: pruned_env(case_dir), env_clear: true,
-    timeout: time.seconds(360),
-  )
-  let run_result = process.capture(run_cmd, max_output: 4194304)?
-  let run_rc = run_result.status.exit_code() ?? 1
-  if run_rc != 0 {
-    fail f"prefix warm-up run failed rc={run_rc}: {(run_result.stderr.decode_lossy()).trim()}"
-  }
-  Ok(())
-}
-
-proc stage_guest_tree(build_root: Path, prefix: Path, consumer: Str) -> Result[Path, Error] {
-  let dest_root = fp"{prefix.display()}/private/tmp/wq/{consumer}"
-  if dest_root.exists(follow_symlinks: false)? {
-    dest_root.remove()?
-  }
-  dest_root.mkdir(parents: true)?
-  copy_source(fp"{build_root.display()}/src", fp"{dest_root.display()}/src")?
-  Ok(dest_root)
-}
-
-proc stage_artifact(dest_root: Path, artifact: Artifact) -> Result[Path, Error] {
-  let dest = fp"{dest_root.display()}/{artifact.relpath}"
-  let parent = dest.parent()
-  if !(parent.exists() ?? false) {
-    parent.mkdir(parents: true)?
-  }
-  let _ = fs.copy_file(fp"{artifact.path}", dest, overwrite: true)?
-  dest.chmod(0o755)?
-  Ok(dest)
+  shim.chmod(0o755)?
+  Ok(shim)
 }
 
 proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str, timeout: Int) -> Result[GuestOutcome, Error] {
@@ -809,6 +761,7 @@ proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str
     "--timeout",
     f"{timeout}",
     "--",
+    "./bin/wq_run",
     f"./bin/{key}",
     "--test-threads=1",
   ]
@@ -921,17 +874,11 @@ export proc qualify(
     return Ok(1)
   }
 
-  let prefix = create_prefix(runtime_root, case_dir)?
-  warmup_prefix(launcher, runtime_root, case_dir)?
-  let dest_root = stage_guest_tree(build_root, prefix, row.name)?
-  for artifact in bins {
-    let _ = stage_artifact(dest_root, artifact)?
-  }
+  let _ = build_run_shim(case_dir)?
   for artifact in tests {
     let staged = fp"{case_dir.display()}/bin/{artifact.key}"
     let _ = fs.copy_file(fp"{artifact.path}", staged, overwrite: true)?
     staged.chmod(0o755)?
-    let _ = stage_artifact(dest_root, artifact)?
   }
 
   for artifact in tests {
