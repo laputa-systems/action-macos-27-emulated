@@ -12,13 +12,37 @@ on:
     paths:
       - '.github/workflows/workflow-qualify.yml'
       - 'qualification/workflow/**'
+  workflow_call:
+    inputs:
+      consumer:
+        description: Consumer label recorded in the result JSON and per-test result artifact
+        required: true
+        type: string
+      repository:
+        description: Consumer repository in OWNER/NAME form
+        required: true
+        type: string
+      commit:
+        description: Consumer commit (40-hex SHA or ref) to check out and qualify
+        required: true
+        type: string
+      cargo_test_args:
+        description: Arguments passed to cargo test when building the consumer's test executables
+        required: false
+        default: '--locked'
+        type: string
+      timeout_minutes:
+        description: Job timeout in minutes
+        required: false
+        default: 60
+        type: number
+    outputs:
+      artifact:
+        description: Name of the uploaded per-test result artifact
+        value: ${{ jobs.qualify_consumer.outputs.artifact }}
 
 permissions:
   contents: read
-
-concurrency:
-  group: "${{ github.workflow }}-${{ github.head_ref || github.run_id }}"
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -27,10 +51,14 @@ defaults:
 jobs:
   prepare:
     name: Select consumers
+    if: ${{ !inputs.repository }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 5
     permissions:
       contents: read
+    concurrency:
+      group: "${{ github.workflow }}-prepare-${{ github.head_ref || github.run_id }}"
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     outputs:
       matrix: ${{ steps.list.outputs.matrix }}
     steps:
@@ -49,10 +77,14 @@ jobs:
   qualify:
     name: Qualify ${{ matrix.consumer.name }}
     needs: prepare
+    if: ${{ !inputs.repository }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 60
     permissions:
       contents: read
+    concurrency:
+      group: "${{ github.workflow }}-qualify-${{ matrix.consumer.name }}-${{ github.head_ref || github.run_id }}"
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
@@ -96,5 +128,68 @@ jobs:
         with:
           name: workflow-qualify-${{ matrix.consumer.name }}-${{ github.run_id }}
           path: results/${{ matrix.consumer.name }}
+          if-no-files-found: warn
+          retention-days: 30
+
+  qualify_consumer:
+    name: Qualify ${{ inputs.consumer }}
+    if: ${{ !!inputs.repository }}
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: ${{ inputs.timeout_minutes }}
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.result.outputs.artifact }}
+    steps:
+      - name: Check out action repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and pinned runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+
+      - name: Install pinned cross toolchain
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh setup
+
+      - name: Prepare guest host-root bridge
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh bridge
+
+      - name: Check out pinned consumer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.commit }}
+          path: consumers/${{ inputs.consumer }}
+          persist-credentials: false
+
+      - name: Run consumer tests under the emulated runtime
+        env:
+          CONSUMER: ${{ inputs.consumer }}
+          CONSUMER_REPOSITORY: ${{ inputs.repository }}
+          CONSUMER_COMMIT: ${{ inputs.commit }}
+          CONSUMER_CARGO_TEST_ARGS: ${{ inputs.cargo_test_args }}
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh qualify
+
+      - name: Record result artifact name
+        id: result
+        if: always()
+        env:
+          CONSUMER: ${{ inputs.consumer }}
+        run: printf 'artifact=workflow-qualify-%s-%s\n' "$CONSUMER" "$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Upload qualification result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workflow-qualify-${{ inputs.consumer }}-${{ github.run_id }}
+          path: results/${{ inputs.consumer }}
           if-no-files-found: warn
           retention-days: 30
