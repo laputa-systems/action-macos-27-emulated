@@ -38,6 +38,19 @@ proc require_int(label: Str, actual: Int, expected: Int) {
 
 let rows = run_consumer_lib.load_consumers(p"qualification/workflow/consumers.tsv")?
 require_int("manifest row count", rows.len(), 3)
+tempdir dir {
+  let eight_cols = dir / "eight.tsv"
+  eight_cols.write("consumer\trepository\tcommit\tdefault_branch\tnative_workflow\tnative_job\tnative_command\tcargo_test_args\nx\tlaputa-systems/x\tabc\tmain\ta\tb\tc\t--locked\n")?
+  let eight_rows = run_consumer_lib.load_consumers(eight_cols)?
+  require_int("missing doctests column defaults false rows", eight_rows.len(), 1)
+  require_true("missing doctests column defaults false", !eight_rows[0].doctests)
+  let bad_doctests_col = dir / "bad.tsv"
+  bad_doctests_col.write("consumer\trepository\tcommit\tdefault_branch\tnative_workflow\tnative_job\tnative_command\tcargo_test_args\tdoctests\nx\tlaputa-systems/x\tabc\tmain\ta\tb\tc\t--locked\tmaybe\n")?
+  require_true("invalid doctests column rejected", run_consumer_lib.load_consumers(bad_doctests_col) is Err(_))
+  let short_row = dir / "short.tsv"
+  short_row.write("header\nx\ta\tb\tc\td\te\tf\n")?
+  require_true("short consumer row rejected", run_consumer_lib.load_consumers(short_row) is Err(_))
+}
 let names = [row.name for row in rows]
 require_true("manifest order", names.join(",") == "hi-lite,jaq,srv")
 require_str("manifest repository", rows[0].repository, "laputa-systems/hi-lite")
