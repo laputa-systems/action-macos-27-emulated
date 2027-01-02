@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.rust.xshi_cli.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.xshi_cli.v1.json",
-  "manifest_sha256": "5eec276f4593a25135c7b81e1e69c97e39071737a5c97b9219bd209f3590284d",
+  "manifest_sha256": "976b422bce6e8d0d54cc183e5b1588522763c2f8bf8499d292197126a00b8504",
   "oracle_argv_sha256": "1bd0d68a1dfd04072b76379837b753e14b17396d2d0e422782d69db3d3e2338b",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -13,7 +13,7 @@
       "failed": 0,
       "missing": 0,
       "not_executed": 0,
-      "passed": 17,
+      "passed": 16,
       "skipped": 0,
       "timed_out": 0
     },
@@ -27,8 +27,8 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.xshi_cli.v1.json",
-    "manifest_sha256": "5eec276f4593a25135c7b81e1e69c97e39071737a5c97b9219bd209f3590284d",
-    "manifest_test_id_count": 17,
+    "manifest_sha256": "976b422bce6e8d0d54cc183e5b1588522763c2f8bf8499d292197126a00b8504",
+    "manifest_test_id_count": 16,
     "missing_ids": [],
     "per_test": {
       "xshi_cli::a_script_linked_under_a_name_of_the_shell_still_runs": "passed",
@@ -42,7 +42,6 @@
       "xshi_cli::terminal_storm::an_inherited_ignored_hangup_stays_ignored_in_raw_mode": "passed",
       "xshi_cli::terminal_storm::terminal_storm_oracle_rejects_a_terminal_left_in_raw_mode": "passed",
       "xshi_cli::terminal_storm::terminal_storm_restores_termios_after_seeded_signals": "passed",
-      "xshi_cli::terminal_storm::termination_signal_does_not_reprint_the_prompt_after_cleanup": "passed",
       "xshi_cli::test_binary::tests::optimized_product_paths_are_accepted": "passed",
       "xshi_cli::test_binary::tests::other_profiles_are_rejected": "passed",
       "xshi_cli::the_program_is_the_shell_only_under_the_names_of_the_shell": "passed",
@@ -52,19 +51,19 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "9f63b4739fe2a9e5c691ff7f50c035f6e051e44c36539b1b81b1b3841ed49583",
+        "executable_sha256": "8d4883f91d494bdd087d5a84e17e7ab00cdc7af018294438288fc05c6f1df65a",
         "exit_code": 0,
         "key": "xshi_cli",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 1264,
-        "stdout_sha256": "a53230974d3d11f048d876dc2ff34a0b02b8fc9fd8e89f767eb1f3b962ee279f",
+        "stdout_bytes": 1175,
+        "stdout_sha256": "92537419a3a101c7eec6c485c053ec1483ae9e19fb0948f7472c9c7ec846abd8",
         "timed_out": false
       }
     ],
     "schema": "action-macos-27.xsh-suite-result.v1",
     "skipped_reasons": {},
-    "test_ids_sha256": "961193e65c14b4d682290858bd73e89f3322601f7c2b2c8c2ddb1bd2f4b88b10"
+    "test_ids_sha256": "a8f66807bf59ee841bd792129dc8bd421be7926e119adb541779cc1ee6b5f87e"
   },
   "oracle_epoch": "darwin27.3.1-26C91",
   "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",

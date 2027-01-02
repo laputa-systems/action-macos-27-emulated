@@ -1,12 +1,12 @@
 {
-  "artifact_sha256": "27caad7ce0077e65a5f5b40770d8427e819f0ea7603e85ea34d8c98ba2910c36",
-  "artifact_size": 24557344,
+  "artifact_sha256": "a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5",
+  "artifact_size": 24125232,
   "case_id": "xsh.release.native_hardware.v1",
   "kind": "release_native",
   "oracle_epoch": "darwin27.3.1-26C91",
   "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
   "schema": "action-macos-27.release-receipt.v1",
-  "source_sha": "c7b6006068c183d49c1b57be0e878270c2543d17",
+  "source_sha": "df05e890cc1d518343944e3108c311a11b852ac7",
   "startup": {
     "argv": [
       "./xsh",

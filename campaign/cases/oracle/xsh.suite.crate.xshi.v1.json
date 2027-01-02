@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xshi.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xshi.v1.json",
-  "manifest_sha256": "94774ac1b773ea892340f8b7dfeede4bbd05b8075ea8a2445d5bd93fe5e83c49",
+  "manifest_sha256": "1debb4fca1adb2623a3bd6ea65d3f9450c59ee33daf98f72bd676572cb1140da",
   "oracle_argv_sha256": "713d2b867d515a3a0777ab554caa1e5cf94ebe5ba58ff613584f51f5060ccabe",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xshi.v1.json",
-    "manifest_sha256": "94774ac1b773ea892340f8b7dfeede4bbd05b8075ea8a2445d5bd93fe5e83c49",
+    "manifest_sha256": "1debb4fca1adb2623a3bd6ea65d3f9450c59ee33daf98f72bd676572cb1140da",
     "manifest_test_id_count": 360,
     "missing_ids": [],
     "per_test": {
@@ -395,24 +395,24 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "e2b060a75fb8fce8bc150dbb70e5629acecf968488a912610cdd3a29ab1c310e",
+        "executable_sha256": "dcfe7f77b1777ae835255c0911438d4944895d52d2b3aa50671d27e4e8b6d743",
         "exit_code": 0,
         "key": "xshi",
         "stderr_bytes": 226,
         "stderr_sha256": "005e4806386fd8379f6e7bfba927ba7610c2dfba7caedbb98d5e354728d0eddc",
         "stdout_bytes": 30034,
-        "stdout_sha256": "d7a76f152ba836097606af036ba80a7c30d7170692035330e62530e18c5d1d7f",
+        "stdout_sha256": "df3a6919e12c13c1a96d6d30f1a1956a5882ac40d1a59493a17682920909bc0d",
         "timed_out": false
       },
       {
         "argv": [],
-        "executable_sha256": "ed158d6cb87e591af8db04cf30442d74640c6876391caeecc1f807110510d405",
+        "executable_sha256": "0d81135fb97c8593ff678331727e7ecac5ca60ecf7b2db954ca5b233a0805b1f",
         "exit_code": 0,
         "key": "stdlib_preparation",
         "stderr_bytes": 836,
         "stderr_sha256": "21e647c7e54526974558020103e53cd71c70a9f9d1264e4778dc61c885ea07f8",
         "stdout_bytes": 188,
-        "stdout_sha256": "52ee05d4c3786a04c04cfa83df595aaf2e3bb35ce5870e12cc709b9cb4b8479b",
+        "stdout_sha256": "9a95bce75261050d6ff5c72791c1c1c4b00c008abef2020c0524e61c84059818",
         "timed_out": false
       }
     ],

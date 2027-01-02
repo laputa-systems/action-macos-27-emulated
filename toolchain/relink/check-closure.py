@@ -126,7 +126,7 @@ def main() -> int:
         )
 
     allowlists = {}
-    for lib in ("Security", "CoreFoundation", "Hypervisor", "libiconv"):
+    for lib in ("Security", "CoreFoundation", "libiconv"):
         allow_path = args.symbols_dir / f"{lib}.txt"
         if allow_path.exists():
             allowlists[lib] = {

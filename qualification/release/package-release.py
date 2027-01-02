@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Release packaging for the qualification build, mirroring dev/release.xsh at c7b60060.
+"""Release packaging for the qualification build, mirroring dev/release.xsh at df05e890.
 
 Upstream runs these steps as `cargo dev release package|core|validate|archive`; this
 campaign's Linux cross-build has no host Linux xsh to run dev/main.xsh on the runner, so
@@ -25,7 +25,7 @@ import pathlib
 import sys
 import tarfile
 
-TAG = "release-c7b6006068c183d49c1b57be0e878270c2543d17"
+TAG = "release-df05e890cc1d518343944e3108c311a11b852ac7"
 TRIPLE = "aarch64-apple-darwin"
 SUFFIX = "aarch64-apple-darwin"
 CORE_CONFIG = "module_path = ..\n  .\n"

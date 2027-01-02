@@ -23,11 +23,6 @@ STUBS = [
         "install_name": "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
     },
     {
-        "symbols": "Hypervisor.txt",
-        "tbd": "System/Library/Frameworks/Hypervisor.framework/Hypervisor.tbd",
-        "install_name": "/System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor",
-    },
-    {
         "symbols": "libiconv.txt",
         "tbd": "usr/lib/libiconv.tbd",
         "install_name": "/usr/lib/libiconv.2.dylib",

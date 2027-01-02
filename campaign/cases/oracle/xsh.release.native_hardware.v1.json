@@ -2,17 +2,17 @@
   "case_id": "xsh.release.native_hardware.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.release.native_hardware.v1.json",
-  "manifest_sha256": "4abbc6b9196e90926d11883144286a329bfcfd8d631f60b65562ce31ce23603d",
-  "oracle_argv_sha256": "11e2083479a28a771fe7ff566ac3205106b9ab343611e5361b6474fe0dc196b8",
+  "manifest_sha256": "dfd60f3a5d4ad7a2dea7c7849e8445097ab67a1f971e5008f6fb717647652066",
+  "oracle_argv_sha256": "8cda594ada3299ce1f733d68545b67fbb0a402b470cadf75622eda86639dd632",
   "oracle_entry": {
-    "artifact_sha256": "27caad7ce0077e65a5f5b40770d8427e819f0ea7603e85ea34d8c98ba2910c36",
-    "artifact_size": 24557344,
+    "artifact_sha256": "a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5",
+    "artifact_size": 24125232,
     "case_id": "xsh.release.native_hardware.v1",
     "error": null,
     "kind": "release_suite",
     "native": {
-      "artifact_sha256": "27caad7ce0077e65a5f5b40770d8427e819f0ea7603e85ea34d8c98ba2910c36",
-      "artifact_size": 24557344,
+      "artifact_sha256": "a29bebb59a5aa36ec421da1237a5b415a64cf18faafe3b0979cbeae4cd6709c5",
+      "artifact_size": 24125232,
       "startup": {
         "argv": [
           "./xsh",

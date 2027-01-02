@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.rust.fs_transfer.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.fs_transfer.v1.json",
-  "manifest_sha256": "8af9193914c814b01b5ceb25f8cfdf7636a261a3b5f9a7de1a695ce90da0da59",
+  "manifest_sha256": "aecc51bc85aac912d91ec57ac5bbce81aa6d9349c372e0f7de1009687f622226",
   "oracle_argv_sha256": "f1b649bb17d69d6a64fcefccb6174f1e187496505b5b95997ca4d26d26aca7ef",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.fs_transfer.v1.json",
-    "manifest_sha256": "8af9193914c814b01b5ceb25f8cfdf7636a261a3b5f9a7de1a695ce90da0da59",
+    "manifest_sha256": "aecc51bc85aac912d91ec57ac5bbce81aa6d9349c372e0f7de1009687f622226",
     "manifest_test_id_count": 85,
     "missing_ids": [],
     "per_test": {
@@ -120,13 +120,13 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "ae34fe9d099726f6d5f0c64686ad4e48a9b613976735272c3c3037c541f565b3",
+        "executable_sha256": "f9e3d392a0bf1b10ea74d81736352fa2e59768e54400a548183eddb49ae17cf6",
         "exit_code": 0,
         "key": "fs_transfer",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 6641,
-        "stdout_sha256": "0715d7a3273461267db7f1c17201bcfb556bd461ebfc7334c515d6778ed816f9",
+        "stdout_sha256": "311cff58a64490f2329fe1e1960ed3387168ac52bc0f328c8adef8007f7e9bc1",
         "timed_out": false
       }
     ],

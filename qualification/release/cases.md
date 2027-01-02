@@ -19,10 +19,10 @@ precedent, and the artifact hashes filled in by the qualification run are in `de
   --target aarch64-apple-darwin ...` sequence). The candidate evaluator step must, after the
   build:
   1. run `payload-from-dist.py` (strict closure audit `check-closure.py` for `xsh` and `xsht`:
-     `dynamic_lookup_ordinal_imports == 0`, Security/CoreFoundation/Hypervisor/libiconv import sets equal
+     `dynamic_lookup_ordinal_imports == 0`, Security/CoreFoundation/libiconv import sets equal
      the allowlists; non-zero → case `incorrect`, error `strict_closure_failed`);
   2. assemble the release artifact set from the upstream tag
-     (`release-c7b6006068c183d49c1b57be0e878270c2543d17`): `xsh-<tag>-aarch64-apple-darwin`,
+     (`release-df05e890cc1d518343944e3108c311a11b852ac7`): `xsh-<tag>-aarch64-apple-darwin`,
      `xsht-<tag>-aarch64-apple-darwin`, both `.sha256`, `core-<tag>.tar.xz` + `.sha256`,
      `xsh-<tag>-aarch64-apple-darwin.tar.xz`, `SHA256SUMS`, and check them with
      `verify-artifacts.py` (sidecars, tar uid/gid 0 / mtime 0 / mode 0755 / `xshi -> xsh`).

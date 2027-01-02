@@ -1,20 +1,18 @@
 # qualification/release — XSH release-pipeline qualification (F4-04)
 
-Qualifies the actual `laputa-systems/xsh@c7b6006068c183d49c1b57be0e878270c2543d17`
+Qualifies the actual `laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7`
 (`workload-xsh` pin) **release pipeline** for `aarch64-apple-darwin`: the exact production
 release commands, profiles, linker/compiler configuration, artifact set and packaging semantics,
 with **strict symbol closure** (no blanket `-Wl,-undefined,dynamic_lookup`) and execution of the
 exact Linux-produced artifacts on genuine Apple hardware (the native Mac oracle host).
 
 Upstream evidence is read from the pinned source itself (`dev/`, `Makefile`, `Cargo.toml`,
-`.github/workflows/release.yml` and `.github/workflows/release-darwin.yml` at `c7b60060`), not from README or totals.
+`.github/workflows/release.yml` at `df05e890`), not from README or totals.
 
-## Upstream production release commands (at c7b60060)
+## Upstream production release commands (at df05e890)
 
-`.github/workflows/release-darwin.yml`, job `package-darwin` (runner `smol-macos-arm64-xcode27` or
-`xcode-27`, macOS arm64, Xcode 27), in order (the Darwin build has its own workflow since
-`c7b60060`; it is dispatched by the Release workflow with the `sha` input and its publish job
-`release-darwin` runs `cargo dev release add-darwin`):
+`.github/workflows/release.yml`, job `package-darwin` (runner `smol-macos-arm64-xcode27` or
+`xcode-27`, macOS arm64, Xcode 27), in order:
 
 | step | command | notes |
 |---|---|---|
@@ -25,7 +23,7 @@ Upstream evidence is read from the pinned source itself (`dev/`, `Makefile`, `Ca
 | smoke | `cargo dev release smoke --target aarch64-apple-darwin` | `xsh --startup`, `xshi --no-config -c "echo ok"` == `ok\n` |
 | package | `cargo dev release package --target aarch64-apple-darwin` | copies `target/aarch64-apple-darwin/dist/{xsh,xsht}` to `dist/<product>-<tag>-<suffix>` (0755) and writes `<artifact>.sha256` (`sha256  filename\n`) |
 
-The Release workflow's `release` job (Linux) runs for tag `release-<sha>`:
+The publish job (`release-darwin`, Linux) then runs, for tag `release-<sha>`:
 `cargo dev release validate` (default `--targets` = all three release triples; the Darwin
 per-program artifacts must be there with matching sidecars), `cargo dev release archive` (all
 triples), requires the Linux entries of `SHA256SUMS` unchanged, and uploads
@@ -34,7 +32,7 @@ triples), requires the Linux entries of `SHA256SUMS` unchanged, and uploads
 `cargo dev release core` runs once in the `release` job: it packages the `core/` script tree into
 `dist/core-<tag>.tar.xz` and `dist/core-<tag>.sha256` (platform-independent, one archive).
 
-### `dev/dist.xsh` `native_dist` semantics (`c7b60060`)
+### `dev/dist.xsh` `native_dist` semantics (`df05e890`)
 
 `dev/targets.xsh` policy for `aarch64-apple-darwin`:
 
@@ -115,7 +113,7 @@ bring-up build).
 
 ## Deltas between upstream's Darwin release build and F3 `buildxsh` / `toolchain/zigcc`
 
-| aspect | upstream release (`c7b60060`) | F3 `buildxsh/build.sh` + `zigcc` |
+| aspect | upstream release (`df05e890`) | F3 `buildxsh/build.sh` + `zigcc` |
 |---|---|---|
 | profile | `--profile dist` (`lto="fat"`, `codegen-units=1`, `strip=true`, inherits release `opt-level=2`, `lto="thin"` base) | `--release` (`lto="thin"`, `opt-level=2`, `codegen-units=16`, `strip="none"`) |
 | std | `-Z build-std=std -Z build-std-features=optimize_for_size` | prebuilt target std |
@@ -140,18 +138,15 @@ See `toolchain/relink/README.md`. Summary:
   `-Wl,-undefined,dynamic_lookup`; it rewrites Apple clang target spellings and
   `-mcpu=apple-m1` → `-mcpu=apple_m1` (Zig 0.17.1's spelling), passes the stub `-F`/`-L` paths,
   and refuses any `-Wl,-undefined,dynamic_lookup` argument.
-- `symbols/{Security,CoreFoundation,Hypervisor,libiconv}.txt` are the exact allowlists derived
-  from the release link's imports (14 Security + 23 CoreFoundation + 21 Hypervisor; libiconv 0
-  — declared by libc's link attribute but not imported by the release xsh). The Hypervisor
-  symbols (the `hv_*` entry points of `darwin.hv`, `src/modules/darwin/hv.rs`) were added for
-  the `c7b60060` revision, whose dist link passes `-framework Hypervisor`; the GIC entry points
-  are resolved at run time with `dlsym` and are not link imports.
+- `symbols/{Security,CoreFoundation,libiconv}.txt` are the exact allowlists derived from the
+  permissive reference link's unresolved imports (37 symbols: 14 Security + 23 CoreFoundation;
+  libiconv 0 — declared by libc's link attribute but not imported by the release xsh).
 - `gen-stubs.py` renders the TBD v4 stubs with those exact exports (Zig 0.17.1 needs the
   `exports: - targets: [arm64-macos] / symbols: [...]` form to resolve symbols from a TBD).
 - `check-closure.py` audits the linked Mach-O: no import may use the dynamic-lookup/unresolved
   ordinal (lld Mach-O encodes unresolved imports with library ordinal 0; `0xfe` is the other
   dynamic-lookup encoding), every import must bind to an explicit dylib, and the
-  Security/CoreFoundation/Hypervisor/libiconv import sets must equal the allowlists exactly.
+  Security/CoreFoundation/libiconv import sets must equal the allowlists exactly.
 - `test-negative.sh` proves: allowlisted symbol links; non-allowlisted symbol fails with
   `undefined symbol: _<name>`; removing a symbol from the allowlist makes the allowlisted program
   fail; `-Wl,-undefined,dynamic_lookup` is refused.
@@ -161,8 +156,8 @@ See `toolchain/relink/README.md`. Summary:
 - Upstream's release link uses Apple `ld` and the Xcode 27 SDK; this campaign links on Linux with
   Zig 0.17.1's Mach-O linker against hand-written text TBD stubs (no Apple SDK content). The
   stubs list only the symbols the pinned source imports, so a new import fails the strict link
-  until allowlisted. All imports from libSystem (328 symbols for `xsh` at `c7b60060`)
-  resolve from Zig's bundled `libSystem.tbd`.
+  until allowlisted. All imports from libSystem (343 symbols) resolve from Zig's bundled
+  `libSystem.tbd`.
 - Upstream builds on a macOS arm64 runner; the Linux-host build is a cross-build. The release
   artifact here is therefore a Zig-linked Linux cross-build, not byte-identical to upstream's
   Apple-ld release. Running the exact Linux-produced artifact on the native Mac oracle is the
