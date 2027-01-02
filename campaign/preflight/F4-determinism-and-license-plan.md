@@ -1232,3 +1232,34 @@ three blocking darlingserver RPCs from the handler path. Build run 53237158621; 
 siblings `lib_integration_storm`/`lib_live_handles` 10/10 both. Remaining seed-15 failures are the frozen
 harness's gated injection (`progress()` 0.85–1.0 s stall; upstream XSH-790, PR #1964) and the corpus's
 pre-XSH-782 `wait_children` ordering (XSH-782 is in `c7b60060`, not in `df05e890`).
+
+## Tenth development pin (runtime-dev-7b8ff61d)
+
+Fork `laputa-systems/darling` master fast-forwarded `c6606824` → `7b8ff61daba422647d6e53feaff635f7195435d8`
+(`promote/f4-r10`, [clean build 53260796974](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53260796974),
+incremental=false): the ninth runtime plus F4-65 (`fix/f4-65-signal-handler-rpc` darling `98a7f41ab`,
+darling-xnu `promote/f4-r10` `7ae57755a06a7a24a6168a3895f0265072f9689d`, darlingserver
+`c03c319847deb15f0af75f4afec7fb02ce519c11`) and F4-66 (`fix/f4-66-hypervisor-framework` darling
+`3ce44e5ae8cd1fa37ec060e46fa4d987df779ce1`: fail-closed guest `Hypervisor.framework`, 21 `hv_*` returns
+`HV_UNSUPPORTED 0xfae9400f`).
+
+Artifacts: `darling-macho.tar.xz` 171,457,584 B sha256
+`0957090eef353ef0a0fcae792b1c28f9fdb53d99548cf1d0a64e3cf56ed5aaf5` (archive contains
+`/opt/darling/libexec/darling/System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor`),
+`darling-host-arm64.tar.xz` 5,376,952 B sha256
+`41f5d0aaa7654ddd41b5f2d977a06f915b3108d36b2d3f13fb4587aa7e393ad4`, notices bundle
+`darling-license-notices-7b8ff61d.tar.xz` 69,736 B sha256
+`7af6789f198fbe3fa455b57fcd5d9495ed0921b0a65acfec84460f74c7732130` (187 submodules),
+source snapshot `darling-source-7b8ff61d.tar.gz` 24,296,393 B sha256
+`86e250240d8f7b40349bdc8bc5dfaa7442b496ee375ceadfda7f7ee0b19393ed`; release
+[runtime-dev-7b8ff61d](https://github.com/laputa-systems/darling/releases/tag/runtime-dev-7b8ff61d)
+(9 assets). Manifest pin `7b8ff61d`: `runtime_digest`
+`sha256:9a27c760fc368ec61f8057dd98d59f7e07b8c273f6476832304d80512ae44e46`, `manifest_digest`
+`sha256:356b695ea123471493219cd4a747511a9e1f13a20f693707302321636bce1712`; toolchain identity
+unchanged (runner image 20261213.214.1, Clang 21.1.8, tools.lock `e6e1edbc…`).
+
+Evidence before the pin: hosted probe matrix [run 53248256944](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53248256944)
+on `probe/hypervisor-stub` (`d364e4c2` = `c7b60060` corpus + Hypervisor TBD) with fork override
+`3ce44e5ae` passed the F4 aggregate gate **on both runners (100/100 each)**; run overall conclusion
+`failure` only from the expected host-provisioning `usr-sync` shard. After the pin merges: re-land the
+`c7b60060` corpus (`reland/xsh-c7b60060`), candidate matrix on main, default-action matrix.
