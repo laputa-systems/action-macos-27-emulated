@@ -1,0 +1,310 @@
+{
+  "disposition": "active",
+  "gate_ids": [
+    "phase-gate"
+  ],
+  "id": "darwin-ci",
+  "kind": "campaign",
+  "objective": "Eliminate routine GitHub-hosted macOS CI jobs without dropping required coverage; source-build and qualify a fleet-compliant Darling runtime against the existing native Mac oracle and real XSH/usr workloads.",
+  "required_tickets": [
+    {
+      "id": "AMAC-1",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-2",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-3",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-4",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-5",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-6",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-7",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-8",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-9",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-10",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-11",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-12",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-13",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-14",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-15",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-16",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-17",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-18",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-19",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-20",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-21",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-22",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-24",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-25",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-26",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-27",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-28",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-29",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-30",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-31",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-32",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-33",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-34",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-35",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-36",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-37",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-38",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-39",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-40",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-41",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-42",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-43",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-44",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-45",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-46",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-47",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-48",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-49",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-50",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-51",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-52",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-53",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-54",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-55",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-56",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-57",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-58",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-59",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-60",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-61",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-62",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-63",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-64",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-65",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-66",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-67",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-70",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-68",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-69",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "scope": [
+    ".github",
+    "action.yml",
+    "bench",
+    "campaign",
+    "donors",
+    "experiments",
+    "fork",
+    "integration",
+    "launcher",
+    "maintenance",
+    "probes",
+    "qualification",
+    "release",
+    "runtime",
+    "toolchain",
+    "tools"
+  ],
+  "version": 1
+}

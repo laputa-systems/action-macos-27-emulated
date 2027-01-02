@@ -1,0 +1,33 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "380f22244f010ef4c987f4947c75f7aaee59e4ad",
+    "verified": "Accepted at F2: frozen cli.mach.vm_ports_messages.v1 pass_native in F2 run 52029317226; VM/IPC/ports/rights cases live in campaign/cases/runtime.tsv (the planned runtime/mach directory was not needed)."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-12",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen VM/IPC/ports/rights cases"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F2-04 (phase F2): Frozen VM/IPC/ports/rights cases",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-16",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/cases",
+    "campaign/preflight"
+  ],
+  "state": "closed",
+  "title": "F2-04: Frozen VM, IPC, ports and rights cases",
+  "version": 2
+}

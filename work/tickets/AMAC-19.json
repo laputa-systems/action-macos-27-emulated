@@ -1,0 +1,33 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "d7d262aef18dd1e4413e7301aa6967fec19f8c50",
+    "verified": "Accepted at F2: runtime/compat/src/xsh.c guest getpwuid/getpwnam and /dev/fd handling; qualification/xsh wrappers; cli.xsh.prebuilt_smoke.v1 and the four cli.xsh.* workloads pass_native in F2 run 52029317226."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-12",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "XSH prebuilt smoke and representative fs/subprocess/concurrency/network workloads on the pinned prebuilt binary"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F2-07 (phase F2): XSH prebuilt smoke and representative fs/subprocess/concurrency/network workloads on the pinned prebuilt binary",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-19",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/xsh",
+    "runtime/compat/src/xsh.c"
+  ],
+  "state": "closed",
+  "title": "F2-07: XSH prebuilt smoke and representative workloads",
+  "version": 2
+}

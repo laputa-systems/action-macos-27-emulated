@@ -16,8 +16,8 @@ REQUIRE_HOST_DRIVERS ?=
 
 help:
 	@printf '%s\n' \
-	  'make status                         show approved phases, queue, claims and baseline' \
-	  'make next                           print the next ready unit; exits 2 at a STOP (checkpoint or open claim)' \
+	  'make status                         show approved phases, typed ticket queue states, reservations and baseline' \
+	  'make next                           print the next ready unit from work/tickets; exits 2 at a STOP (checkpoint or open claim)' \
 	  'make info                           print epoch, corpus, oracle, fixture and evaluator digests' \
 	  'make manifest                       regenerate the fixtures manifest' \
 	  'make oracle                         re-record oracle receipts on the macOS oracle host' \

@@ -575,6 +575,62 @@ def main():
         bypass = valid_pass_entry(cid=badcert_id, rec=badcert_rec, rsha=badcert_rsha)
         bypass["stdout_sha256"] = __import__("hashlib").sha256(bypass_stdout).hexdigest()
         ratchet_case("tls_verification_bypass_rejected", base_results([bypass]), expect_err="forged result: stdout hash differs")
+
+        # Typed work tickets: a recorded reservation blocks duplicate dispatch for that unit only.
+        def ticket_root(tickets):
+            troot = tempfile.mkdtemp(prefix="f0-tickets-", dir=work)
+            eval_dir = os.path.join(troot, "tools", "eval")
+            os.makedirs(eval_dir)
+            shutil.copyfile(os.path.join(root, "tools", "eval", "run.py"), os.path.join(eval_dir, "run.py"))
+            os.makedirs(os.path.join(troot, "campaign"))
+            shutil.copyfile(
+                os.path.join(root, "campaign", "approved.tsv"),
+                os.path.join(troot, "campaign", "approved.tsv"),
+            )
+            tdir = os.path.join(troot, "work", "tickets")
+            os.makedirs(tdir)
+            for doc in tickets:
+                write_json(os.path.join(tdir, doc["ref"]["id"] + ".json"), doc)
+            return troot
+
+        def ticket_doc(tid, legacy, reservation=False, scope=None):
+            doc = {
+                "kind": "ticket", "version": 2,
+                "ref": {"repo": "laputa-systems/action-macos-27-emulated", "id": tid}, "campaign": "darwin-ci",
+                "title": f"{legacy}: typed ticket control", "state": "open", "priority": "P1",
+                "scope": scope or ["runtime/fs"], "depends_on": [], "capabilities": [],
+                "problem": "control", "recommendation": "control", "done_when": ["control"],
+            }
+            if reservation:
+                doc["problem"] = (
+                    "control. Reservation: base_sha=" + "a" * 40 + " scope=" + ",".join(doc["scope"])
+                    + " worker=thread:control expires_at=2027-01-01T18:00:00Z."
+                )
+            return doc
+
+        claimed_root = ticket_root([ticket_doc("AMAC-1", "F4-01", reservation=True)])
+        p = run_eval(claimed_root, ["next"])
+        ok = (
+            p.returncode == 2 and "ACTIVE_CLAIMS: F4-01(runtime/fs)" in p.stdout
+            and "STOP: claimed units still open (F4-01)" in p.stdout and "NEXT " not in p.stdout
+        )
+        controls.append(("claimed_reservation_blocks_dispatch", ok, p.returncode, p.stdout.strip()[:160]))
+
+        mixed_root = ticket_root([
+            ticket_doc("AMAC-1", "F4-01", reservation=True), ticket_doc("AMAC-2", "F4-02"),
+        ])
+        p = run_eval(mixed_root, ["next"])
+        ok = p.returncode == 0 and p.stdout.startswith("NEXT F4-02 ") and "F4-01" not in p.stdout.splitlines()[0]
+        controls.append(("claim_does_not_block_other_ready_unit", ok, p.returncode, p.stdout.strip()[:160]))
+
+        bad_root = ticket_root([ticket_doc("AMAC-1", "F4-01", reservation=True)])
+        bad_path = os.path.join(bad_root, "work", "tickets", "AMAC-1.json")
+        bad_doc = read_json(bad_path)
+        bad_doc["problem"] = bad_doc["problem"].replace("scope=runtime/fs", "scope=runtime/loader")
+        write_json(bad_path, bad_doc)
+        p = run_eval(bad_root, ["next"])
+        ok = p.returncode != 0 and "reservation scope differs from ticket scope" in (p.stdout + p.stderr)
+        controls.append(("reservation_scope_mismatch_rejected", ok, p.returncode, (p.stderr or p.stdout).strip()[:160]))
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -1,0 +1,30 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [
+    {
+      "id": "AMAC-42",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "BLOCKED ON OWNER (F4-24 A): review Carryseed/iDroid/Tabphone kevent.cpp + V31_KEVENT_WORKLOOP for transferable fix; independent kevent_id workloop knote reproducer; closing: review note + f4-repro run both runners or fork patch proposal with oracle evidence"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER (F4-24 A): review Carryseed/iDroid/Tabphone kevent.cpp + V31_KEVENT_WORKLOOP for transferable fix; independent kevent_id workloop knote reproducer; closing: review note + f4-repro run both runners or fork patch proposal with oracle evidence",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-44",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "runtime/process/darling-patch",
+    "qualification/repro"
+  ],
+  "state": "open",
+  "title": "F4-27: Review and port kevent workloop fixes from donor forks",
+  "version": 2
+}

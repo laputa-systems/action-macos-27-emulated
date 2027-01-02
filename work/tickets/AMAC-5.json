@@ -1,0 +1,40 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "7b8b9e55af71cf6a1c09a7dcfd5a45d3c65d6883",
+    "verified": "Accepted at the F0 owner checkpoint 2026-12-26: donors/ records permitted Darling arm64 hello-world, exit and network trial receipts on hosted ubuntu-26.04-arm (run 51987179569) at an exact nightly revision."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-2",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-3",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-4",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Permitted donor hello-world/exit/network trial receipts with exact revisions"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F0-05 (phase F0): Permitted donor hello-world/exit/network trial receipts with exact revisions",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-5",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "donors"
+  ],
+  "state": "closed",
+  "title": "F0-05: Permitted donor hello-world, exit and network trials",
+  "version": 2
+}

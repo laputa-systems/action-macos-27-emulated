@@ -6,7 +6,7 @@ Eliminate the fleet's dependency on GitHub-hosted macOS runners by executing qua
 
 - [Campaign roadmap](ROADMAP.md) — authority, phase gates, architecture and migration.
 - [Agent instructions](AGENTS.md) — execution protocol.
-- [Initial work queue](campaign/queue.tsv) — deterministic units, dependencies and ownership.
+- [Work tickets](work/tickets/) — typed unit records, dependencies, ownership and reservations (campaign `darwin-ci`); see [campaign/README.md](campaign/README.md#work-tracking-typed-tickets).
 - [Reference lock](campaign/references.tsv) — immutable starting revisions.
 
 The proposed interface is a composite setup action plus an explicit guest execution wrapper. No public release or functional compatibility is claimed yet.

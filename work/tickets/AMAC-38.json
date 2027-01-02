@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "XSH Rust integration/socket/PTY capability gaps: AF_UNIX full-backlog refusal, scripts-stdlib clusters (xcrun git, PTY env/cp, fs copy/watch/durability, 2m timeouts), integration libc_hygiene recheck"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Campaign unit F4-07 (phase F4) is claimed and in progress: XSH Rust integration/socket/PTY capability gaps: AF_UNIX full-backlog refusal, scripts-stdlib clusters (xcrun git, PTY env/cp, fs copy/watch/durability, 2m timeouts), integration libc_hygiene recheck. Reservation: base_sha=9b82bd0582cb9429836524f182b239cd84e820c6 scope=runtime/compat/src,runtime/loader,runtime/process worker=thread:6578212d-8093-4280-946c-070c2250109e expires_at=2027-01-01T18:00:00Z.",
+  "recommendation": "Continue the claimed lane at the recorded base SHA and scope; the recorded reservation blocks duplicate dispatch until released or expired.",
+  "ref": {
+    "id": "AMAC-38",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "runtime/compat/src",
+    "runtime/loader",
+    "runtime/process"
+  ],
+  "state": "open",
+  "title": "F4-07: XSH Rust integration, socket and PTY capability gaps",
+  "version": 2
+}

@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "c8e66c959d496bccd4a209e774c5024b839897d4",
+    "verified": "Accepted at the F0 owner checkpoint 2026-12-26: campaign/provenance/ donor license and authority audit (donors.tsv, apple-components.tsv, evidence/); Apple-proprietary path kept blocked and Darling approved as default candidate pending legal review (owner answers 1, 2 and 5)."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Donor component license and authority ledger; public runtime decision"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F0-02 (phase F0): Donor component license and authority ledger; public runtime decision",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-2",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/provenance"
+  ],
+  "state": "closed",
+  "title": "F0-02: Donor license and runtime authority audit",
+  "version": 2
+}

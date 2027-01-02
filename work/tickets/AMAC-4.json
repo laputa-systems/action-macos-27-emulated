@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "6783373c54deac8cc7e1a628a17016c5c92d35b3",
+    "verified": "Accepted at the F0 owner checkpoint 2026-12-26: probes/oracle/identity.json and identity.py record epoch darwin27.3-26C62 on the M5 Max oracle; original Mach-O fixtures and oracle receipts recorded in campaign/cases/."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Real Mac identity and original Mach-O fixtures plus baseline receipt"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F0-04 (phase F0): Real Mac identity and original Mach-O fixtures plus baseline receipt",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-4",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "probes/oracle"
+  ],
+  "state": "closed",
+  "title": "F0-04: Native Mac oracle identity and Mach-O fixtures",
+  "version": 2
+}

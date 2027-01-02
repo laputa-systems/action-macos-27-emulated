@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-29",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen real provider performance experiment baseline"
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "Campaign unit F6-01 (phase F6) is open and not yet claimed: Frozen real provider performance experiment baseline",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-30",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "bench"
+  ],
+  "state": "open",
+  "title": "F6-01: Frozen real provider performance experiment baseline",
+  "version": 2
+}

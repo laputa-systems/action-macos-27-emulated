@@ -1,0 +1,25 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [],
+  "done_when": [
+    "BLOCKED ON OWNER: donor licensing review (Carryseed, iDroid, Tabphone, x86sim, unkernel context) per F4-24 A.3; closing: dated owner/legal disposition recorded + provenance ledger update + make preflight OK"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER: donor licensing review (Carryseed, iDroid, Tabphone, x86sim, unkernel context) per F4-24 A.3; closing: dated owner/legal disposition recorded + provenance ledger update + make preflight OK",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-42",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/provenance",
+    "campaign/preflight/owner-decisions.md"
+  ],
+  "state": "open",
+  "title": "F4-25: Owner/legal donor licensing review (Carryseed, iDroid, Tabphone, x86sim, unkernel)",
+  "version": 2
+}

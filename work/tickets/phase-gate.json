@@ -1,0 +1,28 @@
+{
+  "id": "phase-gate",
+  "kind": "gate",
+  "scope": [
+    ".github",
+    "action.yml",
+    "bench",
+    "campaign",
+    "donors",
+    "experiments",
+    "fork",
+    "integration",
+    "launcher",
+    "maintenance",
+    "probes",
+    "qualification",
+    "release",
+    "runtime",
+    "toolchain",
+    "tools"
+  ],
+  "targets": [
+    "linux-arm64",
+    "macos-oracle"
+  ],
+  "tool": "make gate PHASE=<phase> RESULTS=<results.json>",
+  "version": 1
+}

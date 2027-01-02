@@ -1,0 +1,33 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "36e88f6046796becfe1213a615ea56781ab92c18",
+    "verified": "Accepted at F2: runtime/compat/src/termios.c PTY tcgetattr ENOTTY and isatty PTY master; cli.process.pty.v1 and the process/signal cases pass_native; runtime/process/tcgetattr_sanity.c; F2 run 52029317226."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-12",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen spawn/fork/wait/signal/PTY/fd/kqueue cases"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F2-02 (phase F2): Frozen spawn/fork/wait/signal/PTY/fd/kqueue cases",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-14",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/process",
+    "runtime/compat/src/termios.c"
+  ],
+  "state": "closed",
+  "title": "F2-02: Frozen spawn, fork, wait, signal, PTY, fd and kqueue cases",
+  "version": 2
+}

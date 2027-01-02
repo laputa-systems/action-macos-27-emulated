@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "3646208f82b62b9f2e064cdca6c07eb1afa68929",
+    "verified": "Spawn-descriptor race root cause and fix: POSIX_SPAWN_CLOEXEC_DEFAULT sweep compares descriptors only for action types that define one (xnu ac2f55c4); deterministic spawn_cloexec_chdir reproducer and control; promoted in runtime-dev-a09399c0 (clean build 52812675666, tag a09399c003); both-runner gate 52821820751/52821842098."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Spawn-descriptor race fixed in the fork and promoted as runtime-dev-a09399c0; spawn_cloexec_chdir reproducer passes on both runners."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Transient spawn-descriptor leak: sys_posix_spawn POSIX_SPAWN_CLOEXEC_DEFAULT swept descriptors for action types that define none (PSFA_CHDIR uninitialized filedes); fixed in the fork and delivered with the fifth promotion.",
+  "recommendation": "Closed on the promoted runtime-dev-a09399c0 and the reproduced spawn_cloexec_chdir control.",
+  "ref": {
+    "id": "AMAC-59",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/repro",
+    "campaign/preflight/F4-19-xsh-spawn-race.md",
+    "runtime/manifest"
+  ],
+  "state": "closed",
+  "title": "Spawn-descriptor race fix and fifth promotion (F4-19)",
+  "version": 2
+}

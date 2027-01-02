@@ -1,0 +1,31 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-24",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen launchd/XPC/Swift/Foundation surface if admitted"
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "Campaign unit F5-01 (phase F5) is open and not yet claimed: Frozen launchd/XPC/Swift/Foundation surface if admitted",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-27",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "runtime/services"
+  ],
+  "state": "open",
+  "title": "F5-01: Frozen launchd/XPC/Swift/Foundation surface if admitted",
+  "version": 2
+}

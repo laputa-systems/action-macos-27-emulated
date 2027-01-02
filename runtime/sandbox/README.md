@@ -3,7 +3,7 @@
 Scope: `runtime/sandbox/**` only. This unit supplies the workspace staging, environment allowlist,
 host-path argument policy, bounded execution/cancellation, cleanup and fixture-integrity primitives
 that the F1 host-contract cases require. It does not implement a launcher, a Darling runtime, a
-loader, the evaluator, the action or a rival plan; `ROADMAP.md`, `campaign/queue.tsv` and the F0
+loader, the evaluator, the action or a rival plan; `ROADMAP.md`, `work/tickets/` and the F0
 closing set stay canonical.
 
 Owner constraints applied here:

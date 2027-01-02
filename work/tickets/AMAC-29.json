@@ -1,0 +1,31 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-27",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-28",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Independent 100% correctness gate and owner approval"
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "Campaign unit F5-03 (phase F5) is open and not yet claimed: Independent 100% correctness gate and owner approval",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-29",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/full"
+  ],
+  "state": "open",
+  "title": "F5-03: Independent 100% correctness gate and owner approval",
+  "version": 2
+}

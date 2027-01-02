@@ -1,0 +1,25 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [],
+  "done_when": [
+    "BLOCKED ON OWNER (F4-24 B): commit pagesize.c SMP/fork lock stress + atfork/rawpid reproducers with 500 consecutive fork/spawn cycles; closing: gh workflow run f4-repro.yml -f repro=pagesize_lock_stress exits 0 both runners with invariant counters clean + make preflight OK"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER (F4-24 B): commit pagesize.c SMP/fork lock stress + atfork/rawpid reproducers with 500 consecutive fork/spawn cycles; closing: gh workflow run f4-repro.yml -f repro=pagesize_lock_stress exits 0 both runners with invariant counters clean + make preflight OK",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-47",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/repro",
+    ".github/workflows/f4-repro.yml"
+  ],
+  "state": "open",
+  "title": "F4-30: Page-size interposer SMP/fork lock stress and 500 fork/spawn cycle reproducers",
+  "version": 2
+}
