@@ -39,12 +39,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Test qualification runner
-        run: python3 -m unittest discover -s qualification/workflow -p 'test_run_consumer.py'
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/test_run_consumer.xsh
       - name: List consumers
         id: list
         env:
           ONLY: ${{ inputs.consumers || 'all' }}
-        run: python3 qualification/workflow/run_consumer.py --prepare-matrix
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh matrix
 
   qualify:
     name: Qualify ${{ matrix.consumer.name }}
@@ -74,7 +74,7 @@ jobs:
         run: sh toolchain/setup_cross.sh
 
       - name: Prepare guest host-root bridge
-        run: python3 qualification/workflow/run_consumer.py --ensure-host-bridge
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh bridge
 
       - name: Check out pinned consumer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,7 +89,7 @@ jobs:
           CONSUMER: ${{ matrix.consumer.name }}
           LAUNCHER: ${{ steps.macos27.outputs.launcher }}
           RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
-        run: python3 qualification/workflow/run_consumer.py --qualify
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh qualify
 
       - name: Upload qualification result
         if: always()
