@@ -269,3 +269,23 @@ fixture, oracle re-record, baseline and the old-vs-new comparison are recorded i
 Old-epoch and old-revision receipts are preserved unedited under
 `campaign/cases/oracle/archive/`; no further qualification cycles are run on `cbfcff17`.
 Runtime pin, fork pins and the both-runner gate are untouched (captain's).
+
+## F4-66 Hypervisor.framework stub for the c7b60060 XSH pin (lane hypervisor-stub, 2027-01-02)
+
+The `c7b60060` pin's `darwin.hv` module links `-framework Hypervisor`; the
+`runtime-dev-c6606824` guest shipped no `/System/Library/Frameworks/Hypervisor.framework`
+and `toolchain/darwin-stubs` had no Hypervisor TBD, so #131 was reverted by #133 (main
+`87fae967`). Doc: `F4-66-hypervisor-framework-stub.md`; ticket AMAC-75 (AMAC-68 notes the
+revert and the re-land). Fork `laputa-systems/darling` `fix/f4-66-hypervisor-framework`
+`3ce44e5ae8cd1fa37ec060e46fa4d987df779ce1` (parent fork master `c6606824`) adds a fail-closed
+Hypervisor.framework: install name
+`/System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor`, 21 `hv_*` exports
+each returning `HV_UNSUPPORTED` (`0xfae9400f`), `hv_gic_*` absent (dlsym-resolved by callers).
+Incremental build run 53247246516 (container-verified in sentry `f466`: framework present,
+`c7b60060` release fixture runs the workload, stdout sha256 `6a39b667…`), full clean build
+run 53248279557. Hosted `f4-qualify` run 53248256944 on `probe/hypervisor-stub` (`d364e4c2`
+= lane branch with the `c7b60060` corpus re-applied) with the fork runtime: F4 gate **ok,
+100/100 on both 26.04 and 24.04** (attempt 2 after rerunning two transient shards); the
+`build.xsh_release.v1` cross-build and all `xsh.suite.*` / `xsh.release.*` cases pass on the
+`c7b60060` corpus. The stub branch does not carry the F4-65 storm heads; promotion composes
+`c6606824` + `98a7f41ab` (F4-65: xnu `7ae57755`, darlingserver `c03c3198`) + `3ce44e5a`.
