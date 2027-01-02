@@ -1,6 +1,10 @@
 {
   "campaign": "darwin-ci",
   "capabilities": [],
+  "completion": {
+    "revision": "85c9e45d417728aabd2a90466e426256b29f70d5",
+    "verified": "Applied the 2027-01-02 owner answers (campaign/preflight/owner-decisions.md commit f4ee76a) in commit 85c9e45d417728aabd2a90466e426256b29f70d5: campaign/cases/native-oracle-scope.tsv records both owner-approved splits with rationale, owner answer and frozen manifest/receipt evidence; make preflight OK with the new scope validation and 54/54 negative controls; make gate prints native_oracle alongside host_provisioning and accepts only listed IDs (unlisted failures still fail); frozen cases/manifests/receipts and baseline accepted roster unchanged (only baseline evaluator_sha256 refreshed); record in campaign/preflight/native-oracle-split.md."
+  },
   "depends_on": [],
   "done_when": [
     "One scope record lists case_id, test_id, rationale, owner answer and oracle evidence for both approved splits; suite validation rejects malformed records or IDs not in the frozen manifest.",
@@ -15,12 +19,13 @@
     "id": "AMAC-70",
     "repo": "laputa-systems/action-macos-27-emulated"
   },
+  "resolution": "done",
   "scope": [
     "campaign/cases",
     "tools/eval",
     "campaign/preflight"
   ],
-  "state": "open",
+  "state": "closed",
   "title": "Native-oracle scope record mechanism in the F4 corpus and evaluator",
   "version": 2
 }
