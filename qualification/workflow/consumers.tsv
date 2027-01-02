@@ -1,0 +1,5 @@
+consumer	repository	commit	default_branch	native_workflow	native_job	native_command	cargo_test_args
+hi-lite	laputa-systems/hi-lite	18336abf64ce2212681bfb38fbba616f0424b446	main	.github/workflows/ci.yml	test	make test	--locked
+jaq	laputa-systems/jaq	f3b3d9500f038bd0956d53a0dc110553c3acfd91	main	.github/workflows/release.yml	build	make test	--workspace --locked
+rustybench	laputa-systems/rustybench	84abc67f6d1acdf0298b6ab0d0e28c0f8a837613	main	.github/workflows/ci.yml	test	make test	--locked
+srv	laputa-systems/srv	940a8d84a8c9f9edaacb8ff84bcb20be39a5616a	main	.github/workflows/release.yml	build	make release TARGET=aarch64-apple-darwin	--locked
