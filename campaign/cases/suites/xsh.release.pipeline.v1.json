@@ -1,7 +1,7 @@
 {
   "case_id": "xsh.release.pipeline.v1",
   "schema": "action-macos-27.xsh-release-manifest.v1",
-  "source_pin": "df05e890cc1d518343944e3108c311a11b852ac7",
+  "source_pin": "c7b6006068c183d49c1b57be0e878270c2543d17",
   "test_id_count": 0,
   "test_ids": [],
   "test_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

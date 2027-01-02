@@ -369,3 +369,27 @@ in a directory whose group the user belongs to), now surfaced on the in-tree scr
 `oracle_run.sh` now sets the group of `<checkout>/.work/tmp` to the user's primary group (and
 `chmod g+s`) before running, which makes the test pass on the oracle host (re-recorded receipt:
 653 passed / 3 skipped / 0 failed). No source or test is edited.
+
+## XSH-781/XSH-782 revision advance — procedure findings (2027-01-02, oracle host sentry)
+
+The `df05e890` → `c7b600606` revision re-freeze re-ran the native procedure on `sentry` (macOS
+27.3.1 26C91; the oracle host `oracle` was unreachable and the owner approved the re-pin,
+`campaign/preflight/oracle-epoch-repin-sentry.md`). The 24 manifests were listed from the native
+`verification`-profile build of `campaign/cases/fixtures/buildxsh/xsh-src.tar.gz` (24,142,661 B
+sha256 `43a97c37…`) at `/private/tmp/xsh-oracle/src`, `XSH_CODEGEN=llvm` `XSH_DEV_LINKER=system`,
+`TMPDIR=$HOME/xsh-ot`, `CARGO_BUILD_JOBS=6`. Two procedure findings:
+
+1. **mtime-stale rebuild after re-extracting a `git archive` tree.** `git archive` stamps every
+   file with the commit time. Extracting the new tree over the existing
+   `/private/tmp/xsh-oracle/src` checkout (whose `target/` was built later, 18:06 PST) left the
+   13 files changed between `941d713b5` and `c7b600606` older than the cargo fingerprints, and
+   `cargo build` reported the old `xsh`/`xsht` products fresh in 0.2 s. `git archive` has no
+   `tar --touch`; touch the changed files (or extract into a clean directory) before rebuilding.
+   After touching the 13 paths the rebuild compiled `xsh` and the test binaries and the
+   manifests/listing came from the new tree (test IDs 13270 → 13414).
+2. The `c7b600606` revision links `-framework Hypervisor` (the `darwin.hv` module): the strict
+   dist link on the Linux container first failed with `error: unable to find system framework
+   "Hypervisor"`. `toolchain/relink/symbols/Hypervisor.txt` (21 `hv_*` symbols), its generated
+   stub and the `check-closure.py` / `EXPECTED_ALLOWLIST` entries were added; the rebuilt
+   `xsh` dist binary imports exactly those 21 Hypervisor symbols with 0 dynamic-lookup imports.
+   See `campaign/preflight/xsh-revision-df05e890-to-c7b60060.md`.

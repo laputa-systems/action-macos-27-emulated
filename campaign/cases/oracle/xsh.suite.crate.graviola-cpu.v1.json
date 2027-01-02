@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.graviola-cpu.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.graviola-cpu.v1.json",
-  "manifest_sha256": "2c2994f1385e8049c61f91becf97fe9fad2d1a9789780866f7f3372f58ef9aae",
+  "manifest_sha256": "c541cddb392589d33402dba35d510ad58826dd05da7a8769eb067c68e64653ed",
   "oracle_argv_sha256": "33894819fbbb97b15ccaf815d93f1a3ec5b80dd03a5800ea831a08298d5cb910",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.graviola-cpu.v1.json",
-    "manifest_sha256": "2c2994f1385e8049c61f91becf97fe9fad2d1a9789780866f7f3372f58ef9aae",
+    "manifest_sha256": "c541cddb392589d33402dba35d510ad58826dd05da7a8769eb067c68e64653ed",
     "manifest_test_id_count": 2,
     "missing_ids": [],
     "per_test": {

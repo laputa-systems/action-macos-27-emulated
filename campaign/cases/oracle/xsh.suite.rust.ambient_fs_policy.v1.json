@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.rust.ambient_fs_policy.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.rust.ambient_fs_policy.v1.json",
-  "manifest_sha256": "b829829e1990c9d8cd96715a7148f793eec342a7ab00f8e623e8b4581b5e67c0",
+  "manifest_sha256": "879f9a59a0e3d7ab395bc785437d5f19e4869926dc4b8638bf6e0f64238ad273",
   "oracle_argv_sha256": "d6745e8ecc49e6508e03a1cb17d47124d85b54c788cdc48c361fda5ca9427969",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.rust.ambient_fs_policy.v1.json",
-    "manifest_sha256": "b829829e1990c9d8cd96715a7148f793eec342a7ab00f8e623e8b4581b5e67c0",
+    "manifest_sha256": "879f9a59a0e3d7ab395bc785437d5f19e4869926dc4b8638bf6e0f64238ad273",
     "manifest_test_id_count": 2,
     "missing_ids": [],
     "per_test": {
@@ -42,13 +42,13 @@
           "--skip",
           "runtime::coverage::"
         ],
-        "executable_sha256": "ddae9045d758ac7f760465a7d63d6aa6ce13fa9f397bbd97379f482069d4f065",
+        "executable_sha256": "4d982c0681e6f1953195725eb8d290d1f9aca71605cd35c82dc2e5ae1399012d",
         "exit_code": 0,
         "key": "ambient_fs_policy",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 235,
-        "stdout_sha256": "1af081bcb54b5c5f8d903182c9488998db28703b5aa053d084041a4a38e1e400",
+        "stdout_sha256": "b6099df2b427d51a43cbbd5f993eea5fd50fcdba75795ee05a701a8d6ceb726a",
         "timed_out": false
       }
     ],
