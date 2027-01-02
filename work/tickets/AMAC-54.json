@@ -1,0 +1,25 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "Every residual flake class in campaign/preflight/F4-14-flaky-class.md has a deterministic disposition: fixed with a regression probe, or recorded as blocked on a named ticket; no unexplained class remains."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Residual F4-14 flake classes remain open: the storm residual (lib_integration_full seed-15 cleanup-order and scope_outcome/os_hook/handled_signal, F4-52 section 5), lib_pending_signal (26.04 xsh unit-test load flake), stdlib unix_poll timeouts (F4-49), xshi_parity catchup and editor PTY flakes (XSH-781, F4-51) and https_badcert (live-network flake). Fixed classes keep their regression probes: lib_journal (F4-48), lib_integration_storm (F4-50 Fix A), top_scalar_load and top_rotating_load (XSH-740).",
+  "recommendation": "Keep the ledger and flake probes; close each residual only on a deterministic disposition with evidence; prefer the named owning ticket for each class.",
+  "ref": {
+    "id": "AMAC-54",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/preflight/F4-14-flaky-class.md",
+    "qualification/xsh/repro",
+    ".github/workflows/f4-flake-probe.yml",
+    "runtime/compat/src"
+  ],
+  "state": "open",
+  "title": "Residual flake classes and deterministic dispositions (F4-14)",
+  "version": 2
+}

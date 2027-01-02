@@ -1,0 +1,23 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "No 16 KiB mmap/mprotect/munmap/sigaction interposition in runtime/compat/src/pagesize.c; every guest mapping including pre-load and runtime-internal ones has 16 KiB semantics; contract cases in the pagesize.c convergence row still pass on both runners; page-size scope statement updated."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "The 16 KiB page-size machinery in runtime/compat/src/pagesize.c (mmap/mprotect/munmap/sigaction interposers and tracked-range table with its fork lock protocol) is a transitional interposer and must converge into Darling's native memory management (darlingserver mmap path, libsystem_kernel trap layer, Mach VM). Long-term; not blocking current F4 fixes (owner steering 2026-12-30, Chief of Staff relay a5acbd5d).",
+  "recommendation": "Move 16 KiB page semantics into the Darling native VM so guest mappings created by any path obey 16 KiB without the injected dylib; keep the compat convergence rows and contract cases passing until retired.",
+  "ref": {
+    "id": "AMAC-63",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "runtime/compat/src/pagesize.c",
+    "campaign/preflight/compat-convergence.md"
+  ],
+  "state": "open",
+  "title": "Converge 16 KiB page-size virtualization into Darling native VM (F4-23)",
+  "version": 2
+}

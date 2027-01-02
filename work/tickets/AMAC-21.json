@@ -1,0 +1,34 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "8e3fe18b9909df07642c3652434da604aabf4f9c",
+    "verified": "Accepted at F3: native oracle launch, packaging and build-script/target distinction; cross cases build.c_project.hello.v1, build.rust_mixed_proc_macro.v1 and build.xsh_release.v1 pass_cross on both runners in F3 run 52057069605 at ec5a3ee."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-20",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Native oracle launch, packaging, build-script/target distinction"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F3-02 (phase F3): Native oracle launch, packaging, build-script/target distinction",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-21",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "qualification/release",
+    "campaign/cases",
+    "campaign/preflight"
+  ],
+  "state": "closed",
+  "title": "F3-02: Native oracle launch, packaging and build-script/target distinction",
+  "version": 2
+}

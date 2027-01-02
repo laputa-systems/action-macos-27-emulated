@@ -1,0 +1,23 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "The F4-21 fork fix is recorded as qualified on the promoted runtime line with both-runner gate and reproducer evidence, and the ticket is closed with a completion receipt."
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "xsht isolated_files SIGSEGV on ubuntu-26.04: sig_handlers[] TOCTOU in the Darling xnu fork libsystem_kernel signal dispatcher raced by the pinned xsh runtime; the fork fix (xnu c03b1cb) was qualified on candidate af248d07 (91/100 both runners, reproducers 800/800 and 400/400) in the sixth development pin; kept open until the fork qualification is formally closed.",
+  "recommendation": "Close the lane once the fork fix qualification is recorded against the promoted runtime line with both-runner gate and reproducer evidence.",
+  "ref": {
+    "id": "AMAC-61",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/preflight/F4-21-xsht-isolated-files.md",
+    "qualification/xsh"
+  ],
+  "state": "open",
+  "title": "Fork qualification for the xsht isolated_files signal-handler race (F4-21)",
+  "version": 2
+}

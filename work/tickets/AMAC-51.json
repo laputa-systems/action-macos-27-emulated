@@ -1,0 +1,25 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [
+    "owner-hold"
+  ],
+  "depends_on": [],
+  "done_when": [
+    "BLOCKED ON OWNER (F4-24 B): host capability matrix + feature-fallback tests (page size, kernel features, namespaces, limits; fallback counters, fail-closed); closing: gh workflow run f0-host-probe.yml both runners + extended probe.py receipt + make check SUITE=host + make preflight OK"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "BLOCKED ON OWNER (F4-24 B): host capability matrix + feature-fallback tests (page size, kernel features, namespaces, limits; fallback counters, fail-closed); closing: gh workflow run f0-host-probe.yml both runners + extended probe.py receipt + make check SUITE=host + make preflight OK",
+  "recommendation": "Await the named owner/legal disposition; do not start until the hold is recorded as resolved.",
+  "ref": {
+    "id": "AMAC-51",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "probes/host",
+    "campaign/preflight"
+  ],
+  "state": "open",
+  "title": "F4-34: Host capability matrix and feature-fallback tests",
+  "version": 2
+}

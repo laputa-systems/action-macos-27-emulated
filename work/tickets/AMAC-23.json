@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-21",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen XSH Darwin release suite"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Campaign unit F4-01 (phase F4) is claimed and in progress: Frozen XSH Darwin release suite. Reservation: base_sha=67b50d846be38f5ab0405b294e95f023265dd9ab scope=qualification/xsh worker=thread:6578212d-8093-4280-946c-070c2250109e expires_at=2027-01-01T18:00:00Z.",
+  "recommendation": "Continue the claimed lane at the recorded base SHA and scope; the recorded reservation blocks duplicate dispatch until released or expired.",
+  "ref": {
+    "id": "AMAC-23",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/xsh"
+  ],
+  "state": "open",
+  "title": "F4-01: Frozen XSH Darwin release suite",
+  "version": 2
+}

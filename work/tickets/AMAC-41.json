@@ -1,0 +1,35 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-35",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-38",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Upstream patch series: minimal repro + native Mac oracle tests per Darling contribution policy, upstream issue/PR links and removal conditions, eliminate injected compat dylib via upstream fixes; cross-compilation independent of Darling"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Campaign unit F4-11 (phase F4) is open and not yet claimed: Upstream patch series: minimal repro + native Mac oracle tests per Darling contribution policy, upstream issue/PR links and removal conditions, eliminate injected compat dylib via upstream fixes; cross-compilation independent of Darling",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-41",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/preflight/compat-convergence.md",
+    "runtime/compat",
+    "runtime/fs/darling-patch",
+    "runtime/mach-bootstrap/darling-patch",
+    "runtime/process/darling-patch"
+  ],
+  "state": "open",
+  "title": "F4-11: Upstream patch series and compat dylib elimination",
+  "version": 2
+}

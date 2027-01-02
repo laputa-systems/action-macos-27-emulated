@@ -1,0 +1,32 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "9b1947a36321350cca1a0e47bfe2cbb566f0c72b",
+    "verified": "Accepted at F1: runtime/sandbox/ workspace staging, environment allowlist, host-path policy, bounded execution and cancellation, cleanup and fixture-integrity controls; sandbox tests pass."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-9",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Workspace/env/resource confinement, cleanup and cancellation controls"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F1-03 (phase F1): Workspace/env/resource confinement, cleanup and cancellation controls",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-11",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/sandbox"
+  ],
+  "state": "closed",
+  "title": "F1-03: Workspace, env, resource confinement, cleanup and cancellation controls",
+  "version": 2
+}

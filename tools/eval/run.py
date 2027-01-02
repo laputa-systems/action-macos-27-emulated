@@ -30,8 +30,8 @@ ORACLE_INDEX = os.path.join(ORACLE_DIR, "index.tsv")
 FIXTURES_MANIFEST = os.path.join(CASES_DIR, "fixtures-manifest.tsv")
 BASELINE_DIR = os.path.join(ROOT, "campaign", "baseline")
 BASELINE_FILE = os.path.join(BASELINE_DIR, "baseline.json")
-QUEUE = os.path.join(ROOT, "campaign", "queue.tsv")
-CLAIMS = os.path.join(ROOT, "campaign", "ledger", "claims.tsv")
+WORK_TICKETS = os.path.join(ROOT, "work", "tickets")
+TICKET_REPO = "laputa-systems/action-macos-27-emulated"
 APPROVED = os.path.join(ROOT, "campaign", "approved.tsv")
 IDENTITY_FILE = os.path.join(ROOT, "probes", "oracle", "identity.json")
 LEDGERS = {
@@ -2223,14 +2223,128 @@ def cmd_gate(args):
     return 0 if ok else 1
 
 
-def load_queue():
-    return read_tsv(QUEUE, ["id", "phase", "depends_on", "owner_scope", "closing_set", "state"]) if os.path.exists(QUEUE) else []
+LEGACY_UNIT_RE = re.compile(r"^(F[0-8]-[0-9]{2}):\s*")
+TICKET_ID_RE = re.compile(r"^AMAC-[1-9][0-9]*$")
+RESERVATION_RE = re.compile(
+    r"Reservation: base_sha=([0-9a-f]{40}) scope=(\S+) worker=(\S+) expires_at=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)"
+)
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 
-def load_claims():
-    if not os.path.exists(CLAIMS):
-        return []
-    return read_tsv(CLAIMS, ["unit", "base_sha", "scope", "worker", "expires_at", "state"])
+def load_work_records():
+    records = []
+    if not os.path.isdir(WORK_TICKETS):
+        return records
+    for name in sorted(os.listdir(WORK_TICKETS)):
+        if not name.endswith(".json"):
+            continue
+        path = os.path.join(WORK_TICKETS, name)
+        with open(path, "r", encoding="utf-8") as f:
+            doc = json.load(f)
+        if not isinstance(doc, dict):
+            raise EvalError(f"{name}: work record must be a JSON object")
+        doc["_file"] = name
+        records.append(doc)
+    return records
+
+
+def parse_reservation(doc):
+    text = doc.get("problem") or ""
+    matches = list(RESERVATION_RE.finditer(text))
+    if not matches:
+        return None
+    if len(matches) > 1:
+        raise EvalError(f"{doc['ref']['id']}: multiple reservations recorded")
+    match = matches[0]
+    scope = match.group(2)
+    if scope != ",".join(doc.get("scope") or []):
+        raise EvalError(f"{doc['ref']['id']}: reservation scope differs from ticket scope")
+    return {"base_sha": match.group(1), "scope": scope, "worker": match.group(3), "expires_at": match.group(4)}
+
+
+def load_tickets():
+    """Read work/tickets and map each typed ticket to its campaign queue state."""
+    tickets = []
+    seen = set()
+    for doc in load_work_records():
+        if doc.get("kind") != "ticket":
+            continue
+        ref = doc.get("ref") or {}
+        tid = ref.get("id")
+        if ref.get("repo") != TICKET_REPO or not isinstance(tid, str) or not TICKET_ID_RE.fullmatch(tid):
+            raise EvalError(f"{doc['_file']}: invalid ticket reference")
+        if tid in seen:
+            raise EvalError(f"duplicate ticket id {tid}")
+        seen.add(tid)
+        if doc.get("version") != 2 or doc.get("campaign") != "darwin-ci":
+            raise EvalError(f"{tid}: expected a version 2 darwin-ci ticket")
+        deps = []
+        for dep in doc.get("depends_on") or []:
+            if not isinstance(dep, dict) or dep.get("repo") != TICKET_REPO or not isinstance(dep.get("id"), str):
+                raise EvalError(f"{tid}: dependency outside {TICKET_REPO}")
+            deps.append(dep["id"])
+        scope = doc.get("scope") or []
+        if not isinstance(scope, list) or not scope or len(set(scope)) != len(scope):
+            raise EvalError(f"{tid}: invalid scope")
+        capabilities = doc.get("capabilities") or []
+        state = doc.get("state")
+        resolution = doc.get("resolution")
+        reservation = parse_reservation(doc) if state == "open" else None
+        if state == "closed":
+            completion = doc.get("completion")
+            if resolution == "done" and isinstance(completion, dict) and isinstance(completion.get("revision"), str):
+                state_name = "accepted"
+            elif resolution == "cancelled":
+                state_name = "cancelled"
+            else:
+                raise EvalError(f"{tid}: closed ticket needs resolution done with a completion receipt")
+        elif state == "open":
+            if reservation is not None:
+                state_name = "claimed"
+            elif "parked" in capabilities:
+                state_name = "parked"
+            elif capabilities:
+                state_name = "blocked"
+            else:
+                state_name = "proposed"
+        else:
+            raise EvalError(f"{tid}: bad ticket state {state}")
+        match = LEGACY_UNIT_RE.match(doc.get("title") or "")
+        legacy = match.group(1) if match else None
+        tickets.append(
+            {
+                "id": tid,
+                "legacy": legacy,
+                "phase": legacy.split("-")[0] if legacy else None,
+                "title": doc.get("title") or "",
+                "state": state,
+                "resolution": resolution,
+                "state_name": state_name,
+                "scope": scope,
+                "depends_on": deps,
+                "capabilities": capabilities,
+                "reservation": reservation,
+                "done_when": doc.get("done_when") or [],
+                "doc": doc,
+            }
+        )
+    ids = {t["id"] for t in tickets}
+    legacy_ids = [t["legacy"] for t in tickets if t["legacy"]]
+    if len(legacy_ids) != len(set(legacy_ids)):
+        raise EvalError("duplicate legacy unit ID in ticket titles")
+    for t in tickets:
+        for dep in t["depends_on"]:
+            if dep not in ids:
+                raise EvalError(f"{t['id']}: unknown dependency {dep}")
+    return tickets
+
+
+def ticket_tag(ticket):
+    return ticket["legacy"] or ticket["id"]
+
+
+def ticket_scope_text(ticket):
+    return ",".join(ticket["scope"])
 
 
 def load_approved():
@@ -2240,22 +2354,24 @@ def load_approved():
 
 
 def cmd_status(args):
-    q = load_queue()
-    claims = load_claims()
+    tickets = load_tickets()
     approved = load_approved()
     base = load_baseline() if os.path.exists(BASELINE_FILE) else None
     print(f"epoch: {identity()['oracle_epoch']}")
     print("approved phases: " + (", ".join(r["phase"] for r in approved if r["status"] == "approved") or "none"))
     state_counts = {}
-    for row in q:
-        state_counts[row["state"]] = state_counts.get(row["state"], 0) + 1
+    for t in tickets:
+        state_counts[t["state_name"]] = state_counts.get(t["state_name"], 0) + 1
     print("queue: " + " ".join(f"{k}={v}" for k, v in sorted(state_counts.items())))
-    for row in q:
-        if row["phase"] == "F0":
-            print(f"  {row['id']}: {row['state']} depends={row['depends_on']} scope={row['owner_scope']}")
-    active_claims = [c for c in claims if c["state"] == "claimed"]
-    for c in active_claims:
-        print(f"  claim {c['unit']}: worker={c['worker']} base={c['base_sha'][:12]} expires={c['expires_at']} scope={c['scope']}")
+    by_id = {t["id"]: t for t in tickets}
+    for t in tickets:
+        if t["phase"] == "F0":
+            deps = ",".join(ticket_tag(by_id[d]) for d in t["depends_on"]) or "-"
+            print(f"  {ticket_tag(t)}: {t['state_name']} depends={deps} scope={ticket_scope_text(t)}")
+    for t in sorted(tickets, key=ticket_tag):
+        if t["state_name"] == "claimed":
+            r = t["reservation"]
+            print(f"  claim {ticket_tag(t)}: worker={r['worker']} base={r['base_sha'][:12]} expires={r['expires_at']} scope={r['scope']}")
     if base:
         for kind in KINDS:
             acc = base["accepted"][kind]
@@ -2275,41 +2391,44 @@ def cmd_status(args):
 
 
 def cmd_next(args):
-    q = load_queue()
-    claims = {c["unit"]: c for c in load_claims() if c["state"] == "claimed"}
+    tickets = load_tickets()
+    claims = {t["id"]: t for t in tickets if t["state_name"] == "claimed"}
     approved = {r["phase"] for r in load_approved() if r["status"] == "approved"}
-    by_id = {r["id"]: r for r in q}
-    accepted = {r["id"] for r in q if r["state"] == "accepted"}
+    by_id = {t["id"]: t for t in tickets}
+    accepted = {t["id"] for t in tickets if t["state_name"] == "accepted"}
     ready = []
-    for row in q:
-        if row["state"] in ("accepted", "parked", "blocked"):
+    for t in tickets:
+        if t["state_name"] in ("accepted", "parked", "blocked", "claimed"):
             continue
-        if row["phase"] not in approved:
+        if t["phase"] not in approved:
             continue
-        deps = [d for d in row["depends_on"].split(",") if d and d != "-"]
-        if any(d not in accepted for d in deps):
+        if any(d not in accepted for d in t["depends_on"]):
             continue
-        if row["id"] in claims:
-            continue
-        ready.append(row)
+        ready.append(t)
     if not ready:
-        active = sorted(claims)
+        active = sorted(claims, key=lambda cid: ticket_tag(claims[cid]))
         if active:
-            print("ACTIVE_CLAIMS: " + ",".join(f"{cid}({claims[cid]['scope']})" for cid in active))
-        unapproved = sorted({r["phase"] for r in q if r["state"] not in ("accepted",) and r["phase"] not in approved})
+            print(
+                "ACTIVE_CLAIMS: "
+                + ",".join(f"{ticket_tag(claims[cid])}({ticket_scope_text(claims[cid])})" for cid in active)
+            )
+        unapproved = sorted(
+            {t["phase"] for t in tickets if t["state_name"] not in ("accepted",) and t["phase"] and t["phase"] not in approved}
+        )
         if active:
-            print(f"STOP: claimed units still open ({','.join(active)}); no unclaimed ready unit")
+            print(f"STOP: claimed units still open ({','.join(ticket_tag(claims[cid]) for cid in active)}); no unclaimed ready unit")
             return 2
         if unapproved:
             print(f"STOP: milestone checkpoint; owner approval required for {','.join(unapproved)}")
             return 2
         print("STOP: no ready unit in approved phases")
         return 2
-    ready.sort(key=lambda r: (unlocks_count(r["id"]), r["id"]))
+    ready.sort(key=lambda t: (unlocks_count(t["legacy"] or t["id"]), ticket_tag(t)))
     best = ready[-1]
-    print(f"NEXT {best['id']} phase={best['phase']} scope={best['owner_scope']}")
-    print(f"closing_set={best['closing_set']}")
-    print(f"depends_on={best['depends_on']} ready_candidates={','.join(r['id'] for r in ready)}")
+    deps = ",".join(ticket_tag(by_id[d]) for d in best["depends_on"]) or "-"
+    print(f"NEXT {ticket_tag(best)} phase={best['phase']} scope={ticket_scope_text(best)}")
+    print(f"closing_set={'; '.join(best['done_when'])}")
+    print(f"depends_on={deps} ready_candidates={','.join(ticket_tag(t) for t in ready)}")
     return 0
 
 
@@ -2330,6 +2449,155 @@ def unlocks_count(unit_id):
                         count += 1
             return count
     return 0
+
+
+def validate_work_tickets(tickets, check):
+    docs = load_work_records()
+    campaigns = {d.get("id"): d for d in docs if d.get("kind") == "campaign"}
+    gates = {d.get("id"): d for d in docs if d.get("kind") == "gate"}
+    by_id = {t["id"]: t for t in tickets}
+    for doc in docs:
+        kind = doc.get("kind")
+        name = doc["_file"]
+        if kind == "ticket":
+            tid = (doc.get("ref") or {}).get("id")
+            check(name == f"{tid}.json", f"work/tickets/{name}: filename does not match ticket id {tid}")
+            check(doc.get("version") == 2, f"{tid}: ticket version must be 2")
+            check((doc.get("ref") or {}).get("repo") == TICKET_REPO, f"{tid}: wrong ticket repository")
+            check(doc.get("campaign") == "darwin-ci", f"{tid}: wrong campaign")
+            check(isinstance(doc.get("title"), str) and bool(doc["title"].strip()), f"{tid}: missing title")
+            check(doc.get("state") in ("open", "closed"), f"{tid}: bad state")
+            check(doc.get("priority") in ("P0", "P1", "P2", "P3", "P4"), f"{tid}: bad priority")
+            for key in ("problem", "recommendation"):
+                value = doc.get(key)
+                if value is not None:
+                    check(
+                        isinstance(value, str) and bool(value.strip()) and "\n" not in value and len(value.encode()) <= 2000,
+                        f"{tid}: invalid {key}",
+                    )
+            done_when = doc.get("done_when")
+            check(
+                isinstance(done_when, list) and 0 < len(done_when) <= 20 and len(set(done_when)) == len(done_when),
+                f"{tid}: invalid done_when",
+            )
+            if isinstance(done_when, list):
+                for item in done_when:
+                    check(
+                        isinstance(item, str) and bool(item.strip()) and "\n" not in item and len(item.encode()) <= 2000,
+                        f"{tid}: invalid done_when item",
+                    )
+            scope = doc.get("scope")
+            check(isinstance(scope, list) and bool(scope), f"{tid}: missing scope")
+            if isinstance(scope, list):
+                for path in scope:
+                    parts = path.split("/") if isinstance(path, str) else [""]
+                    check(
+                        isinstance(path, str) and bool(path) and "\\" not in path
+                        and all(p not in ("", ".", "..", ".git") for p in parts),
+                        f"{tid}: invalid scope path {path!r}",
+                    )
+            capabilities = doc.get("capabilities") or []
+            check(
+                isinstance(capabilities, list) and all(isinstance(c, str) and NAME_RE.fullmatch(c) for c in capabilities),
+                f"{tid}: invalid capabilities",
+            )
+            seen_deps = set()
+            for dep in doc.get("depends_on") or []:
+                check(
+                    isinstance(dep, dict) and dep.get("repo") == TICKET_REPO and dep.get("id") in by_id,
+                    f"{tid}: invalid dependency {dep}",
+                )
+                if isinstance(dep, dict) and isinstance(dep.get("id"), str):
+                    seen_deps.add(dep["id"])
+            check(len(seen_deps) == len(doc.get("depends_on") or []), f"{tid}: duplicate dependency")
+            if doc.get("state") == "closed":
+                resolution = doc.get("resolution")
+                completion = doc.get("completion")
+                if resolution == "cancelled":
+                    check(completion is None, f"{tid}: cancelled ticket has a completion receipt")
+                else:
+                    check(resolution == "done", f"{tid}: closed ticket resolution must be done")
+                    check(isinstance(completion, dict), f"{tid}: closed ticket needs a completion receipt")
+                    if isinstance(completion, dict):
+                        revision = completion.get("revision")
+                        check(
+                            isinstance(revision, str) and bool(re.fullmatch(r"[0-9a-f]{40}", revision or "")),
+                            f"{tid}: completion revision must be a 40-hex commit",
+                        )
+                        verified = completion.get("verified")
+                        check(
+                            isinstance(verified, str) and bool(verified.strip()) and "\n" not in verified
+                            and len(verified.encode()) <= 2000,
+                            f"{tid}: invalid completion receipt",
+                        )
+                check(not capabilities, f"{tid}: closed ticket cannot declare capabilities")
+            else:
+                check(doc.get("resolution") is None and doc.get("completion") is None, f"{tid}: open ticket must not be resolved")
+        elif kind == "campaign":
+            check(doc.get("version") == 1, f"work/tickets/{name}: campaign version must be 1")
+            check(isinstance(doc.get("id"), str) and bool(NAME_RE.fullmatch(doc["id"])), f"work/tickets/{name}: invalid campaign id")
+            check(doc.get("disposition") in ("active", "paused", "retired"), f"work/tickets/{name}: invalid campaign disposition")
+            required = doc.get("required_tickets")
+            check(isinstance(required, list) and bool(required), f"work/tickets/{name}: campaign needs required_tickets")
+            required_ids = set()
+            for ref in required or []:
+                check(
+                    isinstance(ref, dict) and ref.get("repo") == TICKET_REPO and ref.get("id") in by_id,
+                    f"work/tickets/{name}: invalid required ticket {ref}",
+                )
+                if isinstance(ref, dict):
+                    required_ids.add(ref.get("id"))
+            for t in tickets:
+                if t["doc"].get("campaign") == doc.get("id"):
+                    check(t["id"] in required_ids, f"{t['id']}: missing from campaign {doc.get('id')} required_tickets")
+            gate_ids = doc.get("gate_ids")
+            check(isinstance(gate_ids, list) and bool(gate_ids), f"work/tickets/{name}: campaign needs gate_ids")
+            for gid in gate_ids or []:
+                check(gid in gates, f"work/tickets/{name}: unknown gate {gid}")
+        elif kind == "gate":
+            check(doc.get("version") == 1, f"work/tickets/{name}: gate version must be 1")
+            check(isinstance(doc.get("id"), str) and bool(NAME_RE.fullmatch(doc["id"])), f"work/tickets/{name}: invalid gate id")
+            targets = doc.get("targets")
+            check(
+                isinstance(targets, list) and bool(targets)
+                and all(isinstance(x, str) and NAME_RE.fullmatch(x) for x in targets),
+                f"work/tickets/{name}: invalid gate targets",
+            )
+            check(isinstance(doc.get("tool"), str) and bool(doc["tool"].strip()), f"work/tickets/{name}: missing gate tool")
+        else:
+            check(False, f"work/tickets/{name}: unexpected record kind {kind}")
+    campaign = campaigns.get("darwin-ci")
+    if campaign:
+        roots = campaign.get("scope") or []
+        for t in tickets:
+            for path in t["scope"]:
+                check(any(path == r or path.startswith(r + "/") for r in roots), f"{t['id']}: scope {path} outside campaign scope")
+    visiting, done = set(), set()
+
+    def walk(tid, stack):
+        if tid in done:
+            return
+        if tid in visiting:
+            check(False, f"dependency cycle: {' -> '.join(stack + [tid])}")
+            return
+        visiting.add(tid)
+        for dep in by_id[tid]["depends_on"]:
+            if dep in by_id:
+                walk(dep, stack + [tid])
+        visiting.discard(tid)
+        done.add(tid)
+
+    for t in tickets:
+        walk(t["id"], [])
+    for t in tickets:
+        doc = t["doc"]
+        has_marker = "Reservation:" in (doc.get("problem") or "")
+        if t["state"] == "open" and t["state_name"] == "claimed":
+            check(t["reservation"] is not None, f"{t['id']}: claimed ticket has no parsed reservation")
+        if t["state"] == "open" and has_marker and t["reservation"] is None:
+            check(False, f"{t['id']}: malformed reservation text")
+        if t["state"] == "closed" and has_marker:
+            check(False, f"{t['id']}: closed ticket still records a reservation")
 
 
 def cmd_preflight(args):
@@ -2593,35 +2861,21 @@ def cmd_preflight(args):
     for profile in suite_den:
         suite_den[profile].sort()
     check(base["denominator"].get("suite", {}) == suite_den, "baseline suite denominator mismatch")
-    # queue, approval, claims
-    q = load_queue()
-    for row in q:
-        check(row["state"] in ("proposed", "claimed", "accepted", "blocked", "parked"), f"queue bad state {row['id']}")
-    for row in q:
-        for dep in row["depends_on"].split(","):
-            if dep and dep != "-":
-                check(dep in {r["id"] for r in q}, f"{row['id']}: unknown dependency {dep}")
+    # queue: typed tickets in work/tickets/
     approved = load_approved()
     approved_phases = [r["phase"] for r in approved if r["status"] == "approved"]
     if "F0" not in approved_phases:
         errors.append("F0 is not recorded as owner-approved")
-    claims = load_claims()
-    q_state = {r["id"]: r["state"] for r in q}
-    claimed_units = set()
-    for c in claims:
-        check(c["unit"] in q_state, f"claim unknown unit {c['unit']}")
-        check(c["state"] in ("claimed", "accepted"), f"claim {c['unit']}: bad state {c['state']}")
-        if c["state"] == "claimed":
-            claimed_units.add(c["unit"])
-            check(q_state.get(c["unit"]) == "claimed", f"claim {c['unit']} is claimed but queue state is {q_state.get(c['unit'])}")
-        else:
-            check(q_state.get(c["unit"]) == "accepted", f"claim {c['unit']} is accepted but queue state is {q_state.get(c['unit'])}")
-    for r in q:
-        if r["state"] == "claimed":
-            check(r["id"] in claimed_units, f"queue {r['id']} is claimed but has no active claim row")
-        if r["state"] == "accepted":
-            check(any(c["unit"] == r["id"] and c["state"] == "accepted" for c in claims), f"queue {r['id']} is accepted without an accepted claim row")
-    if pending_claims := [c["unit"] for c in claims if c["state"] == "claimed"]:
+    try:
+        tickets = load_tickets()
+    except (EvalError, ValueError, OSError) as exc:
+        check(False, f"work/tickets: {exc}")
+        tickets = []
+    else:
+        check(bool(tickets), "work/tickets has no tickets")
+        validate_work_tickets(tickets, check)
+    pending_claims = [ticket_tag(t) for t in tickets if t["state_name"] == "claimed"]
+    if pending_claims:
         notes.append("active claims: " + ",".join(sorted(pending_claims)))
     # negative controls
     nc = os.path.join(ROOT, "tools", "eval", "negative_controls.py")

@@ -1,0 +1,28 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-39",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Qualify newer upstream Darling fork c4772cfc9a6c (upstream base 20a5aba22f89) against the frozen corpus (exact passing IDs and regressions, no blind upgrade); smallest component-selective CMake closure (core/system/cli/cli_dev/stock); F4-03 launchd upstream check and shim retirement"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Campaign unit F4-10 (phase F4) is open and not yet claimed: Qualify newer upstream Darling fork c4772cfc9a6c (upstream base 20a5aba22f89) against the frozen corpus (exact passing IDs and regressions, no blind upgrade); smallest component-selective CMake closure (core/system/cli/cli_dev/stock); F4-03 launchd upstream check and shim retirement",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-40",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/darling",
+    "runtime/manifest"
+  ],
+  "state": "open",
+  "title": "F4-10: Qualify the newer upstream Darling fork and selective CMake closure",
+  "version": 2
+}

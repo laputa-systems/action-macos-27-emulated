@@ -1,0 +1,28 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "533f2a6a07384bc1ec51309ac8c99150abba3358",
+    "verified": "Records the replacement of the rejected first lock protocol: the 2 s lock-steal fallback of PR #79 (22a79da) was rejected by owner steering (Chief of Staff relay a5acbd5d); PR #81 (533f2a6) delivers the ownership-safe page-table fork protocol with no time-based lock stealing, compat dylib e38c15a2; qualified in the fifth promotion runtime-dev-a09399c0."
+  },
+  "depends_on": [],
+  "done_when": [
+    "Ownership-safe page-table fork protocol replaces the rejected lock-steal fallback and is promoted and qualified."
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "The first 16 KiB page-table lock protocol (2 s lock-steal fallback, PR #79) was rejected by owner steering; replaced by an ownership-safe fork protocol (PR #81).",
+  "recommendation": "Closed: PR #81 replaced the rejected time-based lock stealing with the ownership-safe fork protocol; no compat lock-steal fallback remains.",
+  "ref": {
+    "id": "AMAC-62",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/compat/src",
+    "campaign/preflight/F4-22-pagesize-lock-protocol.md"
+  ],
+  "state": "closed",
+  "title": "Ownership-safe 16 KiB page-table lock protocol and fifth promotion (F4-22)",
+  "version": 2
+}

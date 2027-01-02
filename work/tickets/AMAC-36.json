@@ -1,0 +1,28 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-24",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "usr.suite.library_bootstrap.v1 hang diagnosis after in-guest download (driver/xsh under Darling); fix or record blocker"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Campaign unit F4-06 (phase F4) is claimed and in progress: usr.suite.library_bootstrap.v1 hang diagnosis after in-guest download (driver/xsh under Darling); fix or record blocker. Reservation: base_sha=9b82bd0582cb9429836524f182b239cd84e820c6 scope=qualification/usr,runtime/loader worker=thread:6578212d-8093-4280-946c-070c2250109e expires_at=2027-01-01T18:00:00Z.",
+  "recommendation": "Continue the claimed lane at the recorded base SHA and scope; the recorded reservation blocks duplicate dispatch until released or expired.",
+  "ref": {
+    "id": "AMAC-36",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "qualification/usr",
+    "runtime/loader"
+  ],
+  "state": "open",
+  "title": "F4-06: usr.suite.library_bootstrap.v1 hang diagnosis",
+  "version": 2
+}

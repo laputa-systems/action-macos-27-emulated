@@ -1,0 +1,36 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "ec70a9d27af867e642aa070093e9742e942ec4c3",
+    "verified": "Accepted at the F0 owner checkpoint 2026-12-26: frozen all-profile case ledger campaign/cases/ with runtime.tsv, host.tsv, cross.tsv, exclusions.tsv, fixtures-manifest.tsv and oracle/index.tsv."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-1",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-4",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F0-06 (phase F0): Frozen all-profile case IDs, fixtures, oracle hashes, exclusions and gate sets",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-6",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "campaign/cases"
+  ],
+  "state": "closed",
+  "title": "F0-06: Frozen all-profile case ledger, fixtures and oracle hashes",
+  "version": 2
+}

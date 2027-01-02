@@ -1,0 +1,33 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "completion": {
+    "revision": "8b04f0cf9aab0ef4556d608688f0a97ad91918b9",
+    "verified": "Accepted at F2: 16 KiB guest page semantics in runtime/compat/src/pagesize.c and fp/path/mmap/locking/errno cases in runtime/fs/; five cli.pagesize.* differential cases pass_native; F2 run 52029317226 at bd1bb15."
+  },
+  "depends_on": [
+    {
+      "id": "AMAC-12",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Frozen file/path/mmap/locking/errno cases"
+  ],
+  "kind": "ticket",
+  "priority": "P4",
+  "problem": "Historical campaign unit F2-01 (phase F2): Frozen file/path/mmap/locking/errno cases",
+  "recommendation": "Closed on the recorded completion receipt; see campaign/preflight records and the completion note.",
+  "ref": {
+    "id": "AMAC-13",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "resolution": "done",
+  "scope": [
+    "runtime/fs",
+    "runtime/compat/src/pagesize.c"
+  ],
+  "state": "closed",
+  "title": "F2-01: Frozen file, path, mmap, locking and errno cases",
+  "version": 2
+}

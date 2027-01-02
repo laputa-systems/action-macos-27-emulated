@@ -1,0 +1,29 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-23",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Darling fork laputa-systems/darling fleet-compliance (buildlib/kache wiring, CI); downstream patch branches with upstream issue links; candidate fork source c4772cfc9a6c; pin source-built runtime artifacts to action after qualification"
+  ],
+  "kind": "ticket",
+  "priority": "P1",
+  "problem": "Campaign unit F4-09 (phase F4) is open and not yet claimed: Darling fork laputa-systems/darling fleet-compliance (buildlib/kache wiring, CI); downstream patch branches with upstream issue links; candidate fork source c4772cfc9a6c; pin source-built runtime artifacts to action after qualification",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-39",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "fork",
+    "campaign/references.tsv",
+    ".github"
+  ],
+  "state": "open",
+  "title": "F4-09: Darling fork fleet compliance and downstream patch branches",
+  "version": 2
+}

@@ -1,0 +1,27 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [
+    {
+      "id": "AMAC-32",
+      "repo": "laputa-systems/action-macos-27-emulated"
+    }
+  ],
+  "done_when": [
+    "Per-workload shadow evidence and owner-approved migration"
+  ],
+  "kind": "ticket",
+  "priority": "P3",
+  "problem": "Campaign unit F7-02 (phase F7) is open and not yet claimed: Per-workload shadow evidence and owner-approved migration",
+  "recommendation": "Execute in the phase lane once its dependencies are accepted; claim before dispatch.",
+  "ref": {
+    "id": "AMAC-33",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "integration"
+  ],
+  "state": "open",
+  "title": "F7-02: Per-workload shadow evidence and owner-approved migration",
+  "version": 2
+}
