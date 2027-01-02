@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsh-registry.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsh-registry.v1.json",
-  "manifest_sha256": "32cf35abbcebed3be40d67560f3808cbefc46a3256584be9121661ca34cb921f",
+  "manifest_sha256": "c13a988411c84041ac14eccc3b9f1794f5620ba6d5d95de45e375982452b6bd1",
   "oracle_argv_sha256": "601836e55ab089c37b71a0a8461f283ff92b6a1f97c6509fef2e857dafcb60d6",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsh-registry.v1.json",
-    "manifest_sha256": "32cf35abbcebed3be40d67560f3808cbefc46a3256584be9121661ca34cb921f",
+    "manifest_sha256": "c13a988411c84041ac14eccc3b9f1794f5620ba6d5d95de45e375982452b6bd1",
     "manifest_test_id_count": 29,
     "missing_ids": [],
     "per_test": {
@@ -64,18 +64,18 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "031d38f2249985d2171d30b37487d805df20c547301a20ef17b8904db22ee898",
+        "executable_sha256": "0cef0d41666f10ee12b353084038c14387f0b602ecfb4f827ec9dddd33ed6922",
         "exit_code": 0,
         "key": "xsh-registry",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 1865,
-        "stdout_sha256": "018177ef7ff91f68cd7b2d7f3596fe28e17e75f16dae97ae6edaa187ab8b9b7e",
+        "stdout_sha256": "40db7b9dbe947c6776a89048d18116dd87e5cb6d961a1fcd265568ac5456ad01",
         "timed_out": false
       },
       {
         "argv": [],
-        "executable_sha256": "947560cf9c89fd463f334e6839c6c2de6d21c46d52b612a57e34f8d3d0b9a30b",
+        "executable_sha256": "cf315876f83136b66beade7fa03f6bd4486fd78496710eedd06d7e8a8a83edd7",
         "exit_code": 0,
         "key": "api_reference",
         "stderr_bytes": 0,
@@ -86,7 +86,7 @@
       },
       {
         "argv": [],
-        "executable_sha256": "801173b331cddfc1fed080c78cbd0275e68da186e3618c49e0c24dea5cd79556",
+        "executable_sha256": "2b6353173b7b8a6274a58ec9addc7a09bbf3de2970371b2ea8e6ba255629d997",
         "exit_code": 0,
         "key": "standard_module_contracts",
         "stderr_bytes": 0,

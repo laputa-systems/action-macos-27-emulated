@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsh-fuzz.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsh-fuzz.v1.json",
-  "manifest_sha256": "16a9e297662177627abdd94db8b8342ef086eb994e4ba9b454e61ab4628634ff",
+  "manifest_sha256": "84e6582b53532478eef0cf22dd5ace85f5441c278584141226d18f6f2dddd044",
   "oracle_argv_sha256": "a6955d1ae45cc098402feea6b236104159ebe4e0632bd17cca7d2fb540505501",
   "oracle_entry": {
     "all_selected_passed": false,
@@ -29,7 +29,7 @@
     ],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsh-fuzz.v1.json",
-    "manifest_sha256": "16a9e297662177627abdd94db8b8342ef086eb994e4ba9b454e61ab4628634ff",
+    "manifest_sha256": "84e6582b53532478eef0cf22dd5ace85f5441c278584141226d18f6f2dddd044",
     "manifest_test_id_count": 37,
     "missing_ids": [],
     "per_test": {
@@ -74,35 +74,35 @@
     "runs": [
       {
         "argv": [],
-        "executable_sha256": "bc2caa37a46f0c911bfaa4c08599899ce736862518f489d4b3d5dd322a1e3651",
+        "executable_sha256": "06a6ef1fc2c8580efe4b006fe8cbd7c12ae08ae7b3ededddd7d311cf3caa2da9",
         "exit_code": 101,
         "key": "xsh-fuzz",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 1400,
-        "stdout_sha256": "edbc0d20183d2e953f6d71fe0d161e76ad56bb45024d3ea5892c87f75423723e",
+        "stdout_sha256": "aa9acf1768f304150f7a46d362d59a1bede11a765d83c455090d072617e16e6c",
         "timed_out": false
       },
       {
         "argv": [],
-        "executable_sha256": "e0fa6de17e67e4e364e4e390412a1d8ec9e83243ef3c3792aaf852a6eea3a204",
+        "executable_sha256": "bd9c064a1c3ed12c0b558e250a51e1655faa439fd31ec7829ec8864592f46832",
         "exit_code": 0,
         "key": "soundness",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stdout_bytes": 1466,
-        "stdout_sha256": "a65ff67a3f209f56eef750413e6732f894c38d5da5045e843f89270b78bde55b",
+        "stdout_bytes": 1465,
+        "stdout_sha256": "214be168c55eb972fced2d0748192a0faad7d73398eaff10d7b7e38fd4c53e97",
         "timed_out": false
       },
       {
         "argv": [],
-        "executable_sha256": "9a24f45360c19c40359cbbe7efc2ee181b0276e8a886dfcbbe2a17bfb470199c",
+        "executable_sha256": "58f2a3bb20f8aff5b6ad87118b7cc68e724b93455f8960fb94ef855eb3cbf259",
         "exit_code": 0,
         "key": "effect_oracle",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 913,
-        "stdout_sha256": "f206e271fabf95d8bfd04915a6c42305b8ea96c4ec46ac8f98edb0bd8adfb627",
+        "stdout_sha256": "e529c2a65b81a899af797d27d9c3d590484e8c9fab444df039f70b3dd03c831a",
         "timed_out": false
       }
     ],

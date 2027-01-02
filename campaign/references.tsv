@@ -4,6 +4,6 @@ kernel-donor	tiann/iDroid	1a7bdada05131e92e64c99215f5cbeb6381c6528	ARM64 XNU ABI
 open-runtime-donor	laputa-systems/darling	7b8ff61daba422647d6e53feaff635f7195435d8	Pinned runtime source: owner fork (upstream base 20a5aba22f89) built as release runtime-dev-7b8ff61d; GPL-3.0 license
 fleet-tools	joshuarli/usr	99ad59773c5ddd86c25909697e6512c576168c53	Hillclimb skills; usr CI and hook release
 buildlib	laputa-systems/buildlib	d2cf4d149c76bf0046e13189de9f01abce1b78b3	Setup and receipt contract
-workload-xsh	laputa-systems/xsh	df05e890cc1d518343944e3108c311a11b852ac7	Darwin release
+workload-xsh	laputa-systems/xsh	c7b6006068c183d49c1b57be0e878270c2543d17	Darwin release
 workload-ghostty	joshuarli/ghostty	9c4c98b1201bb820e8051c562c44ad06f7fe9814	Darwin test workflow
 open-runtime-fork	laputa-systems/darling	7b8ff61daba422647d6e53feaff635f7195435d8	Owner fork working branch (master 7b8ff61d = promote/f4-r10: c6606824 + F4-65 storm heads 98a7f41ab + F4-66 Hypervisor.framework stub 3ce44e5a; xnu 7ae57755, darlingserver c03c3198, libkqueue 55e313da); runtime pinned to 7b8ff61d via release runtime-dev-7b8ff61d
