@@ -188,4 +188,87 @@ require_str("resolve cli wins", run_consumer_lib.resolve_path("/cli", "/env", "/
 require_str("resolve env wins", run_consumer_lib.resolve_path("", "/env", "/fallback"), "/env")
 require_str("resolve fallback", run_consumer_lib.resolve_path("", "", "/fallback"), "/fallback")
 
+let input_row = run_consumer_lib.resolve_consumer(
+  rows,
+  "hi-lite",
+  "laputa-systems/hi-lite",
+  "18336abf64ce2212681bfb38fbba616f0424b446",
+  "--locked",
+  ".github/workflows/ci.yml",
+  "test",
+)?
+require_str("input row name", input_row.name, "hi-lite")
+require_str("input row repository", input_row.repository, "laputa-systems/hi-lite")
+require_str("input row commit", input_row.commit, "18336abf64ce2212681bfb38fbba616f0424b446")
+require_str("input row native workflow", input_row.native_workflow, ".github/workflows/ci.yml")
+require_str("input row native job", input_row.native_job, "test")
+require_str("input row native command", input_row.native_command, "cargo test --locked")
+require_str("input row default branch", input_row.default_branch, "")
+require_true("input row carries cargo test args", "--locked" in run_consumer_lib.build_command("/usr/bin/cargo", input_row))
+
+let override_commit = "0123456789abcdef0123456789abcdef01234567"
+let overridden = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", override_commit, "--workspace --locked", "", "",
+)?
+require_str("input override commit wins over table", overridden.commit, override_commit)
+require_str("input override args win over table", overridden.cargo_test_args, "--workspace --locked")
+require_true("input override args reach build command", "--workspace" in run_consumer_lib.build_command("/usr/bin/cargo", overridden))
+
+let new_cli = run_consumer_lib.resolve_consumer(
+  rows, "new-cli", "laputa-systems/new-cli", "main", "--locked", "", "",
+)?
+require_str("input row allows a new consumer name", new_cli.name, "new-cli")
+require_str("input row accepts a ref commit", new_cli.commit, "main")
+
+let table_row = run_consumer_lib.resolve_consumer(rows, "srv", "", "", "", "", "")?
+require_str("table row repository", table_row.repository, "laputa-systems/srv")
+require_str("table row commit", table_row.commit, "940a8d84a8c9f9edaacb8ff84bcb20be39a5616a")
+let unknown_table = run_consumer_lib.resolve_consumer(rows, "missing", "", "", "", "", "")
+require_true("unknown table consumer rejected", unknown_table is Err(_))
+
+let partial_repo = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "", "18336abf64ce2212681bfb38fbba616f0424b446", "--locked", "", "",
+)
+require_true("partial override without repository rejected", partial_repo is Err(_))
+let partial_commit = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", "", "--locked", "", "",
+)
+require_true("partial override without commit rejected", partial_commit is Err(_))
+let partial_args = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", override_commit, "", "", "",
+)
+require_true("partial override without cargo test args rejected", partial_args is Err(_))
+let blank_args = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", override_commit, "   ", "", "",
+)
+require_true("blank cargo test args rejected", blank_args is Err(_))
+let bad_name = run_consumer_lib.resolve_consumer(
+  rows, "../escape", "laputa-systems/hi-lite", override_commit, "--locked", "", "",
+)
+require_true("path traversal consumer name rejected", bad_name is Err(_))
+let bad_repository = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "hi-lite", override_commit, "--locked", "", "",
+)
+require_true("repository without owner rejected", bad_repository is Err(_))
+let bad_repository_traversal = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/../hi-lite", override_commit, "--locked", "", "",
+)
+require_true("repository traversal rejected", bad_repository_traversal is Err(_))
+let bad_commit = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", "abc def", "--locked", "", "",
+)
+require_true("commit with whitespace rejected", bad_commit is Err(_))
+let bad_commit_option = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", "-c", "--locked", "", "",
+)
+require_true("option-like commit rejected", bad_commit_option is Err(_))
+let bad_args_control = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", override_commit, "--locked\t--quiet", "", "",
+)
+require_true("tab in cargo test args rejected", bad_args_control is Err(_))
+let bad_native = run_consumer_lib.resolve_consumer(
+  rows, "hi-lite", "laputa-systems/hi-lite", override_commit, "--locked", ".github/workflows/ci.yml\nx", "",
+)
+require_true("newline in native workflow rejected", bad_native is Err(_))
+
 print "selftest: all checks passed"

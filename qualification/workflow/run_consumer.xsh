@@ -10,6 +10,11 @@
 ##!   ONLY         comma-separated consumer names for matrix (default all)
 ##!   GITHUB_OUTPUT step output file for matrix
 ##!   CONSUMER     consumer name for qualify
+##!   CONSUMER_REPOSITORY / CONSUMER_COMMIT / CONSUMER_CARGO_TEST_ARGS
+##!                synthesize the consumer row for qualify from workflow inputs instead of
+##!                consumers.tsv; all three are then required and override the pinned table
+##!   CONSUMER_NATIVE_WORKFLOW / CONSUMER_NATIVE_JOB
+##!                optional native macOS leg recorded in the result JSON for a synthesized row
 ##!   LAUNCHER     path to the macos27 launcher
 ##!   RUNTIME_ROOT Darling install root (default /opt/darling)
 ##!   CHECKOUT     consumer checkout (default consumers/<consumer>)
@@ -56,12 +61,20 @@ if command == "matrix" {
   let out_text = run_consumer_lib.resolve_path(env.get_or("OUT_DIR", "")?, "", "results")
   let timeout = (env.get_or("TIMEOUT", "900")?).parse_int()?
   let rows = run_consumer_lib.load_consumers(manifest)?
-  let selected = run_consumer_lib.select_consumers(rows, consumer)?
-  if selected.len() != 1 {
-    eprint f"unknown or ambiguous consumer: {consumer}"
-    exit 2
+  let row = run_consumer_lib.resolve_consumer(
+    rows,
+    consumer,
+    env.get_or("CONSUMER_REPOSITORY", "")?,
+    env.get_or("CONSUMER_COMMIT", "")?,
+    env.get_or("CONSUMER_CARGO_TEST_ARGS", "")?,
+    env.get_or("CONSUMER_NATIVE_WORKFLOW", "")?,
+    env.get_or("CONSUMER_NATIVE_JOB", "")?,
+  )?
+  let checkout = if checkout_text.starts_with("/") {
+    fp"{checkout_text}"
+  } else {
+    fp"{cwd.display()}/{checkout_text}"
   }
-  let checkout = fp"{cwd.display()}/{checkout_text}"
   let launcher = if launcher_text.starts_with("/") {
     fp"{launcher_text}"
   } else {
@@ -73,7 +86,7 @@ if command == "matrix" {
     fp"{cwd.display()}/{out_text}"
   }
   let rc = run_consumer_lib.qualify(
-    selected[0], cwd, checkout, launcher, fp"{runtime_text}", out_dir, timeout,
+    row, cwd, checkout, launcher, fp"{runtime_text}", out_dir, timeout,
   )?
   if rc != 0 {
     exit rc

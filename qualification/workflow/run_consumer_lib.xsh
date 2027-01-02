@@ -214,6 +214,134 @@ export proc select_consumers(rows: List[Consumer], spec: Str) -> Result[List[Con
   Ok(selected)
 }
 
+pure alnum_char(ch: Str) -> Bool {
+  (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9")
+}
+
+pure label_char(ch: Str) -> Bool {
+  alnum_char(ch) or ch == "." or ch == "_" or ch == "-"
+}
+
+pure valid_consumer_name(name: Str) -> Bool {
+  if name == "" or ".." in name {
+    return false
+  }
+  for ch in name {
+    if !label_char(ch) {
+      return false
+    }
+  }
+  alnum_char(name[0..1])
+}
+
+pure valid_repository(repository: Str) -> Bool {
+  let parts = repository.split("/")
+  if parts.len() != 2 {
+    return false
+  }
+  for part in parts {
+    if part == "" or part == "." or part == ".." or ".." in part {
+      return false
+    }
+    for ch in part {
+      if !label_char(ch) {
+        return false
+      }
+    }
+  }
+  true
+}
+
+pure valid_commit(commit: Str) -> Bool {
+  if commit == "" or commit.starts_with("-") or ".." in commit {
+    return false
+  }
+  for ch in commit {
+    if ch <= " " {
+      return false
+    }
+  }
+  true
+}
+
+pure valid_cargo_test_args(cargo_test_args: Str) -> Bool {
+  if cargo_test_args.trim() == "" {
+    return false
+  }
+  for ch in cargo_test_args {
+    if ch < " " {
+      return false
+    }
+  }
+  true
+}
+
+pure valid_optional_text(text: Str) -> Bool {
+  for ch in text {
+    if ch < " " {
+      return false
+    }
+  }
+  true
+}
+
+pure has_input_overrides(
+  repository: Str, commit: Str, cargo_test_args: Str, native_workflow: Str, native_job: Str
+) -> Bool {
+  repository != "" or commit != "" or cargo_test_args != "" or native_workflow != "" or native_job != ""
+}
+
+proc input_consumer(
+  name: Str, repository: Str, commit: Str, cargo_test_args: Str, native_workflow: Str, native_job: Str
+) -> Result[Consumer, Error] {
+  if !valid_consumer_name(name) {
+    fail f"invalid consumer name: '{name}' (expected an artifact label of letters, digits, '.', '_' or '-')"
+  }
+  if !valid_repository(repository) {
+    fail f"invalid consumer repository: '{repository}' (expected OWNER/NAME)"
+  }
+  if !valid_commit(commit) {
+    fail f"invalid consumer commit: '{commit}' (expected a 40-hex commit or ref)"
+  }
+  if !valid_cargo_test_args(cargo_test_args) {
+    fail f"invalid cargo test args: '{cargo_test_args}'"
+  }
+  if !valid_optional_text(native_workflow) or !valid_optional_text(native_job) {
+    fail "invalid native workflow or job: control characters are not allowed"
+  }
+  let args = cargo_test_args.trim()
+  Ok(Consumer(
+    name: name,
+    repository: repository,
+    commit: commit,
+    default_branch: "",
+    native_workflow: native_workflow.trim(),
+    native_job: native_job.trim(),
+    native_command: f"cargo test {args}",
+    cargo_test_args: args,
+  ))
+}
+
+## Resolves a consumer row from input overrides, or looks the name up in the pinned table.
+export proc resolve_consumer(
+  rows: List[Consumer],
+  name: Str,
+  repository: Str,
+  commit: Str,
+  cargo_test_args: Str,
+  native_workflow: Str,
+  native_job: Str,
+) -> Result[Consumer, Error] {
+  if has_input_overrides(repository, commit, cargo_test_args, native_workflow, native_job) {
+    return input_consumer(name, repository, commit, cargo_test_args, native_workflow, native_job)
+  }
+  let selected = select_consumers(rows, name)?
+  if selected.len() != 1 {
+    fail f"unknown or ambiguous consumer: {name}"
+  }
+  Ok(selected[0])
+}
+
 ## Builds the GitHub Actions matrix entries for the selected consumers.
 export proc matrix_entries(rows: List[Consumer], spec: Str) -> Result[List[MatrixEntry], Error] {
   let selected = select_consumers(rows, spec)?
