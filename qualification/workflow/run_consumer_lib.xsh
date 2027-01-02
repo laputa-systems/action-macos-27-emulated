@@ -114,6 +114,7 @@ type Execution = {
   runtime_root: Str,
   mode: Str,
   build_root: Str,
+  case_dir: Str,
   case_dir_rule: Str,
   guest_path_import: Str,
   runtime_provenance_sha256: Str,
@@ -712,12 +713,24 @@ pure os_path_default() -> Str {
   DEFAULT_PATH
 }
 
-const RUN_SHIM_SOURCE = r"""#include <unistd.h>
+const RUN_SHIM_SOURCE = r"""#include <limits.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 int main(int argc, char **argv) {
   if (argc < 2) {
     fprintf(stderr, "wq_run: missing guest program\n");
+    return 2;
+  }
+  char cwd[PATH_MAX];
+  char exe[PATH_MAX * 2];
+  if (getcwd(cwd, sizeof cwd) == NULL) {
+    perror("wq_run: getcwd");
+    return 2;
+  }
+  if (snprintf(exe, sizeof exe, "%s/%s", cwd, argv[1]) >= (int) sizeof exe) {
+    fprintf(stderr, "wq_run: program path too long\n");
     return 2;
   }
   unlink("/private/tmp/wq");
@@ -725,21 +738,26 @@ int main(int argc, char **argv) {
     perror("wq_run: symlink /private/tmp/wq");
     return 2;
   }
-  execv(argv[1], &argv[1]);
+  const char *wd = getenv("WQ_CWD");
+  if (wd != NULL && wd[0] != '\0' && chdir(wd) != 0) {
+    perror("wq_run: chdir WQ_CWD");
+    return 2;
+  }
+  execv(exe, &argv[1]);
   perror("wq_run: exec");
   return 127;
 }
 """
 
-proc build_run_shim(build_root: Path) -> Result[Path, Error] {
+proc build_run_shim(case_dir: Path) -> Result[Path, Error] {
   let zig = which("zig")?
   if zig == null {
     fail "zig not found in PATH for the guest runner shim"
   }
   let zig_path = zig ?? p"/nonexistent-zig"
-  let source = fp"{build_root.display()}/wq_run.c"
+  let source = fp"{case_dir.display()}/wq_run.c"
   source.write(RUN_SHIM_SOURCE)?
-  let shim = fp"{build_root.display()}/wq_run"
+  let shim = fp"{case_dir.display()}/bin/wq_run"
   let argv: List[Str] = [
     zig_path.display(),
     "cc",
@@ -760,7 +778,7 @@ proc build_run_shim(build_root: Path) -> Result[Path, Error] {
   Ok(shim)
 }
 
-proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str, timeout: Int) -> Result[GuestOutcome, Error] {
+proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str, package_cwd: Str, timeout: Int) -> Result[GuestOutcome, Error] {
   let argv: List[Str] = [
     launcher.display(),
     "run",
@@ -770,9 +788,11 @@ proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str
     "auto",
     "--timeout",
     f"{timeout}",
+    "--env",
+    f"WQ_CWD={package_cwd}",
     "--",
-    "./.wq-bin/wq_run",
-    f"./.wq-bin/{key}",
+    "./bin/wq_run",
+    f"./bin/{key}",
     "--test-threads=1",
   ]
   let command = process.command_argv(
@@ -804,23 +824,17 @@ proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str
   }
 }
 
-proc stage_test_binaries(tests: List[Artifact], shim: Path) -> Result[List[Path], Error] {
-  var staged: List[Path] = []
+proc stage_case_binaries(case_dir: Path, tests: List[Artifact]) -> Result[Unit, Error] {
+  let bin_dir = fp"{case_dir.display()}/bin"
+  if !(bin_dir.exists() ?? false) {
+    bin_dir.mkdir(parents: true)?
+  }
   for artifact in tests {
-    let package_dir = fp"{artifact.package_dir}"
-    let bin_dir = fp"{package_dir.display()}/.wq-bin"
-    if !(bin_dir.exists() ?? false) {
-      bin_dir.mkdir(parents: true)?
-    }
-    let shim_dest = fp"{bin_dir.display()}/wq_run"
-    let _ = fs.copy_file(shim, shim_dest, overwrite: true)?
-    shim_dest.chmod(0o755)?
     let dest = fp"{bin_dir.display()}/{artifact.key}"
     let _ = fs.copy_file(fp"{artifact.path}", dest, overwrite: true)?
     dest.chmod(0o755)?
-    staged += [dest]
   }
-  Ok(staged)
+  Ok(())
 }
 
 proc write_result(results_dir: Path, doc: ResultDoc) -> Result[Unit, Error] {
@@ -849,6 +863,11 @@ export proc qualify(
     build_root.remove()?
   }
   build_root.mkdir(parents: true)?
+  let case_dir = fp"{BASE_TMP}/case/{row.name}"
+  if case_dir.exists(follow_symlinks: false)? {
+    case_dir.remove()?
+  }
+  fp"{case_dir.display()}/bin".mkdir(parents: true)?
 
   let build_outcome = run_build(row, root, checkout, build_root, results_dir)?
   let build = build_outcome.build
@@ -864,7 +883,8 @@ export proc qualify(
     runtime_root: runtime_root.display(),
     mode: "auto (unprivileged runtime selects nonroot)",
     build_root: build_root.display(),
-    case_dir_rule: "package manifest directory per test executable (cargo test cwd)",
+    case_dir: case_dir.display(),
+    case_dir_rule: "case_dir holds staged binaries; each test runs with cwd=package manifest directory via WQ_CWD",
     guest_path_import: GUEST_HOST_ROOT + build_root.display(),
     runtime_provenance_sha256: provenance_sha,
   )
@@ -898,15 +918,12 @@ export proc qualify(
     return Ok(1)
   }
 
-  let shim = build_run_shim(build_root)?
-  let test_bins = stage_test_binaries(tests, shim)?
+  let _ = build_run_shim(case_dir)?
+  stage_case_binaries(case_dir, tests)?
 
-  for index in range(tests.len()) {
-    let artifact = tests[index]
-    let case_dir = fp"{artifact.package_dir}"
-    let staged_binary = test_bins[index]
-    let _ = staged_binary
-    let outcome = run_guest_test(launcher, runtime_root, case_dir, artifact.key, timeout)?
+  for artifact in tests {
+    let package_cwd = GUEST_HOST_ROOT + artifact.package_dir
+    let outcome = run_guest_test(launcher, runtime_root, case_dir, artifact.key, package_cwd, timeout)?
     let stdout = outcome.stdout
     let stderr = outcome.stderr
     let logs = fp"{results_dir.display()}/logs"
@@ -934,7 +951,7 @@ export proc qualify(
     let show_failure = outcome.rc != 0 or outcome.timed_out
     guest_runs += [GuestRun(
       key: artifact.key,
-      cwd: artifact.package_dir,
+      cwd: package_cwd,
       harness: harness,
       rc: outcome.rc,
       timed_out: outcome.timed_out,
