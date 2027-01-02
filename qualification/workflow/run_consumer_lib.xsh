@@ -2,8 +2,9 @@
 ##!
 ##! Reads qualification/workflow/consumers.tsv, cross-builds the pinned consumer's
 ##! test executables for aarch64-apple-darwin with the repository's pinned Zig/Rust
-##! toolchain, imports the source tree and executables at the same /tmp path inside
-##! the Darling prefix, and runs every test executable through `macos27 run`.
+##! toolchain, and runs every test executable through `macos27 run`. A compiled
+##! guest shim creates /private/tmp/wq -> /Volumes/SystemRoot/tmp/wq so the absolute
+##! /tmp/wq/<consumer> paths Cargo bakes into test binaries resolve in the guest.
 
 const TARGET = "aarch64-apple-darwin"
 const BASE_TMP = "/tmp/wq"
@@ -33,6 +34,7 @@ type Artifact = {
   relpath: Str,
   path: Str,
   key: Str,
+  package_dir: Str,
 }
 
 type ArtifactRecord = {
@@ -89,6 +91,7 @@ type GuestOutcome = {
 
 type GuestRun = {
   key: Str,
+  cwd: Str,
   harness: Str,
   rc: Int,
   timed_out: Bool,
@@ -111,7 +114,7 @@ type Execution = {
   runtime_root: Str,
   mode: Str,
   build_root: Str,
-  case_dir: Str,
+  case_dir_rule: Str,
   guest_path_import: Str,
   runtime_provenance_sha256: Str,
 }
@@ -465,6 +468,11 @@ export proc parse_artifacts(stdout_text: Str, build_root: Path) -> Result[Parsed
     if pkg == "" {
       pkg = package_from_id(message.package_id ?? "")
     }
+    let package_dir = if manifest_path == "" {
+      f"{build_root.display()}/src"
+    } else {
+      fp"{manifest_path}".parent().display()
+    }
     let target_name = target.name ?? "unknown"
     let executable_path = fp"{executable}"
     let relpath = executable_path.relative_to(build_root).display()
@@ -488,6 +496,7 @@ export proc parse_artifacts(stdout_text: Str, build_root: Path) -> Result[Parsed
         relpath: relpath,
         path: executable,
         key: key,
+        package_dir: package_dir,
       )]
     } else if "bin" in kinds {
       bins += [Artifact(
@@ -497,6 +506,7 @@ export proc parse_artifacts(stdout_text: Str, build_root: Path) -> Result[Parsed
         relpath: relpath,
         path: executable,
         key: "",
+        package_dir: package_dir,
       )]
     }
   }
@@ -721,15 +731,15 @@ int main(int argc, char **argv) {
 }
 """
 
-proc build_run_shim(case_dir: Path) -> Result[Path, Error] {
+proc build_run_shim(build_root: Path) -> Result[Path, Error] {
   let zig = which("zig")?
   if zig == null {
     fail "zig not found in PATH for the guest runner shim"
   }
   let zig_path = zig ?? p"/nonexistent-zig"
-  let source = fp"{case_dir.display()}/wq_run.c"
+  let source = fp"{build_root.display()}/wq_run.c"
   source.write(RUN_SHIM_SOURCE)?
-  let shim = fp"{case_dir.display()}/bin/wq_run"
+  let shim = fp"{build_root.display()}/wq_run"
   let argv: List[Str] = [
     zig_path.display(),
     "cc",
@@ -761,8 +771,8 @@ proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str
     "--timeout",
     f"{timeout}",
     "--",
-    "./bin/wq_run",
-    f"./bin/{key}",
+    "./.wq-bin/wq_run",
+    f"./.wq-bin/{key}",
     "--test-threads=1",
   ]
   let command = process.command_argv(
@@ -794,6 +804,25 @@ proc run_guest_test(launcher: Path, runtime_root: Path, case_dir: Path, key: Str
   }
 }
 
+proc stage_test_binaries(tests: List[Artifact], shim: Path) -> Result[List[Path], Error] {
+  var staged: List[Path] = []
+  for artifact in tests {
+    let package_dir = fp"{artifact.package_dir}"
+    let bin_dir = fp"{package_dir.display()}/.wq-bin"
+    if !(bin_dir.exists() ?? false) {
+      bin_dir.mkdir(parents: true)?
+    }
+    let shim_dest = fp"{bin_dir.display()}/wq_run"
+    let _ = fs.copy_file(shim, shim_dest, overwrite: true)?
+    shim_dest.chmod(0o755)?
+    let dest = fp"{bin_dir.display()}/{artifact.key}"
+    let _ = fs.copy_file(fp"{artifact.path}", dest, overwrite: true)?
+    dest.chmod(0o755)?
+    staged += [dest]
+  }
+  Ok(staged)
+}
+
 proc write_result(results_dir: Path, doc: ResultDoc) -> Result[Unit, Error] {
   let json_path = fp"{results_dir.display()}/{doc.consumer}-result.json"
   json.write(json_path, doc, pretty: true)?
@@ -820,11 +849,6 @@ export proc qualify(
     build_root.remove()?
   }
   build_root.mkdir(parents: true)?
-  let case_dir = fp"{BASE_TMP}/case/{row.name}"
-  if case_dir.exists(follow_symlinks: false)? {
-    case_dir.remove()?
-  }
-  fp"{case_dir.display()}/bin".mkdir(parents: true)?
 
   let build_outcome = run_build(row, root, checkout, build_root, results_dir)?
   let build = build_outcome.build
@@ -840,7 +864,7 @@ export proc qualify(
     runtime_root: runtime_root.display(),
     mode: "auto (unprivileged runtime selects nonroot)",
     build_root: build_root.display(),
-    case_dir: case_dir.display(),
+    case_dir_rule: "package manifest directory per test executable (cargo test cwd)",
     guest_path_import: GUEST_HOST_ROOT + build_root.display(),
     runtime_provenance_sha256: provenance_sha,
   )
@@ -874,14 +898,14 @@ export proc qualify(
     return Ok(1)
   }
 
-  let _ = build_run_shim(case_dir)?
-  for artifact in tests {
-    let staged = fp"{case_dir.display()}/bin/{artifact.key}"
-    let _ = fs.copy_file(fp"{artifact.path}", staged, overwrite: true)?
-    staged.chmod(0o755)?
-  }
+  let shim = build_run_shim(build_root)?
+  let test_bins = stage_test_binaries(tests, shim)?
 
-  for artifact in tests {
+  for index in range(tests.len()) {
+    let artifact = tests[index]
+    let case_dir = fp"{artifact.package_dir}"
+    let staged_binary = test_bins[index]
+    let _ = staged_binary
     let outcome = run_guest_test(launcher, runtime_root, case_dir, artifact.key, timeout)?
     let stdout = outcome.stdout
     let stderr = outcome.stderr
@@ -910,6 +934,7 @@ export proc qualify(
     let show_failure = outcome.rc != 0 or outcome.timed_out
     guest_runs += [GuestRun(
       key: artifact.key,
+      cwd: artifact.package_dir,
       harness: harness,
       rc: outcome.rc,
       timed_out: outcome.timed_out,

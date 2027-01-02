@@ -37,12 +37,12 @@ proc require_int(label: Str, actual: Int, expected: Int) {
 }
 
 let rows = run_consumer_lib.load_consumers(p"qualification/workflow/consumers.tsv")?
-require_int("manifest row count", rows.len(), 4)
+require_int("manifest row count", rows.len(), 3)
 let names = [row.name for row in rows]
-require_true("manifest order", names.join(",") == "hi-lite,jaq,rustybench,srv")
+require_true("manifest order", names.join(",") == "hi-lite,jaq,srv")
 require_str("manifest repository", rows[0].repository, "laputa-systems/hi-lite")
 
-require_int("select all", run_consumer_lib.select_consumers(rows, "all")?.len(), 4)
+require_int("select all", run_consumer_lib.select_consumers(rows, "all")?.len(), 3)
 let subset = run_consumer_lib.select_consumers(rows, "srv, hi-lite")?
 require_true("select order", [row.name for row in subset].join(",") == "srv,hi-lite")
 let bad = run_consumer_lib.select_consumers(rows, "missing")
