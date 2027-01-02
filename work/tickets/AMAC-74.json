@@ -1,6 +1,10 @@
 {
   "campaign": "darwin-ci",
   "capabilities": [],
+  "completion": {
+    "revision": "f7bdaf1a7c255deb09e1e9bbe1cdfdc2337cface",
+    "verified": "Reusable surface in commit 51589cb0 and hosted validation in run 53278067386 (branch lane/workflow-qualify-reusable, head bc5af204): workflow-qualify.yml exposes workflow_call inputs consumer, repository, commit, cargo_test_args and timeout_minutes with output artifact; qualify_consumer checks out the action repository at job.workflow_sha and job.workflow_repository, sets up the pinned runtime through the local composite action and runs setup/bridge/qualify with CONSUMER_REPOSITORY/CONSUMER_COMMIT/CONSUMER_CARGO_TEST_ARGS synthesized and validated by run_consumer_lib.resolve_consumer while consumers.tsv stays the fallback. The hosted same-repo workflow_call for hi-lite at 18336abf64ce2212681bfb38fbba616f0424b446 concluded success (job 164994144847) with 151 passed / 0 failed / 1 ignored and uploaded workflow-qualify-hi-lite-53278067386 (artifact 18458520284); a dependent job asserted the artifact output name; the candidate-table jobs were skipped. campaign/preflight/workflow-qualification.md documents the interface, uses: example, adopted row inputs for AMAC-71/72/73 and the pinned-action-SHA rule. make preflight OK (54/54 negative controls); runner self-tests pass under both XSH runtimes."
+  },
   "depends_on": [],
   "done_when": [
     "workflow-qualify.yml exposes a workflow_call surface (or the qualification runner ships inside the pinned action release) taking repository, commit, cargo test arguments and a per-test result artifact path.",
@@ -15,12 +19,13 @@
     "id": "AMAC-74",
     "repo": "laputa-systems/action-macos-27-emulated"
   },
+  "resolution": "done",
   "scope": [
     ".github/workflows/workflow-qualify.yml",
     "qualification/workflow",
     "campaign/preflight"
   ],
-  "state": "open",
+  "state": "closed",
   "title": "Make the workflow qualification runner reusable for fleet consumers",
   "version": 2
 }
