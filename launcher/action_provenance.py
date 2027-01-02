@@ -10,8 +10,8 @@ import sys
 
 MACHO_NAME = "darling-macho.tar.xz"
 HOST_NAME = "darling-host-arm64.tar.xz"
-PINNED_COMMIT = "c6606824b4a9e3a71f634e32f1a4edae47c3e7c2"
-PINNED_RELEASE = "runtime-dev-c6606824"
+PINNED_COMMIT = "7b8ff61daba422647d6e53feaff635f7195435d8"
+PINNED_RELEASE = "runtime-dev-7b8ff61d"
 RUNTIME_SOURCE = "pinned-fork-release"
 
 
