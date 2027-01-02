@@ -38,3 +38,27 @@ jobs:
           path: ${{ runner.temp }}/host-probe.json
           if-no-files-found: error
           retention-days: 30
+
+  reusable-self-test:
+    name: Reusable workflow self-test
+    permissions:
+      contents: read
+    uses: ./.github/workflows/workflow-qualify.yml
+    with:
+      consumer: hi-lite
+      repository: laputa-systems/hi-lite
+      commit: 18336abf64ce2212681bfb38fbba616f0424b446
+      cargo_test_args: '--locked'
+
+  reusable-self-test-report:
+    name: Report reusable workflow artifact output
+    needs: reusable-self-test
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
+    steps:
+      - name: Check artifact output
+        env:
+          ARTIFACT: ${{ needs.reusable-self-test.outputs.artifact }}
+        run: |
+          printf 'artifact output: %s\n' "$ARTIFACT"
+          test "$ARTIFACT" = "workflow-qualify-hi-lite-$GITHUB_RUN_ID"
