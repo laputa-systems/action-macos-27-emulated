@@ -29,7 +29,7 @@ selection.
 | `laputa-systems/hi-lite` | `18336abf64ce2212681bfb38fbba616f0424b446` | `.github/workflows/ci.yml` job `test` (`make test` = `cargo test --locked`) | dependency-free syntax-highlighting library; fixture/golden tests |
 | `laputa-systems/jaq` | `f3b3d9500f038bd0956d53a0dc110553c3acfd91` | `.github/workflows/release.yml` job `build` (`cargo test --workspace --locked`) | jq-compatible JSON CLI workspace tests |
 | `laputa-systems/rustybench` | `84abc67f6d1acdf0298b6ab0d0e28c0f8a837613` | `.github/workflows/ci.yml` job `test` (`make test` = bench driver + `cargo test --locked`) | benchmark-runner CLI; unit tests plus collector acceptance harness |
-| `laputa-systems/srv` | `940a8d84a8c9f9edaacb8ff84bcb20be39a5616a` | `.github/workflows/release.yml` job `build` (`make release TARGET=aarch64-apple-darwin`; runs `cargo test --release --locked --quiet`) | static HTTP file-browser CLI; unit and loopback CLI tests |
+| `laputa-systems/srv` | `940a8d84a8c9f9edaacb8ff84bcb20be39a5616a` | `.github/workflows/release.yml` job `build` (`make test-ci TARGET=aarch64-apple-darwin` = `cargo test --quiet --release`) | static HTTP file-browser CLI; unit and loopback CLI tests |
 
 Rejected candidates (read at local checkouts before selection):
 
@@ -78,29 +78,67 @@ repository, which installs the pinned runtime release and exposes `macos27 run`:
    filesystem probe run 52102266519 recorded that path being cleared before every guest start.)
 4. Every test executable runs from the case directory as
    `macos27 run --timeout 900 --env WQ_CWD=/Volumes/SystemRoot/tmp/wq/<consumer>/src/<package> -- ./bin/wq_run ./bin/<key> --test-threads=1`
-   (one shared prefix per consumer); libtest output is parsed per test ID and custom harnesses are
-   recorded by exit status. Doctests are excluded from the guest run (rustdoc is not run in the
-   guest) and are noted in the native comparison.
-5. Per-consumer result JSON, raw logs, build JSON and digests are uploaded as
+   (one shared prefix per consumer); libtest output is parsed per test ID (`<key>::<test>`) and
+   custom harnesses (`harness = false`, output with no libtest rows or summaries) are recorded in
+   `custom_harnesses` by exit status: a nonzero exit or timeout adds `<key>::custom-harness` to
+   `failed_ids` and fails the result. None of the qualified consumers has a custom-harness test
+   target (`hi-lite`'s only `harness = false` is a `[[bench]]`; `jaq` and `srv` have none;
+   `rustybench`'s collector harness belongs to the excluded consumer).
+5. When the consumer row sets `doctests` (`CONSUMER_DOCTESTS` or the workflow_call `doctests`
+   input), `qualify` also runs
+   `cargo test <cargo_test_args> --doc --target aarch64-apple-darwin --no-fail-fast --config "env.SDKROOT.value=''" --config "env.SDKROOT.relative=false"`
+   with `CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=/tmp/wq/case/<consumer>/bin/wq_target_runner`,
+   the pinned cross-toolchain environment (`RUSTC`, `RUSTDOC`, `RUSTFLAGS=-C debuginfo=0`,
+   `MACOSX_DEPLOYMENT_TARGET=27.0`, `CARGO_TARGET_DIR=/tmp/wq/<consumer>/target`, the zigcc
+   linker), and a 2700 s timeout; stdout/stderr are saved as `logs/doctests.stdout` and
+   `logs/doctests.stderr`. The pinned nightly (`cargo 1.102.0-nightly`) always enables doctest
+   cross-compiling: rustdoc compiles each doctest as its own Mach-O ARM64 executable in a
+   temporary directory and invokes the configured target runner with the crate's package directory
+   as the working directory. The runner script stages the executable into the case directory
+   (`bin/wq_doctest.<pid>`; `macos27 run` rejects guest arguments outside the case directory),
+   maps the host package directory to the guest as `WQ_CWD=/Volumes/SystemRoot$(pwd -P)`, and
+   execs `macos27 run --runtime-root ... --mode auto --timeout <timeout> --env WQ_CWD=... -- ./bin/wq_run ./bin/wq_doctest.<pid> "$@"`
+   under the same pruned guest environment as step 4. Doctest output is ordinary libtest output
+   (`test <path> - (line N) ... ok` with one `test result:` summary per crate); tests are stored
+   in `tests` with the prefix `doctests::` and counted in `counts`, summaries are recorded in the
+   `guest_runs` entry keyed `doctests`, and the `cargo test --doc` argv is recorded in that
+   entry's `argv`. A nonzero `cargo test --doc` exit or timeout fails the result. Set `doctests`
+   only for consumers that have library doctests: `cargo test --doc` on a binary-only package
+   (`srv`) exits 101 with `error: no library targets found`, while a library with no doctests
+   produces a clean `0 passed` summary.
+6. Failure propagation: a build exit code other than 0 (or zero test executables produced), any
+   libtest guest run with a nonzero exit/timeout or with **any** summary whose result is not `ok`
+   or whose `failed` count is nonzero, any custom harness with a nonzero exit/timeout, and any
+   test recorded in `failed_ids` (including `doctests::` and `<key>::custom-harness` IDs) make
+   the result `fail`; `qualify` returns 1, `run_consumer.xsh qualify` exits 1, the workflow step
+   `Run consumer tests under the emulated runtime` fails, and the `qualify`/`qualify_consumer`
+   job concludes failure while `Upload qualification result` still uploads the result artifact
+   (`if: always()`).
+7. Per-consumer result JSON, raw logs (`build.jsonl`, `build.stderr`, `<key>.stdout/.stderr`,
+   `doctests.stdout/.stderr`), build JSON and digests are uploaded as
    `workflow-qualify-<consumer>-<run_id>`.
 
-Local validation without GitHub: `xsht check` and `xsht lint --fix --only exact` on the XSH files;
-`qualification/workflow/test_run_consumer.xsh` self-tests under both the local XSH and the
-repository-pinned runtime (`sh tools/xsh-run aarch64-apple-darwin tools/xsh-runtime.lock ...`).
+Local validation without GitHub: `xsht check qualification/workflow/*.xsh`,
+`xsht lint --only exact qualification/workflow/*.xsh`, `xsh qualification/workflow/test_run_consumer.xsh`,
+the repository-pinned runtime
+(`sh tools/xsh-run aarch64-apple-darwin tools/xsh-runtime.lock qualification/workflow/test_run_consumer.xsh`)
+and the pinned musl runtime on the Linux runner
+(`sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/test_run_consumer.xsh`).
 The unit tests are run in the workflow's `Select consumers` job.
 
-Native comparison: the four suites were run natively on this Apple Silicon macOS 27.3.1 (26C91)
-host at the same pinned commits with each repository's pinned nightly-2026-11-09 toolchain
-(`cargo test --locked` / `cargo test --workspace --locked`, synthetic `rust-lld` settings
-overridden by `CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=cc RUSTFLAGS="-C debuginfo=0"`). Consumer CI
-logs were not fetched.
+Native comparison: the suites were run natively on this Apple Silicon macOS 27.3.1 (26C91) host at
+the same pinned commits with each repository's pinned nightly-2026-11-09 toolchain (`cargo test
+--locked` / `cargo test --workspace --locked` / `cargo test --release --locked`; synthetic
+`rust-lld` settings overridden by `CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=cc RUSTFLAGS="-C
+debuginfo=0"`). Consumer CI logs were not fetched; the native commands and profiles below come from
+the consumers' workflows and Makefiles at the pinned commits.
 
-| consumer | native macOS libtest/unit result | native custom harness | native doctests (not run in guest) |
+| consumer | native macOS libtest/unit result | native custom harness | native doctests |
 |---|---|---|---|
 | `hi-lite` | 151 passed, 0 failed, 1 ignored (118 lib, 24 api, 8 diff, 1 golden, 1 ignored xsh_lang registry test) | none | 0 |
-| `jaq` | 386 passed, 0 failed, 0 ignored across workspace test executables | none | 2 passed |
+| `jaq` | 386 passed, 0 failed, 0 ignored across workspace test executables | none | 2 passed (`jaq-core/src/lib.rs` example and `jaq-core/src/load/mod.rs` `load::parse` example) |
 | `rustybench` | 138 passed, 0 failed, 5 ignored (103 lib + 35 bin) | `collector`: passed | 84 passed |
-| `srv` | 92 passed, 0 failed, 0 ignored (82 bin unit, 9 cli, 1 help) | none | 0 |
+| `srv` | 92 passed, 0 failed, 0 ignored (82 bin unit, 9 cli, 1 help; release profile) | none | 0 (bin-only crate) |
 
 ### Exact commands
 
@@ -119,8 +157,8 @@ cargo test <cargo_test_args> --no-run --target aarch64-apple-darwin --message-fo
   --config "env.SDKROOT.value=''" --config "env.SDKROOT.relative=false"
 ```
 
-(`cargo_test_args` is `--locked` for hi-lite and srv and `--workspace --locked` for jaq; the
-rustybench attempt used `--locked`.) Every test executable then runs as:
+(`cargo_test_args` is `--locked` for hi-lite, `--workspace --locked` for jaq and `--release --locked`
+for srv; the rustybench attempt used `--locked`.) Every test executable then runs as:
 
 ```sh
 macos27 run --runtime-root /opt/darling --mode auto --timeout 900 \
@@ -129,7 +167,29 @@ macos27 run --runtime-root /opt/darling --mode auto --timeout 900 \
 ```
 
 from `/tmp/wq/case/<consumer>`; the shim sets the test working directory to the package manifest
-directory, matching `cargo test`.
+directory, matching `cargo test`. Consumers with `doctests: true` also run:
+
+```sh
+RUSTDOC=<pinned-toolchain>/bin/rustdoc \
+CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=/tmp/wq/case/<consumer>/bin/wq_target_runner \
+RUSTC=<pinned-toolchain>/bin/rustc \
+RUSTFLAGS="-C debuginfo=0" MACOSX_DEPLOYMENT_TARGET=27.0 \
+CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER=toolchain/zigcc \
+CC_aarch64_apple_darwin=toolchain/zigcc AR_aarch64_apple_darwin=/usr/bin/ar \
+CARGO_TARGET_DIR=/tmp/wq/<consumer>/target CARGO_INCREMENTAL=0 \
+cargo test <cargo_test_args> --doc --target aarch64-apple-darwin --no-fail-fast \
+  --config "env.SDKROOT.value=''" --config "env.SDKROOT.relative=false"
+```
+
+and each doctest executable is launched through the generated target runner script as:
+
+```sh
+cd /tmp/wq/case/<consumer>
+env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  HOME=/tmp/wq/case/<consumer>/.home TMPDIR=/tmp/wq/case/<consumer>/.tmp LANG=C.UTF-8 \
+  <launcher> run --runtime-root <runtime_root> --mode auto --timeout 900 \
+  --env WQ_CWD=/Volumes/SystemRoot<package-dir> -- ./bin/wq_run ./bin/wq_doctest.<pid> "$@"
+```
 
 The workflow itself is dispatched with
 `gh workflow run workflow-qualify.yml -R laputa-systems/action-macos-27-emulated --ref <sha> -f consumers=all`,
@@ -137,6 +197,37 @@ or by any pull request touching `.github/workflows/workflow-qualify.yml` or `qua
 Local checks without GitHub:
 `xsht check qualification/workflow/*.xsh`, `xsh qualification/workflow/test_run_consumer.xsh`,
 and `sh tools/xsh-run aarch64-apple-darwin tools/xsh-runtime.lock qualification/workflow/test_run_consumer.xsh`.
+
+## Exact consumer test contract
+
+The reusable workflow reproduces each consumer's native macOS test contract: the same test
+selection, cargo profile, doctests, custom-harness handling and failure propagation. Native
+commands were read from the consumers' workflows and Makefiles at the pinned commits (the srv
+native command is `make test-ci TARGET=aarch64-apple-darwin` = `cargo test --quiet --release`,
+release profile; jaq's is `cargo test --workspace --locked` in `release.yml` job `build`, dev
+profile, 2 doctests in `jaq-core`).
+
+| consumer | pin | native command | profile | native doctests | native custom harness | emulated inputs | hosted exact-contract evidence |
+|---|---|---|---|---|---|---|---|
+| `hi-lite` | `18336abf64ce` | `.github/workflows/ci.yml` job `test`: `make test` = `cargo test --locked` | dev | 0 | none (`harness = false` is a `[[bench]]`, not a test target) | `cargo_test_args: '--locked'`, `doctests: false` | self-test run `53283397334` (artifact `workflow-qualify-hi-lite-53283397334`): 151 / 0 / 1 (152 total) == native |
+| `jaq` | `f3b3d9500f03` | `.github/workflows/release.yml` job `build`: `cargo test --workspace --locked` | dev | 2 (`jaq-core/src/lib.rs` example, `jaq-core/src/load/mod.rs` `load::parse` example) | none | `cargo_test_args: '--workspace --locked'`, `doctests: true` | self-test run `53283397334` (artifact `workflow-qualify-jaq-53283397334`): **388 passed / 0 failed / 0 ignored** = 386 libtest + 2 doctests == native 386 + 2 |
+| `srv` | `940a8d84a8c9` | `.github/workflows/release.yml` job `build`: `make test-ci TARGET=aarch64-apple-darwin` = `cargo test --quiet --release` | release | 0 (bin-only crate; `cargo test --doc` would fail `no library targets found`) | none | `cargo_test_args: '--release --locked'`, `doctests: false` | self-test run `53283397334` (artifact `workflow-qualify-srv-53283397334`): 92 passed / 0 failed / 0 ignored == native |
+| `rustybench` | `84abc67f6d1a` | `.github/workflows/ci.yml` job `test` (`make test` = bench driver + `cargo test --locked`) | dev | 84 | `collector` | not run (excluded: collector aborts on guest TLS alignment; AMAC-76 does not re-qualify it) | n/a |
+
+Failure propagation is proved at two levels: the runner unit tests cover failed libtest rows,
+failed summaries across multiple summaries per run, custom-harness nonzero exit/timeout, and
+doctest failure IDs; hosted negative run `53283397334` (job `Qualify jaq-negative` 165011084192)
+calls the reusable workflow at branch commit `63b269a0` with
+`cargo_test_args: '--workspace --locked -p no-such-package'` and its `Qualify jaq-negative` job
+concludes **failure** with `result=fail`, `error=cross-build failed`, build rc 101 and the
+artifact `workflow-qualify-jaq-negative-53283397334` still uploaded. The candidate-table jobs in
+this repository (`Qualify hi-lite`, `Qualify jaq`, `Qualify srv`) now run these exact contract
+rows from `qualification/workflow/consumers.tsv` (`srv` release profile, `jaq` doctests), so a
+pull request touching the workflow exercises the exact contract too. Hosted result JSONs for run
+53283397334 are committed under `campaign/preflight/workflow-qualification-runs/53283397334/`
+(`hi-lite.json`, `jaq.json`, `srv.json`, `jaq-negative.json`); the result schema stays
+`action-macos-27.workflow-qualification.v1` with additive top-level `doctests` and per-`guest_runs`
+`argv` fields.
 
 ## Qualification results
 
@@ -164,7 +255,7 @@ cross-built its test executables and ran each through `macos27 run` via the `wq_
 |---|---|---|---|---|---|---|---|---|
 | `laputa-systems/hi-lite` | `18336abf64ce` | **pass** | 151 / 0 / 1 (152 total; 118 lib, 24 api, 8 diff, 1 golden, 1 ignored xsh_lang) | none | 12109 | 30162 | identical: 151 / 0 / 1 | `workflow-qualify-hi-lite-53235504528` |
 | `laputa-systems/srv` | `940a8d84a8c9` | **pass** | 92 / 0 / 0 (82 bin unit, 9 cli, 1 help) | none | 17461 | 22084 | identical: 92 / 0 / 0 | `workflow-qualify-srv-53236176550` |
-| `laputa-systems/jaq` | `f3b3d9500f03` | **pass** | 386 / 0 / 0 (workspace across 20 test executables) | none | 19242 | 118419 | identical: 386 / 0 / 0 (2 doctests pass natively, not run in guest) | `workflow-qualify-jaq-53236176550` |
+| `laputa-systems/jaq` | `f3b3d9500f03` | **pass** | 386 / 0 / 0 (workspace across 20 test executables) | none | 19242 | 118419 | 386 libtest matched native; that run predates guest doctests (see the exact-contract runs below) | `workflow-qualify-jaq-53236176550` |
 | `laputa-systems/rustybench` | `84abc67f6d1a` | **fail (not qualified)** | 138 / 0 / 5 (143 total) | `rustybench-collector`: rc 101 (aborted) | 19566 | 28283 | libtest identical: 138 / 0 / 5; native collector passed | `workflow-qualify-rustybench-53235504528` |
 
 ### Fixed failure: `jaq` golden tests needed the package working directory
@@ -222,7 +313,8 @@ recipe is:
 | `consumer` | string | yes | | artifact label: builds `results/<consumer>` and `workflow-qualify-<consumer>-<run_id>` |
 | `repository` | string | yes | | consumer repository `OWNER/NAME` |
 | `commit` | string | yes | | consumer commit (40-hex SHA or ref) to check out; consumer lanes pass `${{ github.sha }}` |
-| `cargo_test_args` | string | no | `--locked` | arguments passed to `cargo test` (hi-lite and srv `--locked`, jaq `--workspace --locked`) |
+| `cargo_test_args` | string | no | `--locked` | arguments passed to `cargo test` for test executables and doctests (hi-lite `--locked`, jaq `--workspace --locked`, srv `--release --locked`) |
+| `doctests` | boolean | no | `false` | run the consumer's library doctests in the guest; `true` only for consumers with library doctests (jaq) |
 | `timeout_minutes` | number | no | `60` | `timeout-minutes` of the `qualify_consumer` job |
 
 | output | meaning |
@@ -241,7 +333,8 @@ jobs:
       consumer: hi-lite
       repository: laputa-systems/hi-lite
       commit: ${{ github.sha }}
-      cargo_test_args: '--locked'   # jaq: '--workspace --locked'; srv: '--locked'
+      cargo_test_args: '--locked'   # jaq: '--workspace --locked', doctests: true; srv: '--release --locked'
+      doctests: false
 ```
 
 The caller job needs `contents: read`: its default token permissions work unless the consumer
@@ -265,16 +358,18 @@ How the called job works:
   workflow so a called workflow never joins the caller's concurrency group.
 - The composite action runs as a local `uses: ./` step after the action checkout, then
   `run_consumer.xsh setup`, `bridge` and `qualify` run from the checked-out action repository.
-  `qualify` receives `CONSUMER_REPOSITORY`, `CONSUMER_COMMIT` and `CONSUMER_CARGO_TEST_ARGS`
-  from the inputs; `run_consumer_lib.resolve_consumer` synthesizes the consumer row from them
-  and overrides any `consumers.tsv` entry with the same name, so `hi-lite`, `jaq` and `srv` test
-  the caller's `commit` and arguments instead of the stale pin in this repository's table.
-  Optional `CONSUMER_NATIVE_WORKFLOW` and `CONSUMER_NATIVE_JOB` fill the native reference;
-  `native_command` is recorded as `cargo test <cargo_test_args>` and `default_branch` stays
-  empty. A partial override (any input set without all of repository, commit and cargo test
-  args), an invalid repository shape, control characters in the arguments or an unsafe consumer
-  label fails closed before any build or guest run. With no overrides set, `qualify` uses
-  `consumers.tsv` unchanged.
+  `qualify` receives `CONSUMER_REPOSITORY`, `CONSUMER_COMMIT`, `CONSUMER_CARGO_TEST_ARGS` and
+  `CONSUMER_DOCTESTS` from the inputs; `run_consumer_lib.resolve_consumer` synthesizes the
+  consumer row from them and overrides any `consumers.tsv` entry with the same name, so
+  `hi-lite`, `jaq` and `srv` test the caller's `commit`, arguments and doctest setting instead
+  of the stale pin in this repository's table. Optional `CONSUMER_NATIVE_WORKFLOW` and
+  `CONSUMER_NATIVE_JOB` fill the native reference; `native_command` is recorded as
+  `cargo test <cargo_test_args>` and `default_branch` stays empty. `doctests` is parsed strictly
+  (`true`/`false`, `1`/`0`, `yes`/`no`; empty defaults to false) and the `consumers.tsv`
+  `doctests` column accepts the same tokens. A partial override (any input set without all of
+  repository, commit and cargo test args), an invalid repository shape, an invalid `doctests`
+  value, control characters in the arguments or an unsafe consumer label fails closed before any
+  build or guest run. With no overrides set, `qualify` uses `consumers.tsv` unchanged.
 - The per-test result artifact is uploaded from `results/<consumer>` as
   `workflow-qualify-<consumer>-<run_id>` (retention 30 days) and returned as the workflow_call
   output `artifact` (`jobs.qualify_consumer.outputs.artifact`); the artifact-name output and
@@ -307,26 +402,72 @@ removed before merge (final `f0-host-probe.yml` matches `main`). The existing ca
 is exercised by the `Workflow qualification` pull-request run on this PR (`Select consumers` +
 `Qualify hi-lite/jaq/srv`) and by the runner self-tests under both XSH runtimes.
 Until merge, a consumer test can pin the branch ref
-`laputa-systems/action-macos-27-emulated/.github/workflows/workflow-qualify.yml@lane/workflow-qualify-reusable`.
+`laputa-systems/action-macos-27-emulated/.github/workflows/workflow-qualify.yml@lane/exact-contract`;
+after merge pin the merge commit SHA.
+
+### Exact-contract reusable validation (2027-01-02, AMAC-76)
+
+Hosted run **53283397334** (workflow_dispatch of temporary caller jobs appended to
+`.github/workflows/f0-host-probe.yml` on branch commit `63b269a0`; `workflow_dispatch` cannot
+start a workflow file absent from the default branch, and the temporary caller was removed
+before the final head so `f0-host-probe.yml` matches `main`; the run's `workflow-qualify.yml` and
+runner files are identical to the final head except for an added self-test) called
+`./.github/workflows/workflow-qualify.yml` through `workflow_call` for the exact contract:
+
+| caller job | called job | job ID | conclusion | artifact | result |
+|---|---|---|---|---|---|
+| `Exact contract hi-lite` | `Qualify hi-lite` | 165011084114 | success | `workflow-qualify-hi-lite-53283397334` | pass, 151 / 0 / 1 (152 total) == native; `doctests: false`, `--locked` |
+| `Exact contract jaq` | `Qualify jaq` | 165011084165 | success | `workflow-qualify-jaq-53283397334` | pass, **388 / 0 / 0** = 386 libtest + 2 doctests == native; `doctests: true`, `--workspace --locked` |
+| `Exact contract srv` | `Qualify srv` | 165011084067 | success | `workflow-qualify-srv-53283397334` | pass, **92 / 0 / 0** with `--release --locked` == native; `doctests: false` |
+| `Exact contract negative build failure` | `Qualify jaq-negative` | 165011084192 | **failure** (expected) | `workflow-qualify-jaq-negative-53283397334` | result=fail, error=`cross-build failed`, build rc 101, counts 0 / 0 / 0 |
+
+The jaq artifact's `guest_runs` entry keyed `doctests` records `harness=libtest`, rc 0, six
+`test result: ok` summaries (one per workspace library crate; `jaq_core` 2 passed), tests
+`doctests::jaq-core/src/lib.rs - (line 9)` and
+`doctests::jaq-core/src/load/mod.rs - load::parse (line 417)`, and the `cargo test --doc` argv;
+the doctest guest runs are in `logs/doctests.stdout`/`logs/doctests.stderr`. The srv artifact's
+build argv is `cargo test --release --locked --no-run --target aarch64-apple-darwin ...` and its
+test binaries are under `target/aarch64-apple-darwin/release`. The negative artifact's
+`build.stderr` ends with the missing-package error for `no-such-package` in
+`/tmp/wq/jaq-negative/src`. Called workflow candidate-table jobs (`Select consumers`,
+`Qualify ${{ matrix.consumer.name }}`) were skipped in the four called workflows, as required.
+The result JSONs are committed under `campaign/preflight/workflow-qualification-runs/53283397334/`.
 
 Consumer adoption tickets AMAC-71/72/73 call the surface with their row:
 
-| consumer | `repository` | `cargo_test_args` |
-|---|---|---|
-| `hi-lite` (AMAC-71) | `laputa-systems/hi-lite` | `--locked` |
-| `jaq` (AMAC-72) | `laputa-systems/jaq` | `--workspace --locked` |
-| `srv` (AMAC-73) | `laputa-systems/srv` | `--locked` |
+| consumer | `repository` | `cargo_test_args` | `doctests` |
+|---|---|---|---|
+| `hi-lite` (AMAC-71) | `laputa-systems/hi-lite` | `--locked` | `false` |
+| `jaq` (AMAC-72) | `laputa-systems/jaq` | `--workspace --locked` | `true` |
+| `srv` (AMAC-73) | `laputa-systems/srv` | `--release --locked` | `false` |
 
-Each passes `commit: ${{ github.sha }}` and pins the action `uses:` SHA to the AMAC-74 merge
-commit (or a later qualified commit).
+Each passes `commit: ${{ github.sha }}` and pins the action `uses:` SHA to the AMAC-74/AMAC-76
+merge commit (or a later qualified commit).
 
 | consumer | ticket | what the workflow changes | native leg replaced or kept |
 |---|---|---|---|
-| `hi-lite` | AMAC-71 | `ci.yml` matrix drops `xcode-27` and runs the emulated job on `ubuntu-26.04-arm` | Replaces the native macOS test leg; no release workflow exists |
-| `jaq` | AMAC-72 | `release.yml` macOS test step moves to an emulated `ubuntu-26.04-arm` job; the release artifact build stays native pending separate release qualification | Replaces native test execution; keeps native macOS release build for now |
-| `srv` | AMAC-73 | `release.yml` separates tests from the macOS release build; `cargo test --locked` runs on `ubuntu-26.04-arm` under the emulated runtime | Replaces native test execution; keeps the native aarch64-apple-darwin release build until separately qualified |
-| reusable workflow | AMAC-74 | `workflow-qualify.yml` exposes `workflow_call` (`consumer`, `repository`, `commit`, `cargo_test_args`, `timeout_minutes`; output `artifact`) and `run_consumer.xsh qualify` synthesizes the input consumer row | Shared adoption path; no consumer is blocked on another |
+| `hi-lite` | AMAC-71 | `ci.yml` adds the emulated `ubuntu-26.04-arm` job; the native macOS test leg stays in shadow on the same SHA until the removal condition holds | Keeps native macOS test leg in shadow (no release workflow exists) |
+| `jaq` | AMAC-72 | `release.yml` adds an emulated `ubuntu-26.04-arm` job running `cargo test --workspace --locked` with `doctests: true`; the release artifact build stays native pending separate release qualification | Native macOS test leg stays in shadow on the same SHA; keeps native macOS release build for now |
+| `srv` | AMAC-73 | `release.yml` separates tests from the macOS release build; `cargo test --release --locked` (matching `make test-ci TARGET=aarch64-apple-darwin`) runs on `ubuntu-26.04-arm` under the emulated runtime | Native macOS test leg stays in shadow on the same SHA; keeps the native aarch64-apple-darwin release build until separately qualified |
+| reusable workflow | AMAC-74/AMAC-76 | `workflow-qualify.yml` exposes `workflow_call` (`consumer`, `repository`, `commit`, `cargo_test_args`, `doctests`, `timeout_minutes`; output `artifact`) and `run_consumer.xsh qualify` synthesizes the input consumer row | Shared adoption path; no consumer is blocked on another |
 
 `rustybench` has no adoption ticket until its collector TLS alignment failure is resolved by the
 runtime. Placeholder `AMAC-69` (per-consumer adoption placeholder) is closed once these tickets
 exist; completion receipt is recorded on the ticket.
+
+## Shadow runs and removal condition
+
+Adopters keep the native macOS test leg running on the same SHA (the emulated caller job passes
+`commit: ${{ github.sha }}`) alongside the emulated `ubuntu-26.04-arm` qualification job, so the
+two results remain comparable per commit. Removing the native macOS test leg requires all of
+(ROADMAP F7):
+
+- at least 20 comparable successful shadow runs per workload on the same SHA (emulated and native
+  both pass with identical test selection and counts),
+- an intentional failure-path proof (a negative run or an injected failing test shows the
+  emulated qualification job fails and records the failed IDs), and
+- owner approval before switching required contexts.
+
+Until all three hold, the native macOS test job stays in the consumer workflow in shadow; never
+fall back to automatic green. The adoption PRs (AMAC-71/72/73) keep the native leg in shadow
+accordingly.
