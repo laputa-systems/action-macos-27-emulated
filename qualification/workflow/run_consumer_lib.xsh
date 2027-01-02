@@ -724,6 +724,59 @@ proc create_prefix(runtime_root: Path, case_dir: Path) -> Result[Path, Error] {
   Ok(prefix)
 }
 
+proc warmup_prefix(launcher: Path, runtime_root: Path, case_dir: Path) -> Result[Unit, Error] {
+  # The first guest execution copies the 1.8 GiB Darling image into the fresh
+  # prefix, replacing the prefix tree; run one trivial guest before staging the
+  # source tree and executables under <prefix>/private/tmp.
+  let zig = which("zig")?
+  if zig == null {
+    fail "zig not found in PATH for the prefix warm-up probe"
+  }
+  let zig_path = zig ?? p"/nonexistent-zig"
+  let source = fp"{case_dir.display()}/warmup.c"
+  source.write("#include <stdio.h>\nint main(void) { puts(\"wq_warmup\"); return 0; }\n")?
+  let probe = fp"{case_dir.display()}/bin/wq_warmup"
+  let build_argv: List[Str] = [
+    zig_path.display(),
+    "cc",
+    "-target",
+    "aarch64-macos.27.0",
+    "-O0",
+    "-o",
+    probe.display(),
+    source.display(),
+  ]
+  let build_cmd = process.command_argv(zig_path.display(), build_argv, cwd: case_dir, timeout: time.seconds(180))
+  let build_result = process.capture(build_cmd, max_output: 4194304)?
+  let build_rc = build_result.status.exit_code() ?? 1
+  if build_rc != 0 {
+    fail f"warm-up probe build failed rc={build_rc}: {(build_result.stderr.decode_lossy()).trim()}"
+  }
+  probe.chmod(0o755)?
+  let run_argv: List[Str] = [
+    launcher.display(),
+    "run",
+    "--runtime-root",
+    runtime_root.display(),
+    "--mode",
+    "auto",
+    "--timeout",
+    "180",
+    "--",
+    "./bin/wq_warmup",
+  ]
+  let run_cmd = process.command_argv(
+    launcher.display(), run_argv, cwd: case_dir, env: pruned_env(case_dir), env_clear: true,
+    timeout: time.seconds(360),
+  )
+  let run_result = process.capture(run_cmd, max_output: 4194304)?
+  let run_rc = run_result.status.exit_code() ?? 1
+  if run_rc != 0 {
+    fail f"prefix warm-up run failed rc={run_rc}: {(run_result.stderr.decode_lossy()).trim()}"
+  }
+  Ok(())
+}
+
 proc stage_guest_tree(build_root: Path, prefix: Path, consumer: Str) -> Result[Path, Error] {
   let dest_root = fp"{prefix.display()}/private/tmp/wq/{consumer}"
   if dest_root.exists(follow_symlinks: false)? {
@@ -869,6 +922,7 @@ export proc qualify(
   }
 
   let prefix = create_prefix(runtime_root, case_dir)?
+  warmup_prefix(launcher, runtime_root, case_dir)?
   let dest_root = stage_guest_tree(build_root, prefix, row.name)?
   for artifact in bins {
     let _ = stage_artifact(dest_root, artifact)?
