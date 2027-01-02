@@ -316,7 +316,18 @@ depend on a loop whose sampling call costs O(processes) RPCs (e.g. derive
 it from the marker file's mtime, or check the due injections before the
 sampling `progress()`, or count only processes whose path matches without
 per-PID `proc_pidinfo`). That belongs upstream with XSH-782 in the corpus
-revision; it is not a runtime defect.
+revision; it is not a runtime defect. The XSH captain filed it as
+**XSH-790 (P3)**, PR
+[#1964](https://github.com/laputa-systems/xsh/pull/1964) (docs-only ticket
+`work/tickets/XSH-790.json`, `d5c5220`): *signal_storm gated injection
+starts after the loop observes `registered`, so a slow progress() sample
+sends the signal after the script already finished* — it records this
+finding (`tests/runtime/signal_storm.rs:501` sets `injection_origin` on
+first observation of `registered.exists()`; `progress()` at 377 calls
+`live_tagged_processes`), recommends the mtime origin / check-before-sample
+/ cheaper enumeration fixes, and has done_when "a slow progress() sample
+can't delay the first gated injection, and seed 15 passes 10/10 under
+load"; no lane yet.
 
 ### 5.4 One new non-storm observation
 
@@ -411,17 +422,19 @@ The before runs were F4-52's: baseline
   tests (`scope_outcome` INT/TERM, `handled_signal`) 3/20 → 0/20, clean
   full-binary attempts 11/20 → 16/20 (24.04 5→8, 26.04 6→8); siblings
   `lib_integration_storm` and `lib_live_handles` 10/10 both runners.
-- **Residual (frozen xsh test harness, upstream)**: the four remaining
-  seed-15 failures per 20 attempts are the gated injection being sent at
-  or after the script's natural completion because
+- **Residual (frozen xsh test harness, upstream, XSH-790)**: the four
+  remaining seed-15 failures per 20 attempts are the gated injection being
+  sent at or after the script's natural completion because
   `execute_with_signal_gate`'s polling loop stalls ~0.85–1.0 s in its
   per-100 ms `progress()` call (`live_tagged_processes` →
   `proc_listallpids` + 2 `proc_pidinfo` RPCs per live process on Darling).
-  Together with XSH-782 (`wait_children` reorder, already upstream in
-  `release-07c42cdad…`) this belongs to the corpus revision: a pin that
-  contains XSH-782 and a harness whose gate does not wait on an O(processes)
-  RPC sampling call (or checks the due injections before sampling) closes
-  seed 15; no Darling change can affect a signal sent after the outcome.
+  Filed upstream as XSH-790 (PR [#1964](https://github.com/laputa-systems/xsh/pull/1964),
+  docs-only). Together with XSH-782 (`wait_children` reorder, already
+  upstream in `release-07c42cdad…`) this belongs to the corpus revision: a
+  pin that contains XSH-782 and a harness whose gate does not wait on an
+  O(processes) RPC sampling call (or checks the due injections before
+  sampling) closes seed 15; no Darling change can affect a signal sent
+  after the outcome.
 - **Observation**: one `pipeline_job_reports_exit_while_another_stage_stays_stopped`
   failure (1/10, 24.04, same loaded attempt as a storm failure), the known
   stop/continue family, not attributed to this change.
