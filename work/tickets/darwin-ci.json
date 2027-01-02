@@ -306,6 +306,10 @@
     {
       "id": "AMAC-75",
       "repo": "laputa-systems/action-macos-27-emulated"
+    },
+    {
+      "id": "AMAC-76",
+      "repo": "laputa-systems/action-macos-27-emulated"
     }
   ],
   "scope": [
