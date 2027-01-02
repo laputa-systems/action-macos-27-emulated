@@ -1,6 +1,10 @@
 {
   "campaign": "darwin-ci",
   "capabilities": [],
+  "completion": {
+    "revision": "7b8ff61daba422647d6e53feaff635f7195435d8",
+    "verified": "Hypervisor.framework stub delivered: PR #135 (main be0488dc) added toolchain/darwin-stubs/System/Library/Frameworks/Hypervisor.framework/Hypervisor.tbd and the F4-66 record campaign/preflight/F4-66-hypervisor-framework-stub.md; fork laputa-systems/darling fix/f4-66-hypervisor-framework 3ce44e5ae8cd1fa37ec060e46fa4d987df779ce1 (fail-closed guest framework, 21 hv_* returning HV_UNSUPPORTED 0xfae9400f) is in the tenth development runtime runtime-dev-7b8ff61d (PR #136, main 0d702f51; clean build 53260796974, macho 0957090e\u2026 171,457,584 B); container-verified c7b60060 release fixture rc 0 with workload stdout sha256 6a39b667\u2026; hosted probe matrix 53248256944 F4 gate 100/100 on both runners."
+  },
   "depends_on": [],
   "done_when": [
     "The Darling fork branch fix/f4-66-hypervisor-framework installs /System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor with install name /System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor, exporting the 21 hv_* entry points that XSH darwin.hv links, each returning HV_UNSUPPORTED (0xfae9400f).",
@@ -15,13 +19,14 @@
     "id": "AMAC-75",
     "repo": "laputa-systems/action-macos-27-emulated"
   },
+  "resolution": "done",
   "scope": [
     "toolchain/darwin-stubs",
     "toolchain/README.md",
     "campaign/preflight/F4-66-hypervisor-framework-stub.md",
     "campaign/preflight/F4-state.md"
   ],
-  "state": "open",
+  "state": "closed",
   "title": "Darling guest Hypervisor.framework stub for the c7b60060 XSH pin",
   "version": 2
 }
