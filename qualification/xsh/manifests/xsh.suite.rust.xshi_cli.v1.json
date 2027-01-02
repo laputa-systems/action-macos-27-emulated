@@ -11,12 +11,12 @@
   "schema": "action-macos-27.xsh-suite-manifest.v1",
   "source": {
     "archive": "campaign/cases/fixtures/buildxsh/xsh-src.tar.gz",
-    "archive_sha256": "8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a",
-    "commit": "df05e890cc1d518343944e3108c311a11b852ac7",
+    "archive_sha256": "43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca",
+    "commit": "c7b6006068c183d49c1b57be0e878270c2543d17",
     "repo": "laputa-systems/xsh"
   },
   "target": "aarch64-apple-darwin",
-  "test_id_count": 16,
+  "test_id_count": 17,
   "test_ids": [
     "xshi_cli::a_script_linked_under_a_name_of_the_shell_still_runs",
     "xshi_cli::command_mode_exit_builtin_sets_process_status",
@@ -29,13 +29,14 @@
     "xshi_cli::terminal_storm::an_inherited_ignored_hangup_stays_ignored_in_raw_mode",
     "xshi_cli::terminal_storm::terminal_storm_oracle_rejects_a_terminal_left_in_raw_mode",
     "xshi_cli::terminal_storm::terminal_storm_restores_termios_after_seeded_signals",
+    "xshi_cli::terminal_storm::termination_signal_does_not_reprint_the_prompt_after_cleanup",
     "xshi_cli::test_binary::tests::optimized_product_paths_are_accepted",
     "xshi_cli::test_binary::tests::other_profiles_are_rejected",
     "xshi_cli::the_program_is_the_shell_only_under_the_names_of_the_shell",
     "xshi_cli::version_and_help_need_no_terminal",
     "xshi_cli::xshi_reports_non_utf8_command_without_panicking"
   ],
-  "test_ids_sha256": "a8f66807bf59ee841bd792129dc8bd421be7926e119adb541779cc1ee6b5f87e",
+  "test_ids_sha256": "961193e65c14b4d682290858bd73e89f3322601f7c2b2c8c2ddb1bd2f4b88b10",
   "timeout_sec": 1800,
   "toolchain": "nightly-2026-11-09",
   "upstream": {

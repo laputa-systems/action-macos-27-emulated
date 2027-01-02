@@ -289,3 +289,26 @@ run 53248279557. Hosted `f4-qualify` run 53248256944 on `probe/hypervisor-stub` 
 `build.xsh_release.v1` cross-build and all `xsh.suite.*` / `xsh.release.*` cases pass on the
 `c7b60060` corpus. The stub branch does not carry the F4-65 storm heads; promotion composes
 `c6606824` + `98a7f41ab` (F4-65: xnu `7ae57755`, darlingserver `c03c3198`) + `3ce44e5a`.
+
+Re-landed on main after the tenth promotion (`runtime-dev-7b8ff61d`, fork `7b8ff61dab` = `c6606824` + F4-65
+storm heads `98a7f41ab` + F4-66 Hypervisor.framework stub `3ce44e5a`): the #131 revision was reverted by #133
+because `runtime-dev-c6606824` shipped no guest `Hypervisor.framework`; the stub fixes that. Provenance of
+the corpus remains as above (`c7b60060`, 13,414 test IDs, receipts re-recorded on sentry).
+
+## XSH-781/XSH-782 revision advance and oracle host re-pin (lane xsh781-corpus-revision, 2027-01-02)
+
+Owner steering (via Chief of Staff): advance the frozen XSH workload revision from `df05e890` to
+`c7b6006068c183d49c1b57be0e878270c2543d17` (the first `origin/master` commit containing both the
+XSH-781 fix `a600c573c` and the XSH-782 fix `9b84e4034`), regenerating the source archive
+(24,142,661 B sha256 `43a97c37…`), re-freezing the 24 per-case manifests (+144 test IDs; 6 cases
+changed), rebuilding the release fixture (24,557,344 B sha256 `27caad7c…`), extending the
+strict-closure allowlist with `Hypervisor.txt` (21 `hv_*` symbols for the new
+`-framework Hypervisor` link import) and re-recording the XSH oracle receipts. The native oracle
+host `oracle` was unreachable; the owner approved re-pinning the native oracle host to `sentry`
+(same macOS 27.3.1 build 26C91), recorded in `oracle-epoch-repin-sentry.md`; the epoch name
+`darwin27.3.1-26C91` and identity digest are unchanged. Corpus re-pin, manifests, release fixture,
+oracle re-record, baseline and the old-vs-new comparison are in
+`xsh-revision-df05e890-to-c7b60060.md`; provenance in `campaign/provenance/repin-delta-xsh-781.md`.
+Superseded `df05e890` receipts are preserved unedited under
+`campaign/cases/oracle/archive/df05e890/`; no further qualification cycles are run on `df05e890`.
+Runtime pin, fork pins and the both-runner gate are untouched (captain's).
