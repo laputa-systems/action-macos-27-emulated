@@ -1,8 +1,10 @@
 # Frozen case ledger (F0-06)
 
 This directory is the coordinator-owned, immutable-for-epoch functional corpus consumed by
-`tools/eval/run.py`. Changes to any file here change `corpus_sha256` and require a new epoch and a
-regenerated baseline.
+`tools/eval/run.py`. Changes to the frozen case ledgers or receipts here change `corpus_sha256` and
+require a new epoch and a regenerated baseline; the owner-approved `native-oracle-scope.tsv` record
+below is a separate scope layer validated by `make preflight` (its entries never edit a frozen case,
+manifest or oracle receipt).
 
 - `fixtures/src/` — original small C (and two Swift) probe sources. `fixtures/build.sh` compiles them on
   the oracle host with Apple clang for `arm64-apple-macos27.0` (plus one `arm64e` binary) into
@@ -31,6 +33,15 @@ regenerated baseline.
   Rosetta/full Xcode) with reason and residual native coverage. Every entry starts `owner_approval =
   pending`; `make preflight` warns until the owner approves them. Exclusions never remove a required
   case from the ledger.
+- `native-oracle-scope.tsv` — owner-approved native-oracle scope record: `case_id`, `test_id`,
+  `rationale`, `owner_answer`, `manifest`, `manifest_sha256`, `oracle_receipt`,
+  `oracle_receipt_sha256`. Each row names one test ID inside a frozen suite case whose candidate
+  failure is accepted as native-oracle coverage; every other ID of the case stays required. The case,
+  manifest and oracle receipt stay frozen and unchanged. `make preflight` rejects unknown cases, IDs
+  not in the frozen manifest, host-provisioning duplicates, missing/unknown fields, duplicates,
+  non-empty rationale/owner-answer requirements and oracle evidence digest mismatches. `make gate`
+  reports the listed IDs in `native_oracle` alongside `host_provisioning`; removing a row reverses
+  the split. See `campaign/preflight/native-oracle-split.md`.
 - `oracle/index.tsv` — `case_id`, `receipt`, `sha256`, `oracle_epoch` for each recorded oracle receipt.
 - `oracle/<case_id>.json` — recorded native-oracle observations: oracle epoch and identity digest,
   fixture hash, aux hashes, argv, env, stdin hash, exit code/signal and base64 stdout/stderr. Receipts
@@ -107,3 +118,25 @@ The oracle epoch advances `darwin27.3-26C62` → `darwin27.3.1-26C91` (host upgr
 epoch and the old epoch's receipts are archived unedited under `oracle/archive/darwin27.3-26C62/`
 (old cbfcff17 subset in `oracle/archive/cbfcff17/`). Counts and denominators are unchanged
 (no case added, removed or reclassified); oracle epoch: `darwin27.3.1-26C91`.
+
+## Epoch record — XSH-781/XSH-782 revision advance (owner-approved 2027-01-02)
+
+Owner steering (via Chief of Staff; lane xsh781-corpus-revision): incorporate XSH-781 (`xshi`
+re-enters the prompt after SIGTERM/SIGHUP) and XSH-782 (`wait_children` drops terminal
+cancellation when a cancelled stage finishes) into the frozen emulation corpus through the
+normal revision qualification procedure. `workload-xsh` moves from
+`laputa-systems/xsh@df05e890cc1d518343944e3108c311a11b852ac7` to
+`laputa-systems/xsh@c7b6006068c183d49c1b57be0e878270c2543d17` (the first `origin/master` commit
+containing both fixes `a600c573c` and `9b84e4034`); the source archive fixture is regenerated
+(`git archive --format=tar R | gzip -n`, 24,142,661 B sha256
+`43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca`), the 24 per-case manifests
+and the release fixture are re-frozen at the new revision
+(`campaign/preflight/xsh-revision-df05e890-to-c7b60060.md`); the strict-closure allowlist gains
+`Hypervisor.txt` (21 `hv_*` symbols) for the new `-framework Hypervisor` link import.
+The oracle epoch name stays `darwin27.3.1-26C91` (identity digest `bf30fcad…` unchanged): the
+native oracle host was re-pinned from the unreachable `oracle` alias to `sentry` (same
+27.3.1/26C91 build; owner answer recorded in `campaign/preflight/oracle-epoch-repin-sentry.md`).
+All `xsh.suite.*`, `xsh.release.*` and `build.xsh_release.v1` receipts are re-recorded on
+`sentry`; the superseded `df05e890` receipts are archived unedited under
+`campaign/cases/oracle/archive/df05e890/`. Counts and denominators are unchanged (no case added,
+removed or reclassified); oracle epoch: `darwin27.3.1-26C91`.

@@ -43,6 +43,7 @@ LEDGERS = {
 SUITES_DIR = os.path.join(CASES_DIR, "suites")
 SUITES_INDEX = os.path.join(SUITES_DIR, "index.tsv")
 EXCLUSIONS = os.path.join(CASES_DIR, "exclusions.tsv")
+NATIVE_ORACLE_SCOPE = os.path.join(CASES_DIR, "native-oracle-scope.tsv")
 EVALUATOR_FILES = [
     os.path.join(ROOT, "tools", "eval", "run.py"),
     os.path.join(ROOT, "tools", "eval", "host_cases.py"),
@@ -179,6 +180,16 @@ EXCLUSION_COLUMNS = [
     "owner_approval",
     "notes",
 ]
+NATIVE_ORACLE_COLUMNS = [
+    "case_id",
+    "test_id",
+    "rationale",
+    "owner_answer",
+    "manifest",
+    "manifest_sha256",
+    "oracle_receipt",
+    "oracle_receipt_sha256",
+]
 
 
 class EvalError(Exception):
@@ -235,6 +246,68 @@ def load_ledger(kind):
 
 def load_all_ledgers():
     return {k: load_ledger(k) for k in ("runtime", "host", "cross", "suite")}
+
+
+def read_native_oracle_scope(path=None):
+    path = path or NATIVE_ORACLE_SCOPE
+    if not os.path.exists(path):
+        return []
+    rel = rel_to_root(path)
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f, delimiter="\t")
+        fields = reader.fieldnames or []
+        if fields != NATIVE_ORACLE_COLUMNS:
+            raise EvalError(f"{rel}: unexpected native-oracle scope columns {fields}")
+        rows = []
+        for raw in reader:
+            if None in raw or set(raw.keys()) != set(NATIVE_ORACLE_COLUMNS):
+                raise EvalError(f"{rel}: malformed native-oracle scope row (unknown or missing fields)")
+            row = {k: (v if v is not None else "") for k, v in raw.items()}
+            for col in NATIVE_ORACLE_COLUMNS:
+                if not row[col].strip():
+                    raise EvalError(f"{rel}: {row['case_id'] or '<missing case_id>'}: empty {col}")
+            rows.append(row)
+    seen = set()
+    for row in rows:
+        key = (row["case_id"], row["test_id"])
+        if key in seen:
+            raise EvalError(f"{rel}: duplicate native-oracle entry {row['case_id']}::{row['test_id']}")
+        seen.add(key)
+    return rows
+
+
+def native_oracle_ids(case_id, scope=None):
+    rows = read_native_oracle_scope() if scope is None else scope
+    return {row["test_id"] for row in rows if row["case_id"] == case_id}
+
+
+def suite_manifest_test_ids(row):
+    path = os.path.join(ROOT, row["manifest"])
+    if not os.path.exists(path):
+        raise EvalError(f"{row['case_id']}: suite manifest missing: {row['manifest']}")
+    with open(path, "r", encoding="utf-8") as mf:
+        mdoc = json.load(mf)
+    ids = mdoc.get("test_ids")
+    if not isinstance(ids, list):
+        raise EvalError(f"{row['case_id']}: suite manifest has no test_ids")
+    return set(ids)
+
+
+def native_oracle_scope_checked(by_kind):
+    scope = read_native_oracle_scope()
+    manifest_ids = {}
+    for entry in scope:
+        cid = entry["case_id"]
+        row = by_kind["suite"].get(cid)
+        if row is None:
+            raise EvalError(f"native-oracle scope references unknown suite case: {cid}")
+        if row.get("profile") == "host-provisioning":
+            raise EvalError(f"{cid}: native-oracle scope duplicates host-provisioning profile coverage")
+        if cid not in manifest_ids:
+            manifest_ids[cid] = suite_manifest_test_ids(row)
+        if entry["test_id"] not in manifest_ids[cid]:
+            raise EvalError(f"{cid}: native-oracle test ID not in frozen manifest: {entry['test_id']}")
+    return scope
 
 
 def oracle_index():
@@ -529,6 +602,41 @@ def suite_normalize_summary(summary):
     text = str(summary or "")
     return re.sub(r"finished in [0-9.]+s", "finished in <T>", text)
 
+
+SUITE_SUMMARY_RE = re.compile(
+    r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out"
+)
+
+
+def suite_summary_counts(summary):
+    match = SUITE_SUMMARY_RE.match(str(summary or ""))
+    if not match:
+        return None
+    return {
+        "status": match.group(1),
+        "passed": int(match.group(2)),
+        "failed": int(match.group(3)),
+        "ignored": int(match.group(4)),
+        "measured": int(match.group(5)),
+        "filtered": int(match.group(6)),
+    }
+
+
+def suite_summary_explained_by_allowed_failures(oracle_summary, candidate_summary, allowed_failure_count):
+    o = suite_summary_counts(oracle_summary)
+    c = suite_summary_counts(candidate_summary)
+    if not o or not c or allowed_failure_count <= 0:
+        return False
+    return (
+        c["failed"] == o["failed"] + allowed_failure_count
+        and c["passed"] == o["passed"] - allowed_failure_count
+        and c["ignored"] == o["ignored"]
+        and c["measured"] == o["measured"]
+        and c["filtered"] == o["filtered"]
+        and c["status"] == ("FAILED" if c["failed"] else "ok")
+        and o["status"] == ("FAILED" if o["failed"] else "ok")
+    )
+
 SUITE_VOLATILE_KEYS = {
     "target", "status", "duration_ms", "artifact_sha256", "artifact_size", "artifact_exists",
     "cache_dir", "evidence_note", "error", "runs_duration_ms", "delegated",
@@ -569,8 +677,13 @@ def verify_suite_receipt_matches_ledger(row, receipt, receipt_sha, index_entry):
         raise EvalError(f"{case_id}: suite receipt has no oracle entry")
 
 
-def suite_oracle_compare(runner, oracle_entry, candidate_entry):
-    """Return a list of comparison problems between an oracle entry and a candidate entry."""
+def suite_oracle_compare(runner, oracle_entry, candidate_entry, allowed_ids=None):
+    """Return a list of comparison problems between an oracle entry and a candidate entry.
+
+    IDs in ``allowed_ids`` are native-oracle covered: the candidate may fail them (and
+    the corresponding harness run may exit nonzero) instead of matching the oracle.
+    """
+    allowed = set(allowed_ids or ())
     problems = []
     if runner == "xsh_suite":
         o = oracle_entry.get("per_test")
@@ -581,12 +694,18 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
         if oset != cset:
             problems.append(f"test ID set differs (missing {len(oset - cset)}, extra {len(cset - oset)})")
         oracle_failed = {k for k, v in o.items() if v in SUITE_FAILED_OUTCOMES}
-        worsened = sorted(k for k in (oset & cset) if k not in oracle_failed and o[k] != c[k])
+        for tid in sorted(allowed & oset & cset):
+            if o[tid] != c[tid] and c[tid] not in SUITE_FAILED_OUTCOMES:
+                problems.append(f"native-oracle test ID {tid} matches neither the oracle nor a failure ({c.get(tid)!r})")
+        worsened = sorted(k for k in (oset & cset) if k not in oracle_failed and k not in allowed and o[k] != c[k])
         if worsened:
             problems.append(f"{len(worsened)} test outcomes differ from oracle (first {worsened[:3]})")
-        if sorted(candidate_entry.get("failed_ids") or []) != sorted(k for k in (cset & oracle_failed) if c.get(k) in SUITE_FAILED_OUTCOMES):
+        candidate_failed = set(candidate_entry.get("failed_ids") or [])
+        reported_failed = sorted(candidate_failed - allowed)
+        expected_failed = sorted(k for k in (cset & oracle_failed) if c.get(k) in SUITE_FAILED_OUTCOMES and k not in allowed)
+        if reported_failed != expected_failed:
             problems.append("failed test ID set differs from the native Mac oracle")
-        not_oracle_failed = sorted(k for k in (candidate_entry.get("failed_ids") or []) if k not in oracle_failed)
+        not_oracle_failed = sorted(k for k in candidate_failed if k not in oracle_failed and k not in allowed)
         if not_oracle_failed:
             problems.append(f"candidate failed IDs the oracle passed (first {not_oracle_failed[:3]})")
         for key in ("missing_ids", "extra_ids"):
@@ -602,12 +721,15 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
         cruns = {r.get("key"): r for r in candidate_entry.get("runs") or []}
         if set(oruns) != set(cruns):
             problems.append("run set differs from oracle")
+        candidate_failed_outcomes = {k for k, v in c.items() if v in SUITE_FAILED_OUTCOMES}
+        failure_explained = bool(candidate_failed_outcomes) and candidate_failed_outcomes <= (oracle_failed | allowed)
         for key, orun in sorted(oruns.items()):
             crun = cruns.get(key)
             if crun is None:
                 continue
             if (crun.get("exit_code") == 0) != (orun.get("exit_code") == 0):
-                problems.append(f"run {key} exit_code={crun.get('exit_code')} differs from oracle {orun.get('exit_code')}")
+                if not (failure_explained and orun.get("exit_code") == 0 and not crun.get("timed_out")):
+                    problems.append(f"run {key} exit_code={crun.get('exit_code')} differs from oracle {orun.get('exit_code')}")
             if crun.get("timed_out") and not orun.get("timed_out"):
                 problems.append(f"run {key} timed out")
         if candidate_entry.get("manifest_sha256") != oracle_entry.get("manifest_sha256"):
@@ -616,6 +738,27 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
             problems.append("manifest test_id digest differs")
     elif runner == "usr_suite":
         cid = oracle_entry.get("case_id")
+        allowed_failed = set()
+        if cid == "usr.suite.hook_release.v1":
+            ot = oracle_entry.get("test_ids")
+            ct = candidate_entry.get("test_ids")
+            if not isinstance(ot, dict) or not isinstance(ct, dict):
+                problems.append("hook test-ID map differs from oracle")
+            else:
+                map_differs = False
+                for tid in sorted(set(ot) | set(ct)):
+                    if tid not in ot or tid not in ct:
+                        map_differs = True
+                        break
+                    if ct[tid] == ot[tid]:
+                        continue
+                    if tid in allowed and ct[tid] == "failed":
+                        allowed_failed.add(tid)
+                        continue
+                    map_differs = True
+                    break
+                if map_differs:
+                    problems.append("hook test-ID map differs from oracle")
         oc = {c.get("step"): c for c in oracle_entry.get("commands") or []}
         cc = {c.get("step"): c for c in candidate_entry.get("commands") or []}
         if set(oc) != set(cc):
@@ -624,15 +767,20 @@ def suite_oracle_compare(runner, oracle_entry, candidate_entry):
             ccmd = cc.get(step)
             if ccmd is None:
                 continue
-            if ccmd.get("rc") != ocmd.get("rc") or ccmd.get("timed_out"):
+            rc_differs = ccmd.get("rc") != ocmd.get("rc")
+            timed_out = bool(ccmd.get("timed_out"))
+            if step == "cargo_test" and allowed_failed and rc_differs and not timed_out and ocmd.get("rc") == 0:
+                continue
+            if rc_differs or timed_out:
                 problems.append(f"step {step} rc={ccmd.get('rc')} timed_out={ccmd.get('timed_out')}")
         if cid == "usr.suite.hook_release.v1":
-            if candidate_entry.get("test_ids") != oracle_entry.get("test_ids"):
-                problems.append("hook test-ID map differs from oracle")
             if candidate_entry.get("test_id_count") != oracle_entry.get("test_id_count"):
                 problems.append("hook test-ID count differs")
             if suite_normalize_summary(candidate_entry.get("test_summary")) != suite_normalize_summary(oracle_entry.get("test_summary")):
-                problems.append("hook test summary differs")
+                if not suite_summary_explained_by_allowed_failures(
+                    oracle_entry.get("test_summary"), candidate_entry.get("test_summary"), len(allowed_failed)
+                ):
+                    problems.append("hook test summary differs")
             if candidate_entry.get("version_stdout_sha256") != oracle_entry.get("version_stdout_sha256"):
                 problems.append("version stdout differs from oracle")
             if candidate_entry.get("grep_ok") is not True:
@@ -1562,6 +1710,7 @@ def suite_runner_detail(runner, candidate):
 def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
     case_id = row["case_id"]
     runner = row["runner"]
+    allowed_ids = native_oracle_ids(case_id) if args.target == "candidate" else set()
     entry_base = {
         "case_id": case_id,
         "kind": "suite",
@@ -1587,23 +1736,33 @@ def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
         started = time.monotonic()
         res = run_process(argv, ROOT, dict(os.environ), b"", timeout)
         elapsed_ms = round((time.monotonic() - started) * 1000.0, 1)
+        candidate = None
         if res["timed_out"] or res["rc"] != 0:
             detail = ""
             extra = {}
+            partial = None
             try:
                 partial = find_suite_entry(out_path, case_id)
                 detail = f" runner_entry_status={partial.get('status')} error={str(partial.get('error'))[:200]}"
                 extra["runner_detail"] = suite_runner_detail(runner, partial)
             except EvalError:
                 detail = f" stderr={res['stderr'][-300:].decode('utf-8', 'replace')}"
-            sys.stderr.write(f"suite runner failure detail {case_id}: {json.dumps(extra, sort_keys=True)[:1500]}\n")
-            results.append(dict(entry_base, status="incorrect", target=args.target, error=f"suite runner failed rc={res['rc']} timed_out={res['timed_out']}{detail}", duration_ms=elapsed_ms, **extra))
-            return
-        try:
-            candidate = find_suite_entry(out_path, case_id)
-        except EvalError as exc:
-            results.append(dict(entry_base, status="incorrect", target=args.target, error=str(exc), duration_ms=elapsed_ms))
-            return
+            tolerant_runner_exit = (
+                not res["timed_out"] and bool(allowed_ids) and runner == "usr_suite"
+                and partial is not None and partial.get("status") == "incorrect"
+                and partial.get("error") == "hook_release mismatch"
+            )
+            if not tolerant_runner_exit:
+                sys.stderr.write(f"suite runner failure detail {case_id}: {json.dumps(extra, sort_keys=True)[:1500]}\n")
+                results.append(dict(entry_base, status="incorrect", target=args.target, error=f"suite runner failed rc={res['rc']} timed_out={res['timed_out']}{detail}", duration_ms=elapsed_ms, **extra))
+                return
+            candidate = partial
+        if candidate is None:
+            try:
+                candidate = find_suite_entry(out_path, case_id)
+            except EvalError as exc:
+                results.append(dict(entry_base, status="incorrect", target=args.target, error=str(exc), duration_ms=elapsed_ms))
+                return
         pass_status = STATUS_RELEASE_PASS if runner == "release_suite" else STATUS_SUITE_PASS
         if args.target == "oracle":
             problems = []
@@ -1620,14 +1779,23 @@ def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
                 counts=candidate.get("counts"),
             ))
             return
+        tolerant_invalid = (
+            bool(allowed_ids) and runner == "usr_suite"
+            and candidate.get("status") == "incorrect" and candidate.get("error") == "hook_release mismatch"
+        )
         problems = []
-        if candidate.get("error"):
+        if candidate.get("error") and not tolerant_invalid:
             problems.append(f"runner error: {str(candidate.get('error'))[:200]}")
-        if not suite_entry_status_ok(runner, candidate):
+        if not suite_entry_status_ok(runner, candidate) and not tolerant_invalid:
             problems.append(f"status is not a suite pass (got {candidate.get('status')!r})")
         if runner == "xsh_suite" and candidate.get("manifest_sha256") != row["manifest_sha256"]:
             problems.append("manifest digest differs from ledger")
-        problems.extend(suite_oracle_compare(runner, oracle_rec["oracle_entry"], candidate))
+        problems.extend(suite_oracle_compare(runner, oracle_rec["oracle_entry"], candidate, allowed_ids))
+        failed_ids = candidate.get("failed_ids")
+        if failed_ids is None and runner == "usr_suite":
+            test_ids = candidate.get("test_ids")
+            if isinstance(test_ids, dict):
+                failed_ids = sorted(k for k, v in test_ids.items() if v == "failed")
         entry = dict(
             entry_base,
             status=pass_status if not problems else "incorrect",
@@ -1637,7 +1805,7 @@ def check_suite_case(row, args, oracle_entry, oracle_rec, work, results):
             duration_ms=elapsed_ms,
             test_ids_sha256=candidate.get("test_ids_sha256"),
             counts=candidate.get("counts"),
-            failed_ids=(candidate.get("failed_ids") or [])[:50],
+            failed_ids=(failed_ids or [])[:50],
             missing_ids=(candidate.get("missing_ids") or [])[:50],
             extra_ids=(candidate.get("extra_ids") or [])[:50],
         )
@@ -1953,29 +2121,33 @@ def valid_pass_for_result(kind, row, res, oracle_idx):
             return False, "oracle receipt tampered"
         if receipt.get("manifest_sha256") != row["manifest_sha256"]:
             return False, "oracle receipt manifest mismatch"
+        allowed_ids = native_oracle_ids(case_id)
+        candidate_failed = set(res.get("failed_ids") or [])
+        if row["runner"] == "xsh_suite":
+            oracle_per_test = (receipt.get("oracle_entry") or {}).get("per_test") or {}
+            oracle_failed = {k for k, v in oracle_per_test.items() if v in SUITE_FAILED_OUTCOMES}
+            if not candidate_failed <= (oracle_failed | allowed_ids):
+                return False, "candidate failed test IDs the oracle passed"
         counts = res.get("counts")
         if isinstance(counts, dict):
-            keys = ("missing", "extra", "timed_out", "cancelled", "not_executed")
-            if row["runner"] != "xsh_suite":
-                keys = keys + ("failed",)
-            for key in keys:
+            for key in ("missing", "extra", "timed_out", "cancelled", "not_executed"):
                 if counts.get(key):
                     return False, f"suite counts report {key}={counts.get(key)}"
             if row["runner"] == "xsh_suite":
-                oracle_per_test = (receipt.get("oracle_entry") or {}).get("per_test") or {}
-                oracle_failed = {k for k, v in oracle_per_test.items() if v in SUITE_FAILED_OUTCOMES}
-                candidate_failed = set(res.get("failed_ids") or [])
-                if not candidate_failed <= oracle_failed:
-                    return False, "candidate failed test IDs the oracle passed"
                 if counts.get("failed", 0) != len(candidate_failed):
                     return False, f"suite counts report failed={counts.get('failed')} but lists {len(candidate_failed)} failed IDs"
+            elif counts.get("failed"):
+                if not candidate_failed <= allowed_ids or counts.get("failed") != len(candidate_failed):
+                    return False, f"suite counts report failed={counts.get('failed')}"
         if res.get("missing_ids") or res.get("extra_ids"):
             return False, "suite result lists missing/extra test IDs"
-        if row["runner"] != "xsh_suite" and res.get("failed_ids"):
-            return False, "suite result lists failed test IDs"
+        if row["runner"] != "xsh_suite":
+            unlisted = sorted(candidate_failed - allowed_ids)
+            if unlisted:
+                return False, "suite result lists failed test IDs"
         if row["runner"] == "release_suite":
             oracle_entry = receipt.get("oracle_entry") or {}
-            problems = suite_oracle_compare(row["runner"], oracle_entry, res)
+            problems = suite_oracle_compare(row["runner"], oracle_entry, res, allowed_ids)
             if problems:
                 return False, "; ".join(problems)
             if oracle_entry.get("artifact_sha256") is not None:
@@ -2065,6 +2237,7 @@ def cmd_ratchet(args):
         "cross": {r["case_id"]: r for r in ledgers["cross"] if r["required"] == "yes"},
         "suite": {r["case_id"]: r for r in ledgers["suite"] if r["required"] == "yes"},
     }
+    native_oracle_scope_checked(by_kind)
     oracle_idx = oracle_index()
     seen = set()
     results = doc.get("results")
@@ -2162,6 +2335,7 @@ def cmd_gate(args):
         "cross": {r["case_id"]: r for r in ledgers["cross"] if r["required"] == "yes"},
         "suite": {r["case_id"]: r for r in ledgers["suite"] if r["required"] == "yes"},
     }
+    native_scope = native_oracle_scope_checked(by_kind)
     oracle_idx = oracle_index()
     results = {}
     for res in doc.get("results") or []:
@@ -2205,6 +2379,28 @@ def cmd_gate(args):
             if not good:
                 entry["why"] = why
             alongside.append(entry)
+    native_oracle = []
+    for scope_entry in native_scope:
+        cid = scope_entry["case_id"]
+        tid = scope_entry["test_id"]
+        res = results.get(cid)
+        if res is None:
+            native_oracle.append({"case_id": cid, "test_id": tid, "status": "missing", "pass": False, "why": "case result missing"})
+            continue
+        good, why = valid_pass_for_result("suite", by_kind["suite"][cid], res, oracle_idx)
+        failed = tid in (res.get("failed_ids") or [])
+        if failed:
+            status = "failed"
+        elif good:
+            status = "passed"
+        else:
+            status = str(res.get("status") or "unknown")
+        entry = {"case_id": cid, "test_id": tid, "status": status, "pass": good}
+        if not good:
+            entry["why"] = why
+        elif failed:
+            entry["why"] = "native-oracle covered failure"
+        native_oracle.append(entry)
     print(
         json.dumps(
             {
@@ -2216,6 +2412,7 @@ def cmd_gate(args):
                 "missing": missing,
                 "failing": failing,
                 "host_provisioning": alongside,
+                "native_oracle": native_oracle,
             },
             sort_keys=True,
         )
@@ -2814,6 +3011,53 @@ def cmd_preflight(args):
                     check(False, str(exc))
         else:
             check(False, f"{cid}: suite case missing oracle receipt")
+    # native-oracle scope record
+    check(os.path.exists(NATIVE_ORACLE_SCOPE), "missing native-oracle scope record campaign/cases/native-oracle-scope.tsv")
+    native_scope_rows = []
+    if os.path.exists(NATIVE_ORACLE_SCOPE):
+        try:
+            native_scope_rows = read_native_oracle_scope()
+        except EvalError as exc:
+            check(False, str(exc))
+    suite_by_id = {r["case_id"]: r for r in ledgers["suite"]}
+    for scope_entry in native_scope_rows:
+        cid = scope_entry["case_id"]
+        tid = scope_entry["test_id"]
+        row = suite_by_id.get(cid)
+        check(row is not None, f"{cid}: native-oracle scope references an unknown suite case")
+        if row is None:
+            continue
+        check(row["required"] == "yes", f"{cid}: native-oracle scope case is not a required suite case")
+        check(row["profile"] != "host-provisioning", f"{cid}: native-oracle scope duplicates host-provisioning profile coverage")
+        check(scope_entry["manifest"] == row["manifest"], f"{cid}: native-oracle manifest path differs from frozen suite ledger")
+        check(scope_entry["manifest_sha256"] == row["manifest_sha256"], f"{cid}: native-oracle manifest digest differs from frozen suite ledger")
+        mpath = os.path.join(ROOT, row["manifest"])
+        if os.path.exists(mpath):
+            check(sha256_file(mpath) == scope_entry["manifest_sha256"], f"{cid}: native-oracle manifest digest differs from file")
+            with open(mpath, "r", encoding="utf-8") as mf:
+                mdoc = json.load(mf)
+            ids = mdoc.get("test_ids") if isinstance(mdoc, dict) else None
+            check(isinstance(ids, list) and tid in ids, f"{cid}: native-oracle test ID not in frozen manifest: {tid}")
+        else:
+            check(False, f"{cid}: native-oracle manifest missing {row['manifest']}")
+        check(scope_entry["oracle_receipt"] == row["oracle_receipt"], f"{cid}: native-oracle receipt path differs from frozen suite ledger")
+        idx_entry = idx.get(cid)
+        check(idx_entry is not None and scope_entry["oracle_receipt_sha256"] == idx_entry["sha256"], f"{cid}: native-oracle oracle evidence digest differs from oracle index")
+        rec_path = os.path.join(ROOT, scope_entry["oracle_receipt"])
+        check(os.path.exists(rec_path), f"{cid}: native-oracle receipt missing: {scope_entry['oracle_receipt']}")
+        if os.path.exists(rec_path):
+            check(sha256_file(rec_path) == scope_entry["oracle_receipt_sha256"], f"{cid}: native-oracle receipt digest differs from file")
+            rec, _ = load_oracle_receipt(cid)
+            oracle_e = rec.get("oracle_entry") if isinstance(rec, dict) else None
+            oracle_e = oracle_e if isinstance(oracle_e, dict) else {}
+            if row["runner"] == "xsh_suite":
+                outcome = (oracle_e.get("per_test") or {}).get(tid)
+                check(outcome is not None and outcome not in SUITE_FAILED_OUTCOMES, f"{cid}: native-oracle receipt does not record {tid} as passed")
+            elif row["runner"] == "usr_suite":
+                outcome = (oracle_e.get("test_ids") or {}).get(tid)
+                check(outcome == "ok", f"{cid}: native-oracle receipt does not record {tid} as ok")
+            else:
+                check(False, f"{cid}: native-oracle scope runner {row['runner']} has no per-test oracle evidence")
     # exclusions
     excl_rows = read_tsv(EXCLUSIONS, EXCLUSION_COLUMNS)
     excl_seen = set()

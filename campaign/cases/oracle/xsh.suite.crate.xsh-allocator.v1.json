@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.crate.xsh-allocator.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.crate.xsh-allocator.v1.json",
-  "manifest_sha256": "de0bcd8b796b48e20dcdfa958ff96dabd2026703e592a2e2fe98e7651bede8ea",
+  "manifest_sha256": "ccfc548229b0894f9c47cd36407f19a5ed920d7d8eab588651e9fa8b938912ed",
   "oracle_argv_sha256": "b866467e39ebddf3cbff68a41593ec729751e74a51c0a7fe2856ae5f7efbb581",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "rust",
     "manifest": "qualification/xsh/manifests/xsh.suite.crate.xsh-allocator.v1.json",
-    "manifest_sha256": "de0bcd8b796b48e20dcdfa958ff96dabd2026703e592a2e2fe98e7651bede8ea",
+    "manifest_sha256": "ccfc548229b0894f9c47cd36407f19a5ed920d7d8eab588651e9fa8b938912ed",
     "manifest_test_id_count": 46,
     "missing_ids": [],
     "per_test": {
@@ -87,7 +87,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 1417,
-        "stdout_sha256": "caf87585c77fc9cb77ecd611d384c5d27121c1d952313775dd12c6445e04dae1",
+        "stdout_sha256": "98b93cedc0c07d724ad64033e462b94ae78958b7952ed43b4c9ac1a943260bd5",
         "timed_out": false
       },
       {
@@ -96,9 +96,9 @@
         "exit_code": 0,
         "key": "allocator",
         "stderr_bytes": 7251,
-        "stderr_sha256": "eab12110a122b5a6558d3f5745b592d45c35271cc3c89131318b574eebed3bc6",
+        "stderr_sha256": "7ea30fa4a522d5dcdcf58333bd4f3cb373cdbbfa2dd977d918cded1dcbb7ee9f",
         "stdout_bytes": 1733,
-        "stdout_sha256": "78400bb2c8f989faa143f459620f889fa24e3946f9f49c0dff8a019ead9b8878",
+        "stdout_sha256": "270376d62673255a812a559528bbc91a125124c9ede081b576e81635a5324f54",
         "timed_out": false
       },
       {
@@ -120,7 +120,7 @@
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 177,
-        "stdout_sha256": "74f128d7ba0ab0e22ee8c556fb4d82743e37775756216d576c1a316e7ed24654",
+        "stdout_sha256": "9db9439a8ade06ebd6772f81691daba6963a2419cc34b0687f3ee79f86371e58",
         "timed_out": false
       },
       {

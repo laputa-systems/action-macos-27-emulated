@@ -1,0 +1,24 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "laputa-systems/hi-lite .github/workflows/ci.yml runs its test suite on ubuntu-26.04-arm under the emulated runtime with a per-test result artifact.",
+    "The xcode-27 test leg is removed or kept only as a documented temporary shadow with a removal condition.",
+    "F4 comprehensive qualification is not required for this ticket."
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "laputa-systems/hi-lite .github/workflows/ci.yml job test runs make test (cargo test --locked) on xcode-27. Emulated-runtime qualification at pin 18336abf64ce2212681bfb38fbba616f0424b446 on ubuntu-26.04-arm produced 151 passed, 0 failed, 1 ignored libtest tests (workflow run 53235504528, artifact workflow-qualify-hi-lite-53235504528, record campaign/preflight/workflow-qualification.md). F4's 100-gate / F4 comprehensive qualification is NOT a prerequisite for this adoption: the emulated-runner qualification of this consumer's own workflow is the evidence, and adoption proceeds independently of F4's remaining gaps (usr.suite.hook_release.v1 six-process login-session policy and the crate.xsh APFS name-length test).",
+  "recommendation": "In laputa-systems/hi-lite .github/workflows/ci.yml replace the xcode-27 matrix leg of job test with an ubuntu-26.04-arm job that checks out the consumer at a pinned commit, uses laputa-systems/action-macos-27-emulated at a qualified release, installs the pinned cross toolchain, cross-builds the test executables, runs them under macos27 run, and uploads the per-test result artifact. The repository has no release workflow; remove the native macOS test leg once the emulated leg is green. Adoption does not wait on F4's 100-gate.",
+  "ref": {
+    "id": "AMAC-71",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    "campaign/preflight"
+  ],
+  "state": "open",
+  "title": "Adopt emulated macOS test leg for laputa-systems/hi-lite (workflow qualification)",
+  "version": 2
+}

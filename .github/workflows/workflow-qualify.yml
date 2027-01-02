@@ -1,0 +1,100 @@
+name: Workflow qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      consumers:
+        description: Comma-separated consumer names from qualification/workflow/consumers.tsv, or all
+        required: false
+        default: all
+        type: string
+  pull_request:
+    paths:
+      - '.github/workflows/workflow-qualify.yml'
+      - 'qualification/workflow/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.head_ref || github.run_id }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+
+jobs:
+  prepare:
+    name: Select consumers
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test qualification runner
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/test_run_consumer.xsh
+      - name: List consumers
+        id: list
+        env:
+          ONLY: ${{ inputs.consumers || 'all' }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh matrix
+
+  qualify:
+    name: Qualify ${{ matrix.consumer.name }}
+    needs: prepare
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Check out campaign repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up macos27 launcher and pinned runtime
+        id: macos27
+        uses: ./
+        with:
+          profile: cli
+
+      - name: Install pinned cross toolchain
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh setup
+
+      - name: Prepare guest host-root bridge
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh bridge
+
+      - name: Check out pinned consumer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.consumer.repository }}
+          ref: ${{ matrix.consumer.commit }}
+          path: consumers/${{ matrix.consumer.name }}
+          persist-credentials: false
+
+      - name: Run consumer tests under the emulated runtime
+        env:
+          CONSUMER: ${{ matrix.consumer.name }}
+          LAUNCHER: ${{ steps.macos27.outputs.launcher }}
+          RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
+        run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh qualify
+
+      - name: Upload qualification result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: workflow-qualify-${{ matrix.consumer.name }}-${{ github.run_id }}
+          path: results/${{ matrix.consumer.name }}
+          if-no-files-found: warn
+          retention-days: 30

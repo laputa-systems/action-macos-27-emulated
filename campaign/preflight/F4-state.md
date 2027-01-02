@@ -16,6 +16,20 @@ and every `xsh.suite.*` / `xsh.release.*` / F1–F3 case. Evaluator `gate --phas
 F4-08 continues as the host-provisioning lane. Details: `campaign/preflight/owner-decisions.md`,
 `campaign/approved.tsv`.
 
+## Native-oracle scope splits (owner answers 2027-01-02, commit f4ee76a; ticket AMAC-70)
+
+`campaign/cases/native-oracle-scope.tsv` lists two owner-approved test IDs:
+`xsh.suite.crate.xsh.v1::xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`
+(APFS 255 UTF-16 code units vs Linux/backing-FS 255 bytes; F4-47 §3) and
+`usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process`
+(Option B: minimal non-root session is by design). The frozen cases, manifests and oracle receipts
+are unchanged and every other ID stays required (3,794 crate.xsh IDs; 58 hook_release IDs).
+Evaluator/gate `valid_pass_for_result` and `suite_oracle_compare` accept a candidate failure of a
+listed ID only and report `native_oracle` alongside `host_provisioning` in gate output; `make
+preflight` validates the record (unknown case/test ID, duplicates, unknown fields, host-provisioning
+overlap and oracle evidence digests). Expected: F4 100/100 on 26.04 once the candidate qualifies;
+24.04 differs only by the F4-52 storm residual. Details: `campaign/preflight/native-oracle-split.md`.
+
 ## Accepted F4 lanes
 - F4-03, F4-04, F4-05, F4-06 accepted (queue/claims state `accepted`).
 - F4-01/F4-02 remain `claimed` until the aggregate F4 gate is green.
@@ -254,4 +268,23 @@ fixture, oracle re-record, baseline and the old-vs-new comparison are recorded i
 `xsh-revision-cbfcff17-to-df05e890.md`; provenance in `campaign/provenance/repin-delta-xsh-rev.md`.
 Old-epoch and old-revision receipts are preserved unedited under
 `campaign/cases/oracle/archive/`; no further qualification cycles are run on `cbfcff17`.
+Runtime pin, fork pins and the both-runner gate are untouched (captain's).
+
+
+## XSH-781/XSH-782 revision advance and oracle host re-pin (lane xsh781-corpus-revision, 2027-01-02)
+
+Owner steering (via Chief of Staff): advance the frozen XSH workload revision from `df05e890` to
+`c7b6006068c183d49c1b57be0e878270c2543d17` (the first `origin/master` commit containing both the
+XSH-781 fix `a600c573c` and the XSH-782 fix `9b84e4034`), regenerating the source archive
+(24,142,661 B sha256 `43a97c37…`), re-freezing the 24 per-case manifests (+144 test IDs; 6 cases
+changed), rebuilding the release fixture (24,557,344 B sha256 `27caad7c…`), extending the
+strict-closure allowlist with `Hypervisor.txt` (21 `hv_*` symbols for the new
+`-framework Hypervisor` link import) and re-recording the XSH oracle receipts. The native oracle
+host `oracle` was unreachable; the owner approved re-pinning the native oracle host to `sentry`
+(same macOS 27.3.1 build 26C91), recorded in `oracle-epoch-repin-sentry.md`; the epoch name
+`darwin27.3.1-26C91` and identity digest are unchanged. Corpus re-pin, manifests, release fixture,
+oracle re-record, baseline and the old-vs-new comparison are in
+`xsh-revision-df05e890-to-c7b60060.md`; provenance in `campaign/provenance/repin-delta-xsh-781.md`.
+Superseded `df05e890` receipts are preserved unedited under
+`campaign/cases/oracle/archive/df05e890/`; no further qualification cycles are run on `df05e890`.
 Runtime pin, fork pins and the both-runner gate are untouched (captain's).

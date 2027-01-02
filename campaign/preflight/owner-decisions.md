@@ -423,3 +423,27 @@ emulation work; incorporate XSH-781 into the frozen emulation corpus.
 
 - STUF-309 typed-ticket migration carries these records; the native-oracle scope implementation is
   its own lane on top of STUF-309 (one mechanism for both splits).
+
+## XSH-781 + XSH-782 workload revision advance and oracle host re-pin to sentry (2027-01-02)
+
+Owner steering via Chief of Staff (lane xsh781-corpus-revision, macos27 captain relay):
+1. Incorporate XSH-781 (`xshi` re-enters the prompt after SIGTERM/SIGHUP) and the XSH captain's
+   follow-up that XSH-782 (`wait_children` drops terminal cancellation when a cancelled stage
+   finishes) must also be in the new `workload-xsh` pin, into the frozen emulation corpus
+   through the normal revision qualification procedure: pick the first `origin/master` commit
+   containing both fixes (`c7b6006068c183d49c1b57be0e878270c2543d17`, fixes `a600c573c` and
+   `9b84e4034`), regenerate the source archive fixture, re-freeze the 24 per-case manifests,
+   rebuild the release fixture, re-record the oracle receipts (`xsh.suite.*`, `xsh.release.*`,
+   `build.xsh_release.v1`), regenerate the baseline and record the old-vs-new comparison. The
+   superseded `df05e890` receipts are archived unedited; no further qualification cycles run on
+   `df05e890`.
+2. The native oracle host `oracle` was unreachable (tailscale node offline 61 days). Owner
+   answer (verbatim, relayed 2027-01-02T02:03Z): "Allow re-pinning the native oracle host to
+   sentry (same macOS 27.3.1 26C91 build) for the new epoch." `sentry` stays non-inference
+   (CPU test runs, builds and oracle receipts only; no GPU/xinfer work; heavy concurrent load
+   avoided — oracle builds and runs one at a time with capped cargo jobs). `probes/oracle/identity.json`
+   already records `hostname` `sentry`, so the epoch name `darwin27.3.1-26C91` and the identity
+   digest `bf30fcad…` are unchanged; the re-pin is recorded in
+   `campaign/preflight/oracle-epoch-repin-sentry.md`.
+The runtime pin, fork pins and the both-runner qualification gate are not changed by this
+decision (the captain runs the both-runner gate separately).

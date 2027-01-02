@@ -3,7 +3,9 @@
 
 import argparse
 import base64
+import contextlib
 import csv
+import io
 import json
 import os
 import shutil
@@ -52,6 +54,61 @@ def make_fake_launcher(path, body):
     with open(path, "w", encoding="utf-8") as f:
         f.write(body)
     os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+def make_native_oracle_gate_root(root, work, scope_rows):
+    """Build a minimal evaluator root with only the scoped suite cases for gate controls."""
+    troot = tempfile.mkdtemp(prefix="native-oracle-gate-", dir=work)
+    os.makedirs(os.path.join(troot, "tools", "eval"))
+    os.makedirs(os.path.join(troot, "runtime", "compat", "bin"))
+    os.makedirs(os.path.join(troot, "probes", "oracle"))
+    cases = os.path.join(troot, "campaign", "cases")
+    os.makedirs(os.path.join(cases, "suites"))
+    os.makedirs(os.path.join(cases, "oracle"))
+    os.makedirs(os.path.join(troot, "campaign", "baseline"))
+    shutil.copyfile(os.path.join(root, "tools", "eval", "run.py"), os.path.join(troot, "tools", "eval", "run.py"))
+    shutil.copyfile(
+        os.path.join(root, "runtime", "compat", "bin", "libdarwin27compat.dylib"),
+        os.path.join(troot, "runtime", "compat", "bin", "libdarwin27compat.dylib"),
+    )
+    shutil.copyfile(os.path.join(root, "runtime", "compat", "binary.sha256"), os.path.join(troot, "runtime", "compat", "binary.sha256"))
+    shutil.copyfile(os.path.join(root, "runtime", "compat", "scope.json"), os.path.join(troot, "runtime", "compat", "scope.json"))
+    shutil.copyfile(os.path.join(root, "probes", "oracle", "identity.json"), os.path.join(troot, "probes", "oracle", "identity.json"))
+    shutil.copyfile(os.path.join(root, "campaign", "cases", "native-oracle-scope.tsv"), os.path.join(cases, "native-oracle-scope.tsv"))
+    for name, columns in (
+        ("runtime.tsv", run.RUNTIME_COLUMNS),
+        ("host.tsv", run.HOST_COLUMNS),
+        ("cross.tsv", run.CROSS_COLUMNS),
+        ("exclusions.tsv", run.EXCLUSION_COLUMNS),
+        ("fixtures-manifest.tsv", ["path", "bytes", "sha256"]),
+    ):
+        with open(os.path.join(cases, name), "w", encoding="utf-8", newline="") as f:
+            f.write("\t".join(columns) + "\n")
+    wanted = {entry["case_id"] for entry in scope_rows}
+    with open(os.path.join(root, "campaign", "cases", "suite.tsv"), encoding="utf-8", newline="") as f:
+        source_rows = [r for r in csv.DictReader(f, delimiter="\t") if r["case_id"] in wanted]
+    with open(os.path.join(cases, "suite.tsv"), "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=run.SUITE_COLUMNS, delimiter="\t", lineterminator="\n")
+        w.writeheader()
+        for row in source_rows:
+            w.writerow({c: row.get(c, "") for c in run.SUITE_COLUMNS})
+    for name, rel in (("oracle", "oracle"), ("suites", "suites")):
+        with open(os.path.join(root, "campaign", "cases", name, "index.tsv"), encoding="utf-8", newline="") as f:
+            reader = csv.reader(f, delimiter="\t")
+            header = next(reader)
+            rows = [row for row in reader if row and row[0] in wanted]
+        with open(os.path.join(cases, rel, "index.tsv"), "w", encoding="utf-8", newline="") as f:
+            writer = csv.writer(f, delimiter="\t", lineterminator="\n")
+            writer.writerow(header)
+            writer.writerows(rows)
+    for cid in sorted(wanted):
+        shutil.copyfile(os.path.join(root, "campaign", "cases", "oracle", cid + ".json"), os.path.join(cases, "oracle", cid + ".json"))
+        shutil.copyfile(os.path.join(root, "campaign", "cases", "suites", cid + ".json"), os.path.join(cases, "suites", cid + ".json"))
+    write_json(
+        os.path.join(troot, "campaign", "baseline", "baseline.json"),
+        {"accepted": {"runtime": [], "host": [], "cross": [], "suite": []}},
+    )
+    return troot
 
 
 class ReleaseResults(unittest.TestCase):
@@ -575,6 +632,214 @@ def main():
         bypass = valid_pass_entry(cid=badcert_id, rec=badcert_rec, rsha=badcert_rsha)
         bypass["stdout_sha256"] = __import__("hashlib").sha256(bypass_stdout).hexdigest()
         ratchet_case("tls_verification_bypass_rejected", base_results([bypass]), expect_err="forged result: stdout hash differs")
+
+        # Native-oracle scope record: listed IDs are allowed to fail and reported alongside.
+        native_scope = run.read_native_oracle_scope()
+        scope_by_case = {}
+        for entry in native_scope:
+            scope_by_case.setdefault(entry["case_id"], []).append(entry["test_id"])
+        if native_scope:
+            native_root = make_native_oracle_gate_root(root, work, native_scope)
+            info_p = run_eval(native_root, ["info"])
+            native_info = json.loads(info_p.stdout) if info_p.stdout.strip().startswith("{") else {}
+            with open(os.path.join(native_root, "campaign", "cases", "suite.tsv"), encoding="utf-8", newline="") as f:
+                native_rows = {r["case_id"]: r for r in csv.DictReader(f, delimiter="\t")}
+            with open(os.path.join(native_root, "campaign", "cases", "oracle", "index.tsv"), encoding="utf-8", newline="") as f:
+                native_idx = {r["case_id"]: r for r in csv.DictReader(f, delimiter="\t")}
+            manifest_ids = {}
+            for cid in scope_by_case:
+                with open(os.path.join(native_root, "campaign", "cases", "suites", cid + ".json"), encoding="utf-8") as f:
+                    manifest_ids[cid] = json.load(f)["test_ids"]
+
+            def unlisted_id(cid):
+                allowed = set(scope_by_case[cid])
+                return next(tid for tid in manifest_ids[cid] if tid not in allowed)
+
+            def native_result_entry(cid, failed_ids):
+                row = native_rows[cid]
+                entry = {
+                    "case_id": cid,
+                    "kind": "suite",
+                    "runner": row["runner"],
+                    "shard": row["shard"],
+                    "profile": row["profile"],
+                    "target": "candidate",
+                    "status": "pass_suite",
+                    "manifest_sha256": row["manifest_sha256"],
+                    "oracle_receipt_sha256": native_idx[cid]["sha256"],
+                    "contract_sha256": __import__("hashlib").sha256(row["oracle_receipt"].encode()).hexdigest(),
+                    "compat_sha256": native_info["compat_sha256"],
+                    "error": "",
+                    "delegated": False,
+                    "failed_ids": list(failed_ids),
+                    "missing_ids": [],
+                    "extra_ids": [],
+                }
+                if row["runner"] == "xsh_suite":
+                    entry["execution"] = "guest"
+                    entry["counts"] = {
+                        "passed": 1,
+                        "failed": len(failed_ids),
+                        "skipped": 0,
+                        "timed_out": 0,
+                        "cancelled": 0,
+                        "not_executed": 0,
+                        "missing": 0,
+                        "extra": 0,
+                    }
+                return entry
+
+            def native_gate(entries):
+                rp = os.path.join(work, "native-oracle-gate-results.json")
+                write_json(rp, {
+                    "schema": "action-macos-27.results.v1",
+                    "target": "candidate",
+                    "candidate_sha": "0" * 40,
+                    "corpus_sha256": native_info["corpus_sha256"],
+                    "evaluator_sha256": native_info["evaluator_sha256"],
+                    "results": entries,
+                })
+                p = run_eval(native_root, ["gate", "--phase", "F4", "--results", rp])
+                doc = json.loads(p.stdout) if p.stdout.strip().startswith("{") else {}
+                return p, doc
+
+            p, doc = native_gate([native_result_entry(cid, scope_by_case[cid][:1]) for cid in sorted(scope_by_case)])
+            ok = (
+                p.returncode == 0
+                and doc.get("gate") == "ok"
+                and doc.get("passed") == len(scope_by_case)
+                and doc.get("failing") == []
+                and "host_provisioning" in doc
+                and len(doc.get("native_oracle") or []) == len(native_scope)
+                and all(
+                    e.get("status") == "failed" and e.get("pass") is True and e.get("case_id") in scope_by_case
+                    for e in doc.get("native_oracle") or []
+                )
+            )
+            controls.append(("native_oracle_listed_failure_passes_and_reported_alongside", ok, p.returncode, json.dumps(doc, sort_keys=True)[:160]))
+
+            p, doc = native_gate([native_result_entry(cid, []) for cid in sorted(scope_by_case)])
+            ok = (
+                p.returncode == 0
+                and doc.get("gate") == "ok"
+                and len(doc.get("native_oracle") or []) == len(native_scope)
+                and all(e.get("status") == "passed" and e.get("pass") is True for e in doc.get("native_oracle") or [])
+            )
+            controls.append(("native_oracle_listed_pass_reported", ok, p.returncode, json.dumps(doc.get("native_oracle"), sort_keys=True)[:160]))
+
+            unlisted_ok = True
+            unlisted_rc = 0
+            unlisted_detail = ""
+            for cid in sorted(scope_by_case):
+                entries = []
+                for other in sorted(scope_by_case):
+                    if other == cid:
+                        entries.append(native_result_entry(other, [unlisted_id(other)]))
+                    else:
+                        entries.append(native_result_entry(other, scope_by_case[other][:1]))
+                p, doc = native_gate(entries)
+                failing_ids = [f.get("case_id") for f in doc.get("failing") or []]
+                flagged = [e for e in doc.get("native_oracle") or [] if e.get("case_id") == cid]
+                if not (
+                    p.returncode != 0
+                    and doc.get("gate") == "fail"
+                    and failing_ids == [cid]
+                    and all(e.get("pass") is False for e in flagged)
+                ):
+                    unlisted_ok = False
+                unlisted_rc = max(unlisted_rc, p.returncode)
+                unlisted_detail = json.dumps(doc.get("failing"), sort_keys=True)[:160]
+            controls.append(("native_oracle_unlisted_failure_fails_gate", unlisted_ok, unlisted_rc, unlisted_detail))
+
+            def candidate_suite_result(cid, failed_tid):
+                row = {r["case_id"]: r for r in read_tsv(os.path.join(cases_dir, "suite.tsv"))}[cid]
+                rec = read_json(os.path.join(oracle_dir, cid + ".json"))
+                oracle_entry = {cid: {"sha256": native_idx[cid]["sha256"]}}
+                cand = json.loads(json.dumps(rec["oracle_entry"]))
+                cand.update({"status": "incorrect", "target": "candidate"})
+                if row["runner"] == "xsh_suite":
+                    cand.update({"execution": "guest", "error": ""})
+                    cand["per_test"][failed_tid] = "failed"
+                    cand["failed_ids"] = [failed_tid]
+                    cand["counts"] = dict(cand["counts"], passed=cand["counts"]["passed"] - 1, failed=1)
+                    for run_entry in cand.get("runs") or []:
+                        if run_entry.get("key") == "xsh":
+                            run_entry["exit_code"] = 101
+                    runner_rc = 0
+                else:
+                    cand["error"] = "hook_release mismatch"
+                    cand["test_ids"][failed_tid] = "failed"
+                    counts = run.suite_summary_counts(cand["test_summary"])
+                    cand["test_summary"] = (
+                        f"test result: FAILED. {counts['passed'] - 1} passed; {counts['failed'] + 1} failed; "
+                        f"{counts['ignored']} ignored; {counts['measured']} measured; {counts['filtered']} filtered out; finished in 0.30s"
+                    )
+                    for cmd in cand.get("commands") or []:
+                        if cmd.get("step") == "cargo_test":
+                            cmd["rc"] = 101
+                    runner_rc = 1
+                holder = []
+                with tempfile.TemporaryDirectory(dir=work) as cwork, \
+                        patch.object(run, "run_process", return_value={"rc": runner_rc, "timed_out": False, "stderr": b""}), \
+                        patch.object(run, "find_suite_entry", return_value=cand):
+                    run.check_suite_case(row, SimpleNamespace(target="candidate"), oracle_entry[cid], rec, cwork, holder)
+                result, = holder
+                return row, oracle_entry, result
+
+            listed_suite_ok = True
+            listed_suite_detail = ""
+            unlisted_suite_ok = True
+            unlisted_suite_detail = ""
+            for cid in sorted(scope_by_case):
+                listed_tid = scope_by_case[cid][0]
+                row, oracle_entry, result = candidate_suite_result(cid, listed_tid)
+                good, why = run.valid_pass_for_result("suite", row, result, oracle_entry)
+                if not (
+                    result.get("status") == "pass_suite"
+                    and result.get("error") == ""
+                    and listed_tid in (result.get("failed_ids") or [])
+                    and (good, why) == (True, "")
+                ):
+                    listed_suite_ok = False
+                listed_suite_detail = f"{cid}: status={result.get('status')} failed_ids={result.get('failed_ids')} why={why}"
+                row, oracle_entry, result = candidate_suite_result(cid, unlisted_id(cid))
+                if result.get("status") != "incorrect" or not result.get("error"):
+                    unlisted_suite_ok = False
+                unlisted_suite_detail = f"{cid}: status={result.get('status')} error={result.get('error')}"[:160]
+            controls.append(("native_oracle_check_suite_case_listed_failure_passes", listed_suite_ok, 0, listed_suite_detail[:160]))
+            controls.append(("native_oracle_check_suite_case_unlisted_failure_rejected", unlisted_suite_ok, 0, unlisted_suite_detail))
+
+            def preflight_with_scope(variant, expected):
+                sp = os.path.join(work, "native-oracle-scope-malformed.tsv")
+                if isinstance(variant, str):
+                    with open(sp, "w", encoding="utf-8") as f:
+                        f.write(variant)
+                else:
+                    with open(sp, "w", encoding="utf-8", newline="") as f:
+                        w = csv.DictWriter(f, fieldnames=run.NATIVE_ORACLE_COLUMNS, delimiter="\t", lineterminator="\n")
+                        w.writeheader()
+                        for row in variant:
+                            w.writerow({c: row.get(c, "") for c in run.NATIVE_ORACLE_COLUMNS})
+                buf = io.StringIO()
+                with patch.object(run, "NATIVE_ORACLE_SCOPE", sp), contextlib.redirect_stdout(buf):
+                    rc = run.cmd_preflight(SimpleNamespace(require_host_drivers=False, skip_negative_controls=True))
+                out = buf.getvalue()
+                return rc != 0 and expected in out, rc, out[-160:]
+
+            unknown_case = [dict(r) for r in native_scope]
+            unknown_case[0]["case_id"] = "no.such.suite.case.v1"
+            unknown_test = [dict(r) for r in native_scope]
+            unknown_test[0]["test_id"] = unknown_test[0]["test_id"] + "_not_a_real_test"
+            duplicate = [dict(r) for r in native_scope] + [dict(native_scope[0])]
+            extra_column = "\t".join(run.NATIVE_ORACLE_COLUMNS + ["extra"]) + "\n"
+            for name, variant, expected in (
+                ("native_oracle_preflight_rejects_unknown_case", unknown_case, "unknown suite case"),
+                ("native_oracle_preflight_rejects_unknown_test_id", unknown_test, "not in frozen manifest"),
+                ("native_oracle_preflight_rejects_duplicate", duplicate, "duplicate native-oracle entry"),
+                ("native_oracle_preflight_rejects_unknown_field", extra_column, "unexpected native-oracle scope columns"),
+            ):
+                ok, rc, detail = preflight_with_scope(variant, expected)
+                controls.append((name, ok, rc, detail))
 
         # Typed work tickets: a recorded reservation blocks duplicate dispatch for that unit only.
         def ticket_root(tickets):
