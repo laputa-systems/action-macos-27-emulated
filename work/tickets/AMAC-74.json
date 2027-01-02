@@ -1,0 +1,26 @@
+{
+  "campaign": "darwin-ci",
+  "capabilities": [],
+  "depends_on": [],
+  "done_when": [
+    "workflow-qualify.yml exposes a workflow_call surface (or the qualification runner ships inside the pinned action release) taking repository, commit, cargo test arguments and a per-test result artifact path.",
+    "A fleet consumer calls the shared entry point pinned to a released action SHA and runs its macOS test suite on ubuntu-26.04-arm under the emulated runtime.",
+    "The qualification record campaign/preflight/workflow-qualification.md documents the reusable interface and its first consumer adoption."
+  ],
+  "kind": "ticket",
+  "priority": "P2",
+  "problem": "qualification/workflow/run_consumer_lib.xsh and .github/workflows/workflow-qualify.yml qualified hi-lite, jaq and srv on ubuntu-26.04-arm with the pinned runtime, but the workflow only reads this repository's consumer table and has no workflow_call surface, so adopting consumers cannot call it without copying the recipe. F4's 100-gate / F4 comprehensive qualification is NOT a prerequisite for this work: the emulated-runner qualification of each consumer's own workflow is the evidence, and adoption proceeds independently of F4's remaining gaps (usr.suite.hook_release.v1 six-process login-session policy and the crate.xsh APFS name-length test).",
+  "recommendation": "Promote the reusable surface in this repository: add workflow_call inputs for repository, commit, cargo test arguments and consumer name (or ship run_consumer_lib.xsh in the pinned action release), keep the per-test result artifact upload and pinned consumer SHA, and document the adoption recipe in campaign/preflight/workflow-qualification.md. Do not gate adoption on F4's 100-gate.",
+  "ref": {
+    "id": "AMAC-74",
+    "repo": "laputa-systems/action-macos-27-emulated"
+  },
+  "scope": [
+    ".github/workflows/workflow-qualify.yml",
+    "qualification/workflow",
+    "campaign/preflight"
+  ],
+  "state": "open",
+  "title": "Make the workflow qualification runner reusable for fleet consumers",
+  "version": 2
+}
