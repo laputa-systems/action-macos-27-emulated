@@ -1,8 +1,10 @@
 # Frozen case ledger (F0-06)
 
 This directory is the coordinator-owned, immutable-for-epoch functional corpus consumed by
-`tools/eval/run.py`. Changes to any file here change `corpus_sha256` and require a new epoch and a
-regenerated baseline.
+`tools/eval/run.py`. Changes to the frozen case ledgers or receipts here change `corpus_sha256` and
+require a new epoch and a regenerated baseline; the owner-approved `native-oracle-scope.tsv` record
+below is a separate scope layer validated by `make preflight` (its entries never edit a frozen case,
+manifest or oracle receipt).
 
 - `fixtures/src/` — original small C (and two Swift) probe sources. `fixtures/build.sh` compiles them on
   the oracle host with Apple clang for `arm64-apple-macos27.0` (plus one `arm64e` binary) into
@@ -31,6 +33,15 @@ regenerated baseline.
   Rosetta/full Xcode) with reason and residual native coverage. Every entry starts `owner_approval =
   pending`; `make preflight` warns until the owner approves them. Exclusions never remove a required
   case from the ledger.
+- `native-oracle-scope.tsv` — owner-approved native-oracle scope record: `case_id`, `test_id`,
+  `rationale`, `owner_answer`, `manifest`, `manifest_sha256`, `oracle_receipt`,
+  `oracle_receipt_sha256`. Each row names one test ID inside a frozen suite case whose candidate
+  failure is accepted as native-oracle coverage; every other ID of the case stays required. The case,
+  manifest and oracle receipt stay frozen and unchanged. `make preflight` rejects unknown cases, IDs
+  not in the frozen manifest, host-provisioning duplicates, missing/unknown fields, duplicates,
+  non-empty rationale/owner-answer requirements and oracle evidence digest mismatches. `make gate`
+  reports the listed IDs in `native_oracle` alongside `host_provisioning`; removing a row reverses
+  the split. See `campaign/preflight/native-oracle-split.md`.
 - `oracle/index.tsv` — `case_id`, `receipt`, `sha256`, `oracle_epoch` for each recorded oracle receipt.
 - `oracle/<case_id>.json` — recorded native-oracle observations: oracle epoch and identity digest,
   fixture hash, aux hashes, argv, env, stdin hash, exit code/signal and base64 stdout/stderr. Receipts
