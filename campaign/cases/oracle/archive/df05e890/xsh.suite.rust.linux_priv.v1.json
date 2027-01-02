@@ -1,0 +1,56 @@
+{
+  "case_id": "xsh.suite.rust.linux_priv.v1",
+  "kind": "suite_oracle",
+  "manifest": "campaign/cases/suites/xsh.suite.rust.linux_priv.v1.json",
+  "manifest_sha256": "5fdb215f6481831929b8bc69203defff7138a9f933f2c437d9f57782db67d4cd",
+  "oracle_argv_sha256": "8c17c79e7a9fc44578f45fdccfc4b96b583047fa48c40d79de0a4d22bda6f611",
+  "oracle_entry": {
+    "all_selected_passed": true,
+    "case_id": "xsh.suite.rust.linux_priv.v1",
+    "counts": {
+      "cancelled": 0,
+      "extra": 0,
+      "failed": 0,
+      "missing": 0,
+      "not_executed": 0,
+      "passed": 0,
+      "skipped": 0,
+      "timed_out": 0
+    },
+    "environment": {
+      "TMPDIR": "/Users/josh/xsh-ot",
+      "XSH_CODEGEN": "llvm",
+      "XSH_DEV_LINKER": "system"
+    },
+    "execution": "host",
+    "extra_ids": [],
+    "failed_ids": [],
+    "group": "rust",
+    "manifest": "qualification/xsh/manifests/xsh.suite.rust.linux_priv.v1.json",
+    "manifest_sha256": "5fdb215f6481831929b8bc69203defff7138a9f933f2c437d9f57782db67d4cd",
+    "manifest_test_id_count": 0,
+    "missing_ids": [],
+    "per_test": {},
+    "runs": [
+      {
+        "argv": [],
+        "executable_sha256": "f73efd899b94cd8e64af75f0b7207161a71f94023f71679166981ecdad58fc9a",
+        "exit_code": 0,
+        "key": "linux_priv",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 113,
+        "stdout_sha256": "df166913f47ff1f04202cae9b31df67ed272d692d99a0023a8117dc3029100dd",
+        "timed_out": false
+      }
+    ],
+    "schema": "action-macos-27.xsh-suite-result.v1",
+    "skipped_reasons": {},
+    "test_ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "oracle_epoch": "darwin27.3.1-26C91",
+  "oracle_identity_sha256": "bf30fcadfbdc1b03c9451f98df2a0b652967c956d7f083a6ad137fbff31366c4",
+  "profile": "xsh",
+  "runner": "xsh_suite",
+  "schema": "action-macos-27.suite-oracle-receipt.v1"
+}

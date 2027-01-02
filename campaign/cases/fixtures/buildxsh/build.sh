@@ -4,7 +4,7 @@ here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 out=${1:-"$here/out/xsh"}
 cc=${CC:-cc}
 archive="$here/xsh-src.tar.gz"
-expected=8786d24b3b0d3221812372c4093e9c28d6e6aa33ef24c9bb3b2a24b26ecea89a
+expected=43a97c37c7e0c49b2642a789bdf7c8f6d4c87e14df5ad869688a38279cc40fca
 actual=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$archive")
 if [ "$actual" != "$expected" ]; then
     echo "xsh source archive hash mismatch: $actual" >&2

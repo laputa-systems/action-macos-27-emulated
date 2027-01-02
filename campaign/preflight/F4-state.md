@@ -255,3 +255,22 @@ fixture, oracle re-record, baseline and the old-vs-new comparison are recorded i
 Old-epoch and old-revision receipts are preserved unedited under
 `campaign/cases/oracle/archive/`; no further qualification cycles are run on `cbfcff17`.
 Runtime pin, fork pins and the both-runner gate are untouched (captain's).
+
+
+## XSH-781/XSH-782 revision advance and oracle host re-pin (lane xsh781-corpus-revision, 2027-01-02)
+
+Owner steering (via Chief of Staff): advance the frozen XSH workload revision from `df05e890` to
+`c7b6006068c183d49c1b57be0e878270c2543d17` (the first `origin/master` commit containing both the
+XSH-781 fix `a600c573c` and the XSH-782 fix `9b84e4034`), regenerating the source archive
+(24,142,661 B sha256 `43a97c37…`), re-freezing the 24 per-case manifests (+144 test IDs; 6 cases
+changed), rebuilding the release fixture (24,557,344 B sha256 `27caad7c…`), extending the
+strict-closure allowlist with `Hypervisor.txt` (21 `hv_*` symbols for the new
+`-framework Hypervisor` link import) and re-recording the XSH oracle receipts. The native oracle
+host `oracle` was unreachable; the owner approved re-pinning the native oracle host to `sentry`
+(same macOS 27.3.1 build 26C91), recorded in `oracle-epoch-repin-sentry.md`; the epoch name
+`darwin27.3.1-26C91` and identity digest are unchanged. Corpus re-pin, manifests, release fixture,
+oracle re-record, baseline and the old-vs-new comparison are in
+`xsh-revision-df05e890-to-c7b60060.md`; provenance in `campaign/provenance/repin-delta-xsh-781.md`.
+Superseded `df05e890` receipts are preserved unedited under
+`campaign/cases/oracle/archive/df05e890/`; no further qualification cycles are run on `df05e890`.
+Runtime pin, fork pins and the both-runner gate are untouched (captain's).
