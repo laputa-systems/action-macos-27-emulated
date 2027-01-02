@@ -1,6 +1,10 @@
 {
   "campaign": "darwin-ci",
   "capabilities": [],
+  "completion": {
+    "revision": "805fc85c1b2b8b2ac6dcdcbf67f06dcfb9efadd3",
+    "verified": "Delivered in PR #143 (main 805fc85c1b2b8b2ac6dcdcbf67f06dcfb9efadd3): workflow-qualify.yml workflow_call gains an optional `doctests` boolean input (default false); qualification/workflow/run_consumer_lib.xsh runs `cargo test <args> --doc --target aarch64-apple-darwin --no-fail-fast` with CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER -> bin/wq_target_runner -> macos27 run+wq_run and parses doctest libtest lines into counts/failed IDs; all libtest summaries in a guest run are checked; custom-harness nonzero/timeout fails; consumers.tsv jaq doctests=true and srv `--release --locked`. Hosted exact-contract run 53283397334: hi-lite 151/0/1 (--locked), jaq 388/0/0 = 386 libtest + 2 doctests (doctests::jaq-core/src/lib.rs - (line 9); doctests::jaq-core/src/load/mod.rs - load::parse (line 417)), srv 92/0/0 in the release profile (--release --locked); a deliberate bad-package build (jaq-negative) concluded the Qualify job FAILURE with result=fail and an uploaded artifact (failure propagation). PR-time candidate-table run 53285304343 passed 151/0/1, 388/0/0, 92/0/0. Doc campaign/preflight/workflow-qualification.md records the exact consumer test contract table and the shadow-run removal condition (>=20 comparable successful shadow runs on the same SHA + intentional failure-path proof + owner approval, ROADMAP F7)."
+  },
   "depends_on": [],
   "done_when": [
     "workflow-qualify.yml exposes a doctests input and the runner runs jaq's two doctests in the guest (388 passed total: 386 libtest + 2 doc) with their counts in the result JSON.",
@@ -16,12 +20,13 @@
     "id": "AMAC-76",
     "repo": "laputa-systems/action-macos-27-emulated"
   },
+  "resolution": "done",
   "scope": [
     ".github/workflows/workflow-qualify.yml",
     "qualification/workflow",
     "campaign/preflight"
   ],
-  "state": "open",
+  "state": "closed",
   "title": "Preserve the exact consumer test contract in the reusable qualification workflow (doctests, release profile, custom harnesses, failure propagation, shadow runs)",
   "version": 2
 }
