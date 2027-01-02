@@ -2,7 +2,7 @@
   "case_id": "xsh.suite.scripts.spec.v1",
   "kind": "suite_oracle",
   "manifest": "campaign/cases/suites/xsh.suite.scripts.spec.v1.json",
-  "manifest_sha256": "ac27bac3c2b734c1996714ca782ded6919c45f58b40b07facf49910b6859c050",
+  "manifest_sha256": "8b3d990e1790b47a38be3486acb765213b1b18bf7bbb44555427521d1e226535",
   "oracle_argv_sha256": "6e99e7d4de6aaca313237febd3a6b03c523f68b0a62702f65623d02bc4b19371",
   "oracle_entry": {
     "all_selected_passed": true,
@@ -27,7 +27,7 @@
     "failed_ids": [],
     "group": "scripts",
     "manifest": "qualification/xsh/manifests/xsh.suite.scripts.spec.v1.json",
-    "manifest_sha256": "ac27bac3c2b734c1996714ca782ded6919c45f58b40b07facf49910b6859c050",
+    "manifest_sha256": "8b3d990e1790b47a38be3486acb765213b1b18bf7bbb44555427521d1e226535",
     "manifest_test_id_count": 79,
     "missing_ids": [],
     "per_test": {
@@ -116,7 +116,7 @@
         "argv": [
           "test",
           "--events-jsonl",
-          "/Users/josh/xsh-ot/xsht-events-st0_le1r/events.jsonl",
+          "/Users/josh/xsh-ot/xsht-events-0doqdar8/events.jsonl",
           "tests/xsh/spec/durations.xsh",
           "<5 files>"
         ],
@@ -131,20 +131,20 @@
             "skipped": 0,
             "timed_out": 0
           },
-          "duration_ns": 83738042,
+          "duration_ns": 98794667,
           "event": "run_finished",
           "reason": null,
-          "run_id": "46375-1798592274532785000",
+          "run_id": "29310-1798857072807353000",
           "schema": 1,
           "selected": 79
         },
-        "executable_sha256": "29c8100eb777d818f8e4ee7725121ff26fbc1ecb4c885cc157ba63166600552b",
+        "executable_sha256": "a4f35efa9901edff64a87f6efa586584ac85b881b73dd7c23839fcf6bdfc9cc5",
         "exit_code": 0,
         "key": "scripts",
         "stderr_bytes": 0,
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "stdout_bytes": 5654,
-        "stdout_sha256": "97acaa26c02c3efa0eaa8ac096b3771b3eb373ced07488fdffa3c6ce6bad413c",
+        "stdout_sha256": "7480844bdbe5c0e9d95ffda54e099f80b0ddbc968e80d65586f31f0fda314bec",
         "timed_out": false
       }
     ],

@@ -1,6 +1,6 @@
 #!/bin/sh
 # XSH release distribution build for aarch64-apple-darwin from a Linux arm64 host,
-# matching laputa-systems/xsh@df05e890 dev/dist.xsh native_dist + dev/targets.xsh
+# matching laputa-systems/xsh@c7b60060 dev/dist.xsh native_dist + dev/targets.xsh
 # policy, with the strict-symbol-closure Zig linker (toolchain/relink/strictcc).
 #
 # Usage: sh build-release.sh <xsh-source-dir> <relink-dir>
