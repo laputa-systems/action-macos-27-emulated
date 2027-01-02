@@ -3,14 +3,15 @@
   "capabilities": [],
   "depends_on": [],
   "done_when": [
-    "laputa-systems/jaq .github/workflows/release.yml runs its workspace tests on ubuntu-26.04-arm under the emulated runtime with a per-test result artifact.",
+    "laputa-systems/jaq .github/workflows/release.yml runs its workspace tests on ubuntu-26.04-arm under the emulated runtime with a per-test result artifact, including the 2 doctests.",
+    "The native macOS `Test workspace` step stays in shadow on the same SHA until at least 20 comparable successful runs, failure-path proof and owner approval.",
     "The native macOS release artifact build remains explicitly documented as a residual or is separately qualified.",
     "F4 comprehensive qualification is not required for this ticket."
   ],
   "kind": "ticket",
   "priority": "P2",
   "problem": "laputa-systems/jaq .github/workflows/release.yml job build runs cargo test --workspace --locked inside make test on xcode-27. Emulated-runtime qualification at pin f3b3d9500f038bd0956d53a0dc110553c3acfd91 on ubuntu-26.04-arm produced 386 passed, 0 failed, 0 ignored libtest tests (workflow run 53236176550, artifact workflow-qualify-jaq-53236176550, record campaign/preflight/workflow-qualification.md). F4's 100-gate / F4 comprehensive qualification is NOT a prerequisite for this adoption: the emulated-runner qualification of this consumer's own workflow is the evidence, and adoption proceeds independently of F4's remaining gaps (usr.suite.hook_release.v1 six-process login-session policy and the crate.xsh APFS name-length test).",
-  "recommendation": "In laputa-systems/jaq .github/workflows/release.yml move the macOS test execution (cargo test --workspace --locked) out of the xcode-27 matrix leg into an ubuntu-26.04-arm job that uses laputa-systems/action-macos-27-emulated at a qualified release, installs the pinned cross toolchain, cross-builds the test executables, runs them under macos27 run, and uploads the per-test result artifact. Keep the native xcode-27 aarch64-apple-darwin release artifact build until that release path is separately qualified. Adoption does not wait on F4's 100-gate.",
+  "recommendation": "In laputa-systems/jaq .github/workflows/release.yml move the macOS test execution (cargo test --workspace --locked) out of the xcode-27 matrix leg into an ubuntu-26.04-arm job that uses laputa-systems/action-macos-27-emulated at a qualified release, installs the pinned cross toolchain, cross-builds the test executables, runs them under macos27 run, and uploads the per-test result artifact. Keep the native xcode-27 aarch64-apple-darwin release artifact build until that release path is separately qualified. Adoption does not wait on F4's 100-gate. Keep the native macOS leg running in shadow on the same SHA until at least 20 comparable successful emulated runs, an intentional failure-path proof and owner approval (ROADMAP F7); remove it only after that. Exact contract: native `cargo test --workspace --locked` includes jaq-core's 2 doctests, which are not run by `--no-run`; run the emulated job with `doctests: true` (AMAC-76) so the total is 386 libtest + 2 doctests = 388.",
   "ref": {
     "id": "AMAC-72",
     "repo": "laputa-systems/action-macos-27-emulated"
