@@ -2,7 +2,7 @@
   "campaign": "darwin-ci",
   "capabilities": [],
   "completion": {
-    "revision": "0d702f512c5b99208e563831dbf972e2102987b2",
+    "revision": "9d597b37a48c263929569099cf087bbd08cbf699",
     "verified": "Delivered in the tenth development runtime runtime-dev-7b8ff61d (PR #136, main 0d702f51; fork darling 7b8ff61dab = c6606824 + F4-65 fix/f4-65-signal-handler-rpc 98a7f41abea17805fa12c98cdf2454e4b728b7ec, darling-xnu 7ae57755a06a7a24a6168a3895f0265072f9689d, darlingserver c03c319847deb15f0af75f4afec7fb02ce519c11; clean build 53260796974). F4-65 doc campaign/preflight/F4-65-storm-residual.md: hosted lib_integration_full 8/10 clean on both runners (5-6/10 before), scope_outcome INT/TERM 0/20, siblings lib_integration_storm/lib_live_handles 10/10 both; the xsh-side ordering is upstream XSH-782 (9b84e403c, in the c7b60060 corpus pin re-landed in PR #137) and the remaining gated-injection harness stall is upstream XSH-790 (P3, PR #1964)."
   },
   "depends_on": [],
