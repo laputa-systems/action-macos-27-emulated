@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ arm64-macos ]
+install-name: /System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor
+current-version: 1
+compatibility-version: 1
+exports: []
+...
