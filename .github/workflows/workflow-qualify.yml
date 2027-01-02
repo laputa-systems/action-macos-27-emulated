@@ -27,10 +27,15 @@ on:
         required: true
         type: string
       cargo_test_args:
-        description: Arguments passed to cargo test when building the consumer's test executables
+        description: Arguments passed to cargo test for the consumer's test executables and doctests (profile flags and workspace selection included)
         required: false
         default: '--locked'
         type: string
+      doctests:
+        description: Run the consumer's library doctests in the guest; only enable for consumers that have library doctests
+        required: false
+        default: false
+        type: boolean
       timeout_minutes:
         description: Job timeout in minutes
         required: false
@@ -174,6 +179,7 @@ jobs:
           CONSUMER_REPOSITORY: ${{ inputs.repository }}
           CONSUMER_COMMIT: ${{ inputs.commit }}
           CONSUMER_CARGO_TEST_ARGS: ${{ inputs.cargo_test_args }}
+          CONSUMER_DOCTESTS: ${{ inputs.doctests }}
           LAUNCHER: ${{ steps.macos27.outputs.launcher }}
           RUNTIME_ROOT: ${{ steps.macos27.outputs.runtime_root }}
         run: sh tools/xsh-run aarch64-unknown-linux-musl tools/xsh-runtime.lock qualification/workflow/run_consumer.xsh qualify
