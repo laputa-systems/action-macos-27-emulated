@@ -471,3 +471,41 @@ two results remain comparable per commit. Removing the native macOS test leg req
 Until all three hold, the native macOS test job stays in the consumer workflow in shadow; never
 fall back to automatic green. The adoption PRs (AMAC-71/72/73) keep the native leg in shadow
 accordingly.
+
+## Open adoption PRs (2027-01-02)
+
+The three consumer adoption PRs call the reusable workflow pinned to the action main commit
+`805fc85c1b2b8b2ac6dcdcbf67f06dcfb9efadd3` (AMAC-76, PR #143). Each keeps its native macOS test
+leg in shadow on the same SHA; the owner merges each PR.
+
+| consumer | PR | head | emulated inputs | hosted evidence (emulated vs native shadow) |
+|---|---|---|---|---|
+| `hi-lite` (AMAC-71) | [laputa-systems/hi-lite#56](https://github.com/laputa-systems/hi-lite/pull/56) | `f0373d1830bdb9d1c39f1675ef9deee9763b3290` | `--locked`, doctests omitted (false) | PR run [53286460820](https://github.com/laputa-systems/hi-lite/actions/runs/53286460820): `CI / ubuntu-26.04-arm`, `CI / xcode-27` (native shadow), `CI / macOS emulated / Qualify hi-lite` (pin `805fc85c`), lint, fleet-policy all pass; artifact `workflow-qualify-hi-lite-53286460820` = pass 151 / 0 / 1 (152) == native |
+| `jaq` (AMAC-72) | [laputa-systems/jaq#46](https://github.com/laputa-systems/jaq/pull/46) | `0b4ff5a7aa6b68810e02eb92c78897faf78bb95a` | `--workspace --locked`, `doctests: true` | dispatch [53287072965](https://github.com/laputa-systems/jaq/actions/runs/53287072965) all jobs success (Require green CI, Qualify jaq, Linux builds, native xcode-27 `Build (aarch64-apple-darwin)` with the native `Test workspace` shadow, Create pre-release); artifact `workflow-qualify-jaq-53287072965` = pass **388 / 0 / 0** = 386 libtest + 2 doctests == native |
+| `srv` (AMAC-73) | [laputa-systems/srv#81](https://github.com/laputa-systems/srv/pull/81) | `bfc27a7b6b1ec6f69020ec4e2328507d804fccb6` | `--release --locked`, doctests omitted (false) | dispatch [53286501808](https://github.com/laputa-systems/srv/actions/runs/53286501808): `macOS tests emulated / Qualify srv` success and `macOS tests native (xcode-27, shadow)` success on the same SHA; artifact `workflow-qualify-srv-53286501808` = pass 92 / 0 / 0, build argv `cargo test --release --locked --no-run --target aarch64-apple-darwin`, binaries under `target/aarch64-apple-darwin/release` == native |
+
+Failure-path proof: hi-lite probe branch `probe/fail-propagation` (`15dac887`) added one failing
+test; run [53282458278](https://github.com/laputa-systems/hi-lite/actions/runs/53282458278)
+concluded `CI / macOS emulated / Qualify hi-lite` **failure** and artifact
+`workflow-qualify-hi-lite-53282458278` recorded `result=fail`, `failed=1`,
+`failed_ids=[laputa-hi-lite-hi_lite::fail_propagation_probe::fail_propagation_probe]`; the probe
+branch and draft PR were deleted. The action-repo negative proof (bad `cargo test` package making
+the Qualify job fail) is run 53283397334 above.
+
+Notes:
+- Shadow state: hi-lite keeps its original `test` matrix `[ubuntu-26.04-arm, xcode-27]` (the PR
+  earlier removed `xcode-27`; restored in `bbf08436`); jaq keeps the native `Test workspace` on
+  `xcode-27` (`runner.os == 'macOS'`) alongside the emulated job; srv runs the native
+  `make test-ci TARGET=aarch64-apple-darwin` (`cargo test --quiet --release`) in a dedicated
+  `xcode-27` job `test-macos-native`, separate from the release `build` matrix (the fleet
+  `compile-cache` policy requires kache in a job with a cargo step, which would route the release
+  build through kache). srv's native shadow needed a `kache` bump to `release-ebc800d6`
+  (joshuarli/kache#396) because `kache` `release-d7e00e2c` injected `-Wl,-oso_prefix` as a single
+  `-Wl,` argument, which `rust-lld` rejects when rustc is the linker. The first jaq shadow run
+  and the native `Build (aarch64-apple-darwin)` jobs queue on the `xcode-27` capacity for a while.
+- Side-effect prerelease tags from jaq `workflow_dispatch` verification runs (the release
+  workflow's `Create pre-release` job runs on dispatch): `release-8ad95bebe50e16fe653254555a5d7b301c948b23`
+  (run 53278104680) and `release-0b4ff5a7aa6b68810e02eb92c78897faf78bb95a` (run 53287072965),
+  both targets of the branch heads; neither was deleted (owner may remove them). srv and hi-lite
+  dispatches created no prerelease: srv's `Validate release ref` fails on branch dispatches by
+  design (and skipped `build`/`release`), hi-lite has no release workflow.
