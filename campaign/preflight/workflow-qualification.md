@@ -199,25 +199,133 @@ runtime returns aligned TLS storage. Its qualification evidence is retained abov
 ## Adoption path
 
 Each consumer's workflow change is an independent ticket; none waits on F4's 100-gate. The
-reusable workflow itself is an independent ticket (AMAC-74). The shared recipe is:
+reusable workflow surface is AMAC-74 (closed; see the hosted validation below). The shared
+recipe is:
 
 - Keep the Linux-native jobs unchanged.
-- Replace the native macOS test execution leg with an `ubuntu-26.04-arm` job that checks out the
-  consumer at a pinned commit, uses `laputa-systems/action-macos-27-emulated@<release-sha>`,
-  installs `toolchain/setup_cross.sh`, cross-builds the test executables as above, runs them under
-  `macos27 run`, and uploads the per-test result artifact. Until a consumer-specific reusable
-  workflow input exists, the job runs `qualification/workflow/run_consumer_lib.xsh` from the
-  action repository at the qualified SHA.
+- Replace the native macOS test execution leg with a caller job that calls
+  `laputa-systems/action-macos-27-emulated/.github/workflows/workflow-qualify.yml@<action-sha>`,
+  passing `consumer`, `repository`, `commit: ${{ github.sha }}` and the consumer's
+  `cargo_test_args`. Pin `<action-sha>` to a commit SHA from this repository's history, never a
+  branch.
 - Keep any native macOS leg that builds or signs native-only artifacts (for example `srv` and `jaq`
   release binaries) as a native residual until that release path is separately qualified; native
   test execution is not required for either.
+
+### Reusable workflow interface
+
+`workflow-qualify.yml` keeps the `workflow_dispatch` and `pull_request` candidate-table path
+(`prepare` + `qualify` over `qualification/workflow/consumers.tsv`) and adds `on.workflow_call`:
+
+| input | type | required | default | meaning |
+|---|---|---|---|---|
+| `consumer` | string | yes | | artifact label: builds `results/<consumer>` and `workflow-qualify-<consumer>-<run_id>` |
+| `repository` | string | yes | | consumer repository `OWNER/NAME` |
+| `commit` | string | yes | | consumer commit (40-hex SHA or ref) to check out; consumer lanes pass `${{ github.sha }}` |
+| `cargo_test_args` | string | no | `--locked` | arguments passed to `cargo test` (hi-lite and srv `--locked`, jaq `--workspace --locked`) |
+| `timeout_minutes` | number | no | `60` | `timeout-minutes` of the `qualify_consumer` job |
+
+| output | meaning |
+|---|---|
+| `artifact` | uploaded per-test result artifact name, `workflow-qualify-<consumer>-<run_id>` |
+
+Caller job:
+
+```yaml
+jobs:
+  macos-emulated:
+    permissions:
+      contents: read
+    uses: laputa-systems/action-macos-27-emulated/.github/workflows/workflow-qualify.yml@<action-sha>
+    with:
+      consumer: hi-lite
+      repository: laputa-systems/hi-lite
+      commit: ${{ github.sha }}
+      cargo_test_args: '--locked'   # jaq: '--workspace --locked'; srv: '--locked'
+```
+
+The caller job needs `contents: read`: its default token permissions work unless the consumer
+repository restricts them, and the called workflow can only downgrade that token. No secret is
+required. The called job checks out the action repository (public) at the commit of the called
+workflow file and the consumer repository at `commit`, both with the caller's `GITHUB_TOKEN`.
+
+How the called job works:
+
+- `qualify_consumer` checks out the action repository with
+  `repository: ${{ job.workflow_repository }}` and `ref: ${{ job.workflow_sha }}`, the `job`
+  context workflow-identity properties documented for reusable workflows. They name the
+  repository and commit of the called workflow file, so the checked-out action code (`action.yml`,
+  `tools/xsh-run`, `tools/xsh-runtime.lock`, `qualification/workflow/*`,
+  `toolchain/setup_cross.sh`) is exactly the caller's pinned `uses:` commit. In a called workflow
+  `github.workflow_sha` describes the caller's workflow, and `github.job_workflow_sha` is not a
+  documented context property (reported unset in `actions/runner#2417`), so neither is used.
+  `github.event_name` is the caller's event, not `workflow_call`, so the candidate-table jobs are
+  gated on `if: ${{ !inputs.repository }}` and `qualify_consumer` on
+  `if: ${{ !!inputs.repository }}`. Concurrency sits on the candidate-table jobs rather than the
+  workflow so a called workflow never joins the caller's concurrency group.
+- The composite action runs as a local `uses: ./` step after the action checkout, then
+  `run_consumer.xsh setup`, `bridge` and `qualify` run from the checked-out action repository.
+  `qualify` receives `CONSUMER_REPOSITORY`, `CONSUMER_COMMIT` and `CONSUMER_CARGO_TEST_ARGS`
+  from the inputs; `run_consumer_lib.resolve_consumer` synthesizes the consumer row from them
+  and overrides any `consumers.tsv` entry with the same name, so `hi-lite`, `jaq` and `srv` test
+  the caller's `commit` and arguments instead of the stale pin in this repository's table.
+  Optional `CONSUMER_NATIVE_WORKFLOW` and `CONSUMER_NATIVE_JOB` fill the native reference;
+  `native_command` is recorded as `cargo test <cargo_test_args>` and `default_branch` stays
+  empty. A partial override (any input set without all of repository, commit and cargo test
+  args), an invalid repository shape, control characters in the arguments or an unsafe consumer
+  label fails closed before any build or guest run. With no overrides set, `qualify` uses
+  `consumers.tsv` unchanged.
+- The per-test result artifact is uploaded from `results/<consumer>` as
+  `workflow-qualify-<consumer>-<run_id>` (retention 30 days) and returned as the workflow_call
+  output `artifact` (`jobs.qualify_consumer.outputs.artifact`); the artifact-name output and
+  upload steps run `if: always()`.
+
+Hosted validation (2027-01-02): run **53278067386** on branch commit
+`bc5af204e42d3629c1453212501ac6f404fa5046` (F0 host probe `workflow_dispatch` with a temporary
+same-repo caller appended to `.github/workflows/f0-host-probe.yml`; `workflow_dispatch` cannot
+start a workflow file absent from the default branch) called `./.github/workflows/workflow-qualify.yml`
+with `consumer: hi-lite`, `repository: laputa-systems/hi-lite`,
+`commit: 18336abf64ce2212681bfb38fbba616f0424b446` and `cargo_test_args: '--locked'`. The called
+job `Reusable workflow self-test / Qualify hi-lite` (job 164994144847) concluded **success**:
+`Check out action repository`, `Set up macos27 launcher and pinned runtime`, `Install pinned cross
+toolchain`, `Prepare guest host-root bridge`, `Check out pinned consumer`, `Run consumer tests
+under the emulated runtime`, `Record result artifact name` and `Upload qualification result` all
+succeeded, while the called workflow's candidate-table jobs `Select consumers` and
+`Qualify ${{ matrix.consumer.name }}` were skipped. The uploaded artifact
+`workflow-qualify-hi-lite-53278067386` (artifact 18458520284) carries `hi-lite-result.json` with
+`consumer=hi-lite`, `repository=laputa-systems/hi-lite`,
+`commit=18336abf64ce2212681bfb38fbba616f0424b446`, `result=pass`, counts **151 passed / 0 failed /
+1 ignored** (152 total: lib 118, api 24, diff 8, golden 1, xsh_lang 1 ignored), build argv
+`cargo test --locked --no-run --target aarch64-apple-darwin ...` and `native_reference.command`
+`cargo test --locked` with empty `native_workflow`, `native_job` and `default_branch`. That empty
+native reference with `cargo test --locked` marks the input-synthesized row (the `consumers.tsv`
+hi-lite row records `make test` and `.github/workflows/ci.yml` job `test`), so the called job ran
+the branch's runner code from the `job.workflow_sha` checkout, not `main`'s. The dependent job
+`Report reusable workflow artifact output` concluded success asserting
+`needs.hi-lite.outputs.artifact == workflow-qualify-hi-lite-53278067386`. The temporary caller was
+removed before merge (final `f0-host-probe.yml` matches `main`). The existing candidate-table path
+is exercised by the `Workflow qualification` pull-request run on this PR (`Select consumers` +
+`Qualify hi-lite/jaq/srv`) and by the runner self-tests under both XSH runtimes.
+Until merge, a consumer test can pin the branch ref
+`laputa-systems/action-macos-27-emulated/.github/workflows/workflow-qualify.yml@lane/workflow-qualify-reusable`.
+
+Consumer adoption tickets AMAC-71/72/73 call the surface with their row:
+
+| consumer | `repository` | `cargo_test_args` |
+|---|---|---|
+| `hi-lite` (AMAC-71) | `laputa-systems/hi-lite` | `--locked` |
+| `jaq` (AMAC-72) | `laputa-systems/jaq` | `--workspace --locked` |
+| `srv` (AMAC-73) | `laputa-systems/srv` | `--locked` |
+
+Each passes `commit: ${{ github.sha }}` and pins the action `uses:` SHA to the AMAC-74 merge
+commit (or a later qualified commit).
 
 | consumer | ticket | what the workflow changes | native leg replaced or kept |
 |---|---|---|---|
 | `hi-lite` | AMAC-71 | `ci.yml` matrix drops `xcode-27` and runs the emulated job on `ubuntu-26.04-arm` | Replaces the native macOS test leg; no release workflow exists |
 | `jaq` | AMAC-72 | `release.yml` macOS test step moves to an emulated `ubuntu-26.04-arm` job; the release artifact build stays native pending separate release qualification | Replaces native test execution; keeps native macOS release build for now |
 | `srv` | AMAC-73 | `release.yml` separates tests from the macOS release build; `cargo test --locked` runs on `ubuntu-26.04-arm` under the emulated runtime | Replaces native test execution; keeps the native aarch64-apple-darwin release build until separately qualified |
-| reusable workflow | AMAC-74 | Promote `workflow-qualify.yml` to a reusable `workflow_call` surface (or ship the runner in the action release), with pinned consumer inputs | Shared adoption path; no consumer is blocked on another |
+| reusable workflow | AMAC-74 | `workflow-qualify.yml` exposes `workflow_call` (`consumer`, `repository`, `commit`, `cargo_test_args`, `timeout_minutes`; output `artifact`) and `run_consumer.xsh qualify` synthesizes the input consumer row | Shared adoption path; no consumer is blocked on another |
 
 `rustybench` has no adoption ticket until its collector TLS alignment failure is resolved by the
 runtime. Placeholder `AMAC-69` (per-consumer adoption placeholder) is closed once these tickets
