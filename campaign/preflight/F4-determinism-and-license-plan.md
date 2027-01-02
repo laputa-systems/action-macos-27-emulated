@@ -1261,5 +1261,25 @@ unchanged (runner image 20261213.214.1, Clang 21.1.8, tools.lock `e6e1edbc…`).
 Evidence before the pin: hosted probe matrix [run 53248256944](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53248256944)
 on `probe/hypervisor-stub` (`d364e4c2` = `c7b60060` corpus + Hypervisor TBD) with fork override
 `3ce44e5ae` passed the F4 aggregate gate **on both runners (100/100 each)**; run overall conclusion
-`failure` only from the expected host-provisioning `usr-sync` shard. After the pin merges: re-land the
-`c7b60060` corpus (`reland/xsh-c7b60060`), candidate matrix on main, default-action matrix.
+`failure` only from the expected host-provisioning `usr-sync` shard. The `c7b60060` corpus re-landed
+(PR #137, main `76783a0f`); the definitive default-action matrix follows.
+
+## Definitive F4 matrix at 100/100 on both runners (2027-01-02, run 53268942409)
+
+Matrix [run 53268942409](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53268942409)
+at main `76783a0f` (no fork override, default-action path): launcher receipt `action_sha 76783a0f…`,
+`backend_sha 7b8ff61daba422647d6e53feaff635f7195435d8` (release `runtime-dev-7b8ff61d`), `runtime_digest`
+`sha256:9a27c760fc368ec61f8057dd98d59f7e07b8c273f6476832304d80512ae44e46`; workload pin `c7b60060`;
+compat `5f79ca4d`; native-oracle scope record in force.
+
+- **Both runners** (`ubuntu-24.04-arm`, `ubuntu-26.04-arm`): 104 results = 3 pass_cross, 55 pass_native,
+  14 pass_host, 27 pass_suite, 3 pass_release, 2 incorrect. The two `incorrect` are `usr.suite.sync_fresh_home.v1`
+  (host-provisioning alongside) and `swift.foundation.v1` (F5-gated, not in F4).
+- **F4 aggregate gate jobs: success on both runners.** Local `tools/eval/run.py gate --phase F4` on the
+  merged `f4-results-*` artifacts at main: **`gate ok`, expected 100, passed 100** on both; `native_oracle`
+  alongside both split IDs `failed`, `pass: true` (`xsh.suite.crate.xsh.v1::…an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`,
+  `usr.suite.hook_release.v1::…matches_ps_for_every_readable_process`); `host_provisioning` alongside
+  `usr.suite.sync_fresh_home.v1` `incorrect`.
+- Baseline regression sweeps: success both runners. `rust-integration` (including the F4-52/F4-65 storm
+  cases) passed on both — no F4-14 flakes in this run. The run's overall conclusion is `failure` only from
+  the expected-failing host-provisioning `usr-sync` shard.
