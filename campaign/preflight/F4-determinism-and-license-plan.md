@@ -1174,3 +1174,61 @@ pairs both binaries (`darling-macho.tar.xz` 171,441,624 B sha256
 `sha256:b85e61ddf89927f8f9d5d1a335b3162974d8d9a4e09b27dc1a4f52a403fe6e94`), `action.yml`,
 `launcher/action_provenance.py`, `campaign/references.tsv`, tests and READMEs.
 `runtime-dev-aa590ee8` superseded. Default-action end-to-end matrix follows.
+
+## Native-oracle splits: first F4 100/100 on 26.04 (2027-01-02, run 53235533636)
+
+Matrix [run 53235533636](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53235533636)
+at main `05d745272` (workload pin `df05e890`, `campaign/cases/native-oracle-scope.tsv`, no fork override;
+runtime `runtime-dev-c6606824`, compat `5f79ca4d`) — the interim run dispatched after #130 and completed
+before #131 was reverted. F4 gate (`tools/eval/run.py gate --phase F4` at `05d7452` on the merged
+`f4-results-*` artifacts):
+
+- `ubuntu-26.04-arm`: **`gate: ok`, expected 100, passed 100**.
+- `ubuntu-24.04-arm`: `gate: fail`, passed 99 — the one failing case is the known F4-14 load flake
+  `xsh.suite.crate.xshi.v1` (`xshi::xshi::interactive::pk::tests::native_tcp_ownership_ipv4_ipv6_wildcard_and_socket_closure`;
+  the shard ran long).
+- `native_oracle` alongside (both runners): both split IDs `failed`, `pass: true` —
+  `xsh.suite.crate.xsh.v1::xsh::modules::fs::tests::an_atomic_write_reaches_a_name_whose_cut_would_split_a_character`
+  and `usr.suite.hook_release.v1::mail::session::platform::tests::matches_ps_for_every_readable_process`
+  (owner-approved native-oracle coverage; reported alongside instead of failing the gate).
+- `host_provisioning` alongside: `usr.suite.sync_fresh_home.v1` `incorrect` (sync mismatch) on both runners.
+- Results: 24.04 104 = 3 pass_cross, 55 pass_native, 14 pass_host, 3 pass_release, 26 pass_suite, 3 incorrect
+  (the xshi flake, `usr.suite.sync_fresh_home.v1`, `swift.foundation.v1` F5); 26.04 = 3 / 55 / 14 / 27 / 3 / 2
+  incorrect (`usr.suite.sync_fresh_home.v1`, `swift.foundation.v1`).
+- The run's overall conclusion is `failure` because the shard jobs for the expected-failing host-provisioning
+  case and the 24.04 load flake exit 1; the F4 gate evaluated from the merged results is ok on 26.04.
+
+## XSH revision c7b60060 (#131): Hypervisor framework regression, revert (#133, main 87fae967)
+
+The corpus revision merged as #131 (main `cc711d0a`) advanced `workload-xsh` to `c7b60060` (XSH-781 +
+XSH-782) and re-recorded the oracle receipts on sentry. The definitive matrix
+[run 53239581337](https://github.com/laputa-systems/action-macos-27-emulated/actions/runs/53239581337) on
+`cc711d0a` failed every `xsh.suite.*` shard on both runners and `xsh.release.parity.v1`:
+
+- The pin links `-framework Hypervisor` (`src/modules/darwin/hv.rs`, `darwin.hv_*`, 21 `hv_*` symbols).
+  Candidate cross-build: `error: linking with .../toolchain/zigcc failed ... error: unable to find system
+  framework "Hypervisor"` (#131 added the stub only to `toolchain/relink/stubs`, not `toolchain/darwin-stubs`).
+- `runtime-dev-c6606824` ships no `/System/Library/Frameworks/Hypervisor.framework` in the guest root
+  (0 `hyper*` entries in the runtime archive; confirmed in a sentry `ctrs` container). The c7b60060 release
+  fixture in the guest: `dyld: Library not loaded: /System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor
+  ... Reason: image not found` (rc 134).
+- Shards not building the XSH candidate (`usr-hook-release`, `usr-hook-notices`, `usr-library`, release
+  `native_hardware`/`pipeline`, baseline sweeps) passed on both runners; `usr-sync` failed as expected
+  (host-provisioning).
+- #131 was validated on the native sentry oracle (macOS has Hypervisor.framework) and the release build,
+  but not by a guest run or a hosted candidate matrix; it landed before the interim matrix finished.
+
+Reverted by PR #133 (main `87fae967`; pin `df05e890`, preflight OK 54/54). Lane F4-66 adds a
+Hypervisor.framework stub to the Darling fork (21 `hv_*` returning `HV_UNSUPPORTED = 0xfae9400f`) and
+`toolchain/darwin-stubs/Hypervisor.framework/Hypervisor.tbd`, builds and verifies it; the revision re-lands
+after the tenth promotion.
+
+## F4-65 storm residual fork fix (#132, main 9d597b37)
+
+[F4-65](F4-65-storm-residual.md): fork `darling` `98a7f41ab` (darling-xnu `7ae57755`, darlingserver `c03c3198`)
+delivers untraced ordinary guest signals locally (`__dserver_signals_reported` flag byte 0), removing the
+three blocking darlingserver RPCs from the handler path. Build run 53237158621; hosted: storm-family 13/20 →
+4/20, `scope_outcome` INT/TERM 3/20 → 0/20, `lib_integration_full` 8/10 clean on both runners (5–6/10 before),
+siblings `lib_integration_storm`/`lib_live_handles` 10/10 both. Remaining seed-15 failures are the frozen
+harness's gated injection (`progress()` 0.85–1.0 s stall; upstream XSH-790, PR #1964) and the corpus's
+pre-XSH-782 `wait_children` ordering (XSH-782 is in `c7b60060`, not in `df05e890`).
